@@ -31,3 +31,26 @@ test("o sino mostra os não lidos de verdade e leva à caixa de entrada", async 
   await visitar(admin, "/admin")
   await expect(admin.getByRole("link", { name: /^Notificações/ })).toHaveCount(0)
 })
+
+// Contas de demonstração na tela de login: aparecem em desenvolvimento ou com DEMO_LOGIN=true.
+// No CI o app roda em build de produção (`next start`) sem DEMO_LOGIN, como um deploy de verdade:
+// a lista não pode aparecer, e as senhas não podem chegar ao navegador.
+test("a tela de login não mostra contas de demonstração em build de produção", async ({ abrirComo }) => {
+  test.skip(!process.env.CI, "Só o CI roda o build de produção")
+  const anonimo = await abrirComo("anonimo")
+  const resposta = await visitar(anonimo, "/login")
+  const html = await resposta!.text()
+  expect(html).not.toContain("demo123")
+  expect(html).not.toContain("admin123")
+  await expect(anonimo.getByRole("region", { name: "Contas de demonstração" })).toHaveCount(0)
+})
+
+test("em desenvolvimento, a conta de demonstração entra com um clique", async ({ abrirComo }) => {
+  test.skip(!!process.env.CI, "No CI o app roda em build de produção, sem a lista")
+  const anonimo = await abrirComo("anonimo")
+  await visitar(anonimo, "/login")
+  const contas = anonimo.getByRole("region", { name: "Contas de demonstração" })
+  await contas.getByRole("button", { name: /Marcos Oliveira/ }).click()
+  await expect(anonimo).toHaveURL(/\/parents$/)
+  await expect(anonimo.getByRole("heading", { name: "Olá, Marcos!" })).toBeVisible()
+})

@@ -43,6 +43,6 @@ A suíte pode rodar várias vezes no mesmo banco: os títulos e e-mails criados 
 | `permissoes.spec.ts` | O que a API recusa para cada papel (comunicados, cadastros, escolas, contas) e o redirecionamento entre áreas |
 | `navegacao.spec.ts` | Todas as telas do menu de cada persona, os painéis com dados reais e sem links quebrados, e o responsável no celular |
 | `admin.spec.ts` | O admin da plataforma cria o acesso da secretaria de uma escola, e ela ativa a conta |
-| `sessao.spec.ts` | "Sair" encerra a sessão e o sino mostra os não lidos de verdade |
+| `sessao.spec.ts` | "Sair" encerra a sessão, o sino mostra os não lidos de verdade, e as contas de demonstração da tela de login (só em desenvolvimento) |
 
 Bug conhecido ainda aberto vira um teste com `test.fail()` e o número do item do QA. Quando o bug for corrigido, o teste passa a acusar "passou inesperadamente": é a hora de tirar o `test.fail()`.

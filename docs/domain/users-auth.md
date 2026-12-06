@@ -113,6 +113,8 @@ POST /api/auth/callback/credentials
     → Retorna dados para JWT: { id, email, name, role, schoolId, schoolName, avatar }
 ```
 
+**Contas de demonstração.** Para testes rápidos, a tela de login lista as contas criadas por `yarn db:seed` e `yarn db:seed:demo`, e um clique entra com a conta escolhida. A lista fica em `src/config/demo-accounts.ts` e só aparece em `next dev` ou com a variável `DEMO_LOGIN=true` (em ambiente de teste). Num build de produção sem essa variável, a lista não aparece e nenhuma senha vai para o navegador. `DEMO_LOGIN=false` esconde a lista também em desenvolvimento.
+
 ### 4. Session (JWT)
 
 ```
