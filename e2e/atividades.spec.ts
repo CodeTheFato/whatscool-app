@@ -49,3 +49,25 @@ test("recado (tipo NOTE) aparece na agenda e no detalhe sem quebrar a tela", asy
   await recado.click()
   await expect(professora.getByRole("dialog").getByText("Recado")).toBeVisible()
 })
+
+// Item 15 do QA: o gerador de lição usava um modelo aposentado e falhava sem explicar. Sem a chave
+// da IA (como no CI), o painel avisa antes de a professora digitar o tema, e a API diz o motivo.
+test("sem a chave da IA, o painel de gerar lição avisa e não deixa gerar", async ({ abrirComo }) => {
+  const professora = await abrirComo("professora")
+  const { disponivel } = await (await professora.request.get("/api/activities/ai/generate")).json()
+  test.skip(disponivel, "Este ambiente tem a chave da IA, e o teste não gera lição de verdade")
+
+  await visitar(professora, "/teacher/calendar")
+  await professora.getByRole("button", { name: /Nova Atividade|Novo Evento/ }).first().click()
+  const formulario = professora.getByRole("dialog")
+  await formulario.getByRole("button", { name: /Gerar com IA/ }).click()
+  await expect(formulario.getByRole("status")).toContainText("não está configurada")
+  await formulario.getByPlaceholder("Ex: Frações com denominadores diferentes, soma e subtração").fill("Frações com denominadores diferentes")
+  await expect(formulario.getByRole("button", { name: "Gerar Lição de Casa" })).toBeDisabled()
+
+  const resposta = await professora.request.post("/api/activities/ai/generate", {
+    data: { subject: "Matemática", grade: "1º ano", topic: "Frações simples" },
+  })
+  expect(resposta.status()).toBe(503)
+  expect((await resposta.json()).error).toContain("não está configurada")
+})

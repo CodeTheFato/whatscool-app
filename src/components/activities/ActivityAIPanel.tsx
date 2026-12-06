@@ -1,12 +1,12 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Sparkles, Loader2, Wand2, X } from "lucide-react"
+import { Sparkles, Loader2, Wand2, X, AlertTriangle } from "lucide-react"
 
 interface ActivityAIPanelProps {
   subjectName: string
@@ -26,6 +26,19 @@ export default function ActivityAIPanel({
   const [format, setFormat] = useState("EXERCISES")
   const [isGenerating, setIsGenerating] = useState(false)
   const [error, setError] = useState("")
+  // null enquanto confere; false quando o servidor não tem a chave da IA (item 15 do QA)
+  const [disponivel, setDisponivel] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    let ativo = true
+    fetch("/api/activities/ai/generate")
+      .then((res) => (res.ok ? res.json() : { disponivel: false }))
+      .then((data) => ativo && setDisponivel(Boolean(data.disponivel)))
+      .catch(() => ativo && setDisponivel(false))
+    return () => {
+      ativo = false
+    }
+  }, [])
 
   const handleGenerate = async () => {
     if (!topic.trim() || topic.trim().length < 5) {
@@ -71,12 +84,18 @@ export default function ActivityAIPanel({
             <Sparkles className="h-4 w-4" />
             Gerar com IA
           </CardTitle>
-          <Button variant="ghost" size="sm" onClick={onClose} className="h-7 w-7 p-0">
+          <Button variant="ghost" size="sm" onClick={onClose} className="h-7 w-7 p-0" aria-label="Fechar geração com IA">
             <X className="h-4 w-4" />
           </Button>
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
+        {disponivel === false && (
+          <div role="status" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <p>A geração de lição com IA não está configurada neste ambiente. Você pode escrever a lição normalmente abaixo.</p>
+          </div>
+        )}
         <div>
           <Label className="text-xs text-violet-600">
             Descreva o tema da lição de casa
@@ -127,7 +146,7 @@ export default function ActivityAIPanel({
 
         <Button
           onClick={handleGenerate}
-          disabled={isGenerating || !topic.trim()}
+          disabled={isGenerating || !topic.trim() || disponivel !== true}
           className="w-full gap-2 bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700"
         >
           {isGenerating ? (

@@ -89,3 +89,34 @@ test("secretaria inicia conversa direta e o responsável do aluno recebe", async
   await expect(paiDaLaura.getByText(mensagem)).toBeVisible()
   await expect(paiDaLaura.getByRole("button", { name: new RegExp(titulo) })).toBeVisible()
 })
+
+// Item 13 do QA: o WhatsApp vem ligado (decisão de 04/12/2026), e quem publica vê antes quantas
+// mensagens vão sair. O seed demo não tem telefone de responsável, então a conta pode ser zero;
+// o teste compara a tela com a prévia da API, que usa as mesmas regras do envio.
+test("antes de publicar, o modal mostra quantas mensagens de WhatsApp serão enviadas", async ({ abrirComo }) => {
+  const secretaria = await abrirComo("secretaria")
+  await visitar(secretaria, "/secretary/communication")
+  await secretaria.getByRole("button", { name: "Novo Comunicado" }).click()
+  const modal = secretaria.getByRole("dialog")
+  const whatsapp = modal.getByRole("switch", { name: "Notificar via WhatsApp" })
+  await expect(whatsapp).toBeChecked()
+  await expect(modal.getByTestId("resumo-whatsapp")).toHaveText("Escolha os destinatários para ver quantas mensagens serão enviadas")
+
+  await modal.getByRole("button", { name: "Escola Inteira" }).click()
+  const previa = await (await secretaria.request.get("/api/announcements/preview?audienceType=ALL_SCHOOL")).json()
+  const n = previa.mensagensWhatsapp
+  const esperado =
+    n === 0
+      ? "Nenhum responsável deste público tem WhatsApp cadastrado"
+      : `${n} ${n === 1 ? "mensagem será enviada" : "mensagens serão enviadas"} no WhatsApp`
+  await expect(modal.getByTestId("resumo-whatsapp")).toHaveText(esperado)
+  if (previa.semTelefone > 0) await expect(modal.getByText(/sem telefone (verá|verão) só na plataforma/)).toBeVisible()
+  const publicar = modal.getByRole("button", { name: /Publicar comunicado/ })
+  if (n > 0) await expect(publicar).toContainText(`${n} ${n === 1 ? "mensagem" : "mensagens"} de WhatsApp`)
+  else await expect(publicar).not.toContainText("WhatsApp")
+
+  // Com o WhatsApp desligado, nenhuma mensagem sai
+  await whatsapp.click()
+  await expect(modal.getByText("Somente publicação na plataforma Whatscool")).toBeVisible()
+  await expect(modal.getByTestId("resumo-whatsapp")).toHaveCount(0)
+})

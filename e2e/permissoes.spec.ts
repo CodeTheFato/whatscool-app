@@ -35,6 +35,12 @@ test("professora não publica nem cria lição fora das turmas dela", async ({ a
   })
   expect(paraEscolaInteira.status()).toBe(403)
 
+  // A prévia de quantas mensagens sairiam segue as mesmas regras de público (item 13 do QA)
+  const previaDeOutraTurma = await professora.request.get(
+    `/api/announcements/preview?audienceType=CLASS&classId=${turmaDeOutraProfessora}`,
+  )
+  expect(previaDeOutraTurma.status()).toBe(403)
+
   const licaoEmOutraTurma = await professora.request.post("/api/activities", {
     data: { classId: turmaDeOutraProfessora, title: "E2E sem permissão", description: "Não deveria criar esta lição.", type: "HOMEWORK", sendToParents: false },
   })
