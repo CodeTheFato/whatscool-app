@@ -76,6 +76,27 @@ test("professora vê só os comunicados da escola inteira, das turmas dela e os 
   expect(destinatarios.status()).toBe(404)
 })
 
+// Item 25 do QA: rotas que só pediam login deixavam o responsável ver dados de outras famílias.
+test("responsável não lista usuários nem abre o cadastro de aluno ou professor", async ({ abrirComo }) => {
+  const secretaria = await abrirComo("secretaria")
+  // IDs reais do seed demo: o aluno da cobrança individual (Gabriel, outra família) e a professora de uma turma
+  const comunicados: { title: string; student: { id: string } | null }[] = await (await secretaria.request.get("/api/announcements")).json()
+  const alunoDeOutraFamilia = comunicados.find((c) => c.title === "Mensalidade de novembro em aberto")?.student?.id
+  expect(alunoDeOutraFamilia, "cobrança individual no seed demo").toBeTruthy()
+  const corpo = await (await secretaria.request.get("/api/classes")).json()
+  const turmas: { teacher: { id: string } | null }[] = Array.isArray(corpo) ? corpo : corpo.classes
+  const professor = turmas.find((t) => t.teacher)?.teacher?.id
+  expect(professor, "turma com professora no seed demo").toBeTruthy()
+
+  for (const persona of ["pai", "professora"] as const) {
+    const pagina = await abrirComo(persona)
+    expect.soft((await pagina.request.get("/api/users")).status(), `${persona}: lista de usuários`).toBe(403)
+    expect.soft((await pagina.request.get(`/api/students/${alunoDeOutraFamilia}`)).status(), `${persona}: cadastro de aluno`).toBe(403)
+    expect.soft((await pagina.request.get(`/api/teachers/${professor}`)).status(), `${persona}: cadastro de professor`).toBe(403)
+  }
+  expect((await secretaria.request.get("/api/users")).status()).toBe(200)
+})
+
 // Item 24 do QA: as rotas de escola não checavam a sessão. Qualquer pessoa listava, criava e editava escolas.
 test("só o admin da plataforma lista, cria e edita escolas", async ({ abrirComo }) => {
   const anonimo = await abrirComo("anonimo")

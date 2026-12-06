@@ -1,10 +1,11 @@
 import { NextRequest } from "next/server"
-import { requireAuth, requireRole, handleApiError, success, created } from "@/lib/api"
+import { requireRole, handleApiError, success, created } from "@/lib/api"
 import { UserService } from "@/lib/services/user.service"
 
 export async function GET() {
   try {
-    const user = await requireAuth()
+    // Só a administração da escola: os dados trazem e-mail, telefone e documentos (item 25 do QA)
+    const user = await requireRole(["ADMIN", "SECRETARY"])
     const users = await UserService.list(user.schoolId)
     return success(users)
   } catch (error) {
