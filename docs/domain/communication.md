@@ -2,7 +2,7 @@
 
 ## Visão Geral
 
-O core do WhatSchool é comunicação escolar. O sistema tem dois pilares:
+O core do Whatscool é comunicação escolar. O sistema tem dois pilares:
 
 1. **Announcements (Comunicados):** Staff envia comunicados para turmas ou alunos específicos. Entrega via PLATFORM + WhatsApp (opcional). Responsáveis podem responder (cria Conversation).
 2. **Conversations (Conversas/Chat):** Thread de mensagens entre staff e responsável. Pode ser criada diretamente por staff ou como reply a um comunicado.

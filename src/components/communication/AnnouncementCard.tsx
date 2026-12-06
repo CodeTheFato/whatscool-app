@@ -87,7 +87,8 @@ export default function AnnouncementCard({
                 </Badge>
               )}
 
-              {showStats && ann.totalConversations && ann.totalConversations > 0 && (
+              {/* Com 0 conversas, `n && …` mostrava um "0" solto depois do selo (item 17 do QA) */}
+              {showStats && (ann.totalConversations ?? 0) > 0 && (
                 <Badge
                   variant="secondary"
                   className="bg-purple-50 text-purple-700 border-0 text-[10px] gap-1 font-medium"
@@ -95,8 +96,8 @@ export default function AnnouncementCard({
                   <MessageSquare className="h-3 w-3" />
                   {ann.totalConversations}{" "}
                   {ann.totalConversations === 1
-                    ? "responsavel respondeu"
-                    : "responsaveis responderam"}
+                    ? "responsável respondeu"
+                    : "responsáveis responderam"}
                 </Badge>
               )}
 
@@ -178,13 +179,13 @@ export default function AnnouncementCard({
                   )}
                   <span
                     className={`flex items-center gap-1.5 ${
-                      ann.totalConversations && ann.totalConversations > 0
+                      (ann.totalConversations ?? 0) > 0
                         ? "text-purple-600 font-semibold"
                         : ""
                     }`}
                   >
                     <MessageSquare className="h-3.5 w-3.5" />
-                    {ann.totalConversations} resposta{ann.totalConversations !== 1 ? "s" : ""}
+                    {ann.totalConversations ?? 0} resposta{(ann.totalConversations ?? 0) !== 1 ? "s" : ""}
                   </span>
                 </>
               )}

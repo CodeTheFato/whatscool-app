@@ -7,6 +7,8 @@ export type ActivityType = "HOMEWORK" | "NOTE" | "EVENT"
 
 export interface ActivityTypeConfig {
   label: string
+  /** Rótulo da data: só a lição tem "Entrega"; evento e recado têm só a data (item 18 do QA) */
+  dateLabel: string
   icon: LucideIcon
   bg: string
   color: string
@@ -17,6 +19,7 @@ export interface ActivityTypeConfig {
 export const ACTIVITY_TYPE_CONFIG: Record<ActivityType, ActivityTypeConfig> = {
   HOMEWORK: {
     label: "Lição de Casa",
+    dateLabel: "Entrega",
     icon: BookOpen,
     bg: "bg-amber-50",
     color: "text-amber-600",
@@ -25,6 +28,7 @@ export const ACTIVITY_TYPE_CONFIG: Record<ActivityType, ActivityTypeConfig> = {
   },
   NOTE: {
     label: "Recado",
+    dateLabel: "Data",
     icon: StickyNote,
     bg: "bg-sky-50",
     color: "text-sky-600",
@@ -33,6 +37,7 @@ export const ACTIVITY_TYPE_CONFIG: Record<ActivityType, ActivityTypeConfig> = {
   },
   EVENT: {
     label: "Evento",
+    dateLabel: "Data",
     icon: CalendarDays,
     bg: "bg-purple-50",
     color: "text-purple-600",
@@ -45,6 +50,7 @@ export const ACTIVITY_TYPE_CONFIG: Record<ActivityType, ActivityTypeConfig> = {
 // a tela mostra a atividade de forma neutra em vez de quebrar.
 const FALLBACK_CONFIG: ActivityTypeConfig = {
   label: "Atividade",
+  dateLabel: "Data",
   icon: ClipboardList,
   bg: "bg-gray-50",
   color: "text-gray-600",

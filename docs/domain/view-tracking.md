@@ -2,7 +2,7 @@
 
 ## Visão Geral
 
-O WhatSchool possui um sistema de rastreamento de visualização que permite à escola acompanhar quem abriu comunicados, lições de casa e eventos na plataforma. Adicionalmente, comunicados podem exigir **confirmação manual de leitura** pelo responsável.
+O Whatscool possui um sistema de rastreamento de visualização que permite à escola acompanhar quem abriu comunicados, lições de casa e eventos na plataforma. Adicionalmente, comunicados podem exigir **confirmação manual de leitura** pelo responsável.
 
 | Recurso | Visualização automática | Confirmação manual |
 |---------|------------------------|--------------------|
