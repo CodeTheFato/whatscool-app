@@ -280,12 +280,12 @@ AnnouncementService.create() (notifyViaWhatsapp=true)
 
 | Método | Auth | Descrição |
 |--------|------|-----------|
-| `listForStaff(schoolId)` | ADMIN, SECRETARY, TEACHER | Lista todos os comunicados da escola |
+| `listForStaff(user)` | ADMIN, SECRETARY, TEACHER | Admin e secretaria: todos os comunicados da escola. Professor: os da escola inteira, os das suas turmas e os que enviou (comunicados individuais de outros remetentes ficam de fora) |
 | `listForParent(userId)` | PARENT | Lista comunicados onde é destinatário |
 | `create(user, data)` | ADMIN, SECRETARY, TEACHER | Cria comunicado + recipients + SQS |
 | `markRead(userId, announcementId)` | PARENT | Marca como visualizado (status → READ) |
 | `confirm(userId, announcementId)` | PARENT | Confirma leitura (status → CONFIRMED) |
-| `getRecipientDetails(schoolId, announcementId)` | STAFF | Lista destinatários com status de visualização/confirmação |
+| `getRecipientDetails(announcementId, user)` | STAFF | Lista destinatários com status de visualização/confirmação; 404 para comunicado que o usuário não pode ver |
 | `reply(user, announcementId, message)` | PARENT | Responde comunicado (lazy conversation) |
 
 ### ConversationService (`src/lib/services/conversation.service.ts`)

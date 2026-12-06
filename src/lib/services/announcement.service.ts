@@ -1,8 +1,9 @@
 import { prisma } from "@/lib/prisma"
 import { ApiError } from "@/lib/api"
-import { sendWhatsappJobsBatch, type WhatsappJob } from "@/lib/aws/sqs"
+import { recipientsWithPhone, sendWhatsappJobsBatch, type WhatsappJob } from "@/lib/aws/sqs"
 import type { AuthUser } from "@/lib/api/auth"
-import type { AnnouncementCategory, AnnouncementAudienceType } from "@prisma/client"
+import type { AnnouncementCategory, AnnouncementAudienceType, Prisma } from "@prisma/client"
+import { getTeacherClassIds } from "@/lib/queries/classes"
 
 interface CreateAnnouncementData {
   audienceType: string
@@ -17,10 +18,28 @@ interface CreateAnnouncementData {
   requiresConfirmation?: boolean
 }
 
+// Quais comunicados cada pessoa da equipe pode ver.
+// Secretaria e admin veem todos os da escola. A professora vê os da escola inteira,
+// os das turmas dela e os que ela mesma enviou; comunicados individuais de outros
+// remetentes (cobrança, por exemplo) ficam de fora.
+async function staffVisibility(user: AuthUser): Promise<Prisma.AnnouncementWhereInput> {
+  if (user.role !== "TEACHER") return { schoolId: user.schoolId }
+
+  const classIds = await getTeacherClassIds(user.schoolId, user.id)
+  return {
+    schoolId: user.schoolId,
+    OR: [
+      { createdById: user.id },
+      { audienceType: "ALL_SCHOOL" },
+      { audienceType: "CLASS", classId: { in: classIds } },
+    ],
+  }
+}
+
 export const AnnouncementService = {
-  async listForStaff(schoolId: string) {
+  async listForStaff(user: AuthUser) {
     const announcements = await prisma.announcement.findMany({
-      where: { schoolId },
+      where: await staffVisibility(user),
       include: {
         creator: { select: { id: true, name: true, role: true } },
         class: { select: { id: true, name: true, grade: true } },
@@ -229,6 +248,8 @@ export const AnnouncementService = {
       throw new ApiError(422, "Nenhum responsável encontrado para os destinatários selecionados")
     }
 
+    const whatsappRecipientIds = notifyViaWhatsapp ? recipientsWithPhone(recipientUserIds, recipientPhoneMap) : []
+
     // Persist in transaction
     const now = new Date()
     const result = await prisma.$transaction(async (tx) => {
@@ -260,9 +281,9 @@ export const AnnouncementService = {
         skipDuplicates: true,
       })
 
-      if (notifyViaWhatsapp) {
+      if (whatsappRecipientIds.length > 0) {
         await tx.announcementRecipient.createMany({
-          data: recipientUserIds.map((userId) => ({
+          data: whatsappRecipientIds.map((userId) => ({
             announcementId: announcement.id,
             userId,
             provider: "WHATSAPP" as const,
@@ -279,12 +300,12 @@ export const AnnouncementService = {
     // SQS enqueue
     let queueResult = { enqueued: false, success: 0, failed: 0 }
 
-    if (notifyViaWhatsapp) {
+    if (whatsappRecipientIds.length > 0) {
       const queueUrl = process.env.SQS_WHATSAPP_QUEUE_URL
       if (!queueUrl) {
         console.error(`[SQS] SQS_WHATSAPP_QUEUE_URL não configurada. announcementId=${result.id}`)
       } else {
-        const jobs: WhatsappJob[] = recipientUserIds.map((recipientUserId) => ({
+        const jobs: WhatsappJob[] = whatsappRecipientIds.map((recipientUserId) => ({
           version: 1,
           type: "WHATSAPP_ANNOUNCEMENT",
           announcementId: result.id,
@@ -408,9 +429,9 @@ export const AnnouncementService = {
     return { message: "Leitura confirmada" }
   },
 
-  async getRecipientDetails(announcementId: string, schoolId: string) {
+  async getRecipientDetails(announcementId: string, user: AuthUser) {
     const announcement = await prisma.announcement.findFirst({
-      where: { id: announcementId, schoolId },
+      where: { id: announcementId, ...(await staffVisibility(user)) },
       select: { id: true, requiresConfirmation: true },
     })
     if (!announcement) {

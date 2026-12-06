@@ -11,12 +11,14 @@ async function idDaTurma(page: Page, nome: string) {
   return turma!.id
 }
 
-async function titulosVisiveis(page: Page) {
+async function comunicadosVisiveis(page: Page) {
   const resposta = await page.request.get("/api/announcements")
   expect(resposta.ok()).toBeTruthy()
-  const comunicados: { title: string }[] = await resposta.json()
-  return comunicados.map((c) => c.title)
+  const comunicados: { id: string; title: string }[] = await resposta.json()
+  return comunicados
 }
+
+const titulos = (comunicados: { title: string }[]) => comunicados.map((c) => c.title)
 
 test("professora não publica nem cria lição fora das turmas dela", async ({ abrirComo }) => {
   const secretaria = await abrirComo("secretaria")
@@ -49,18 +51,29 @@ test("responsável não publica comunicado e só recebe os da própria família"
   })
   expect(publicar.status()).toBe(403)
 
-  const titulos = await titulosVisiveis(pai)
-  expect(titulos).toContain("Passeio ao Zoológico — 1º ano A")
+  const doPai = titulos(await comunicadosVisiveis(pai))
+  expect(doPai).toContain("Passeio ao Zoológico — 1º ano A")
   // Cobrança individual de outra família (Gabriel, 2º ano B)
-  expect(titulos).not.toContain("Mensalidade de novembro em aberto")
+  expect(doPai).not.toContain("Mensalidade de novembro em aberto")
 })
 
-test("item 2 do QA: professora só vê comunicados das turmas dela", async ({ abrirComo }) => {
-  test.fail(true, "Bug conhecido: a professora recebe todos os comunicados da escola. Tire esta linha quando o item 2 for corrigido.")
+// Item 2 do QA: a professora via todos os comunicados da escola, inclusive cobranças de outras famílias.
+test("professora vê só os comunicados da escola inteira, das turmas dela e os que enviou", async ({ abrirComo }) => {
+  const secretaria = await abrirComo("secretaria")
+  const todos = await comunicadosVisiveis(secretaria)
+  expect(titulos(todos), "a secretaria continua vendo tudo").toContain("Mensalidade de novembro em aberto")
+
   const professora = await abrirComo("professora")
-  const titulos = await titulosVisiveis(professora)
-  expect(titulos).not.toContain("Mensalidade de novembro em aberto")
-  expect(titulos).not.toContain("Reunião de pais — 2º ano B")
+  const daProfessora = titulos(await comunicadosVisiveis(professora))
+  expect(daProfessora).toContain("Recesso de fim de ano") // escola inteira
+  expect(daProfessora).toContain("Passeio ao Zoológico — 1º ano A") // turma dela, enviado por ela
+  expect(daProfessora).not.toContain("Mensalidade de novembro em aberto") // individual, de outra remetente
+  expect(daProfessora).not.toContain("Reunião de pais — 2º ano B") // turma que ela não leciona
+
+  // Nem pelo ID direto
+  const cobranca = todos.find((c) => c.title === "Mensalidade de novembro em aberto")!
+  const destinatarios = await professora.request.get(`/api/announcements/${cobranca.id}/recipients`)
+  expect(destinatarios.status()).toBe(404)
 })
 
 test("cada persona é mandada de volta para a própria área", async ({ abrirComo }) => {

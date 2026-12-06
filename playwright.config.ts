@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test"
+import { LOG_DO_SERVIDOR } from "./e2e/support/servidor"
 
 // A suíte cria comunicados, alunos e contas: só pode rodar contra um banco local.
 // - Sem E2E_BASE_URL, o Playwright sobe o app sozinho com E2E_DATABASE_URL.
@@ -47,12 +48,12 @@ export default defineConfig({
   webServer: appExterno
     ? undefined
     : {
-        command: process.env.CI ? `yarn next start -p ${PORTA}` : `yarn next dev -p ${PORTA}`,
+        // A saída do app vai para LOG_DO_SERVIDOR, que os testes leem (item 3 do QA: nada de token ou e-mail no log).
+        command: `mkdir -p e2e/.logs && yarn next ${process.env.CI ? "start" : "dev"} -p ${PORTA} 2>&1 | tee ${LOG_DO_SERVIDOR}`,
         url: `${baseURL}/login`,
         timeout: 240_000,
         reuseExistingServer: false,
         stdout: "ignore",
-        stderr: "pipe",
         env: {
           DATABASE_URL: bancoDeTeste!,
           NEXTAUTH_URL: baseURL,

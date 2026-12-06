@@ -244,30 +244,8 @@ export const StudentService = {
       return { studentUser, student: newStudent, guardian1User, guardian2User }
     })
 
-    // Log activation tokens (TODO: send email)
-    console.log(`
-      ===== TOKENS DE ATIVAÇÃO - ALUNO CADASTRADO =====
-      Aluno: ${data.name}
-      Matrícula: ${data.registrationId || "Não informada"}
-      Email: ${data.email || "Não informado"}
-
-      RESPONSÁVEL 1:
-      Nome: ${data.guardian1.name}
-      Email: ${data.guardian1.email}
-      Parentesco: ${data.guardian1.kinship}
-      Token: ${guardian1Token}
-      Link: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/activate?token=${guardian1Token}
-      ${result.guardian2User ? `
-      RESPONSÁVEL 2:
-      Nome: ${data.guardian2?.name}
-      Email: ${data.guardian2?.email}
-      Parentesco: ${data.guardian2?.kinship}
-      Token: ${guardian2Token}
-      Link: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/activate?token=${guardian2Token}
-      ` : ""}
-      Expira em: ${tokenExpiry.toISOString()}
-      =================================================
-    `)
+    // Sem token, nome ou e-mail no log: em produção ele vai para a hospedagem (item 3 do QA).
+    console.info(`[convite] Aluno cadastrado. studentId=${result.student.id} convitesPendentes=${result.guardian2User ? 2 : 1}`)
 
     return {
       student: {

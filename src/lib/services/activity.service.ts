@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma"
 import { ApiError } from "@/lib/api"
-import { sendWhatsappJobsBatch, type WhatsappJob } from "@/lib/aws/sqs"
+import { recipientsWithPhone, sendWhatsappJobsBatch, type WhatsappJob } from "@/lib/aws/sqs"
 import type { ActivityFormValues } from "@/lib/validations/activity"
 import type { ActivityType } from "@prisma/client"
 
@@ -76,6 +76,9 @@ export const ActivityService = {
       }
     }
 
+    const whatsappRecipientIds =
+      sendToParents && notifyWhatsapp ? recipientsWithPhone(recipientUserIds, recipientPhoneMap) : []
+
     // Persistir em transação
     const now = new Date()
     const result = await prisma.$transaction(async (tx) => {
@@ -108,9 +111,9 @@ export const ActivityService = {
           skipDuplicates: true,
         })
 
-        if (notifyWhatsapp) {
+        if (whatsappRecipientIds.length > 0) {
           await tx.activityRecipient.createMany({
-            data: recipientUserIds.map((uid) => ({
+            data: whatsappRecipientIds.map((uid) => ({
               activityId: activity.id,
               userId: uid,
               provider: "WHATSAPP" as const,
@@ -127,12 +130,12 @@ export const ActivityService = {
     // SQS enqueue (best-effort)
     let queueResult = { enqueued: false, success: 0, failed: 0 }
 
-    if (sendToParents && notifyWhatsapp && recipientUserIds.length > 0) {
+    if (whatsappRecipientIds.length > 0) {
       const queueUrl = process.env.SQS_WHATSAPP_QUEUE_URL
       if (!queueUrl) {
         console.error(`[SQS] SQS_WHATSAPP_QUEUE_URL não configurada. activityId=${result.id}`)
       } else {
-        const jobs: WhatsappJob[] = recipientUserIds.map((recipientUserId) => ({
+        const jobs: WhatsappJob[] = whatsappRecipientIds.map((recipientUserId) => ({
           version: 1,
           type: "WHATSAPP_ACTIVITY",
           announcementId: result.id,
@@ -255,6 +258,9 @@ export const ActivityService = {
         recipientUserIds = Array.from(parentIds)
       }
 
+      const whatsappRecipientIds =
+        sendToParents && notifyWhatsapp ? recipientsWithPhone(recipientUserIds, recipientPhoneMap) : []
+
       const result = await prisma.$transaction(async (tx) => {
         const activity = await tx.activity.create({
           data: {
@@ -283,9 +289,9 @@ export const ActivityService = {
             skipDuplicates: true,
           })
 
-          if (notifyWhatsapp) {
+          if (whatsappRecipientIds.length > 0) {
             await tx.activityRecipient.createMany({
-              data: recipientUserIds.map((uid) => ({
+              data: whatsappRecipientIds.map((uid) => ({
                 activityId: activity.id,
                 userId: uid,
                 provider: "WHATSAPP" as const,
@@ -302,10 +308,10 @@ export const ActivityService = {
       createdActivities.push({ id: result.id, classId })
 
       // SQS (best-effort)
-      if (sendToParents && notifyWhatsapp && recipientUserIds.length > 0) {
+      if (whatsappRecipientIds.length > 0) {
         const queueUrl = process.env.SQS_WHATSAPP_QUEUE_URL
         if (queueUrl) {
-          const jobs: WhatsappJob[] = recipientUserIds.map((recipientUserId) => ({
+          const jobs: WhatsappJob[] = whatsappRecipientIds.map((recipientUserId) => ({
             version: 1,
             type: "WHATSAPP_ACTIVITY",
             announcementId: result.id,

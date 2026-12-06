@@ -1,3 +1,9 @@
+// Telefone no log só com os 4 últimos dígitos.
+export function maskPhone(phone) {
+  const digits = String(phone ?? "").replace(/\D/g, "")
+  return digits.length <= 4 ? "****" : `${"*".repeat(digits.length - 4)}${digits.slice(-4)}`
+}
+
 export async function sendWhatsAppHelloWorld({ to, schoolName, message }) {
   const token = assertEnv("WHATSAPP_TOKEN")
   const phoneNumberId = assertEnv("WHATSAPP_PHONE_NUMBER_ID")
@@ -65,8 +71,7 @@ export async function sendWhatsAppHelloWorld({ to, schoolName, message }) {
           fbtrace_id: data?.error?.fbtrace_id,
           errorCode: data?.error?.code,
           errorSubcode: data?.error?.error_subcode,
-          response: data,
-          requestBody: body,
+          // Sem requestBody/response aqui: carregam o telefone e o texto da mensagem.
         })
 
         if (isRetryableStatus(res.status) && attempt < maxAttempts) {
@@ -80,7 +85,7 @@ export async function sendWhatsAppHelloWorld({ to, schoolName, message }) {
       console.log("[WHATSAPP] Accepted", {
         attempt,
         messageId: data?.messages?.[0]?.id,
-        to,
+        to: maskPhone(to),
         template,
       })
 
@@ -95,7 +100,7 @@ export async function sendWhatsAppHelloWorld({ to, schoolName, message }) {
       console.error("[WHATSAPP] Send failed", {
         attempt,
         msg,
-        to,
+        to: maskPhone(to),
         template,
       })
 

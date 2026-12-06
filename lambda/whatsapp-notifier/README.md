@@ -52,7 +52,8 @@ Next.js App → SQS Queue → Lambda (esta) → WhatsApp Business API → Respon
 | `WHATSAPP_PHONE_NUMBER_ID` | ID do número de telefone no Meta Business |
 | `WHATSAPP_TEMPLATE_MESSAGE` | Nome do template aprovado no Meta (ex: `school_notification`) |
 | `WHATSAPP_GRAPH_VERSION` | Versão da Graph API (default: `v25.0`) |
-| `WHATSAPP_TEST_TO` | Número de fallback para testes (usado quando `recipientPhone` é null) |
+| `WHATSAPP_TEST_TO` | Número de teste. Só substitui um `recipientPhone` ausente quando `WHATSAPP_ALLOW_TEST_FALLBACK=true` |
+| `WHATSAPP_ALLOW_TEST_FALLBACK` | `true` liga o número de teste. **Nunca em produção.** Sem ele, responsável sem telefone não recebe WhatsApp |
 
 ## Template WhatsApp
 

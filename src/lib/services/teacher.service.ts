@@ -169,14 +169,7 @@ export const TeacherService = {
       return { teacherUser, teacher }
     })
 
-    console.log(`
-      ===== PROFESSOR CADASTRADO =====
-      Nome: ${data.name}
-      Email: ${data.email}
-      Matrícula: ${registrationId}
-      Vínculos: ${data.assignments?.length ?? 0}
-      ================================
-    `)
+    console.info(`[cadastro] Professor cadastrado. teacherId=${result.teacher.id} vinculos=${data.assignments?.length ?? 0}`)
 
     return {
       teacher: {

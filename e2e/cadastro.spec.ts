@@ -1,5 +1,6 @@
 import { test, expect, marca, esperarEnvio, visitar } from "./support/test"
 import { entrar } from "./support/personas"
+import { lerLogDoServidor } from "./support/servidor"
 
 test("secretaria cadastra aluno com responsável, e o responsável ativa a conta e entra", async ({ abrirComo }) => {
   const sufixo = marca()
@@ -24,6 +25,13 @@ test("secretaria cadastra aluno com responsável, e o responsável ativa a conta
   ])
   expect(cadastro.status(), await cadastro.text()).toBe(201)
   await expect(secretaria).toHaveURL(/\/secretary\/students$/)
+
+  // Item 3 do QA: o cadastro não pode jogar no log o e-mail nem o token de ativação.
+  const log = await lerLogDoServidor()
+  if (log !== null) {
+    expect(log, "e-mail do responsável no log do servidor").not.toContain(emailResponsavel)
+    expect(log, "token de ativação no log do servidor").not.toMatch(/activate\?token=|Token: /)
+  }
 
   // Ativação com o código fixo de desenvolvimento.
   // Item 1 do QA: quando a ativação por link (fase 2) entrar, este passo muda.

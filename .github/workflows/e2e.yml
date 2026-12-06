@@ -51,6 +51,9 @@ jobs:
       - name: Instalar dependências
         run: yarn install --immutable
 
+      - name: Testes da lambda do WhatsApp
+        run: yarn test:lambda
+
       - name: Instalar o Chromium do Playwright
         run: yarn playwright install --with-deps chromium
 

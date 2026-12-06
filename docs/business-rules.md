@@ -28,7 +28,7 @@
 | Gestão de Usuários | ✅ | ✅ | ❌ | ❌ |
 | Criar Comunicados | ✅ | ✅ | ✅ (só suas turmas) | ❌ |
 | Enviar para escola inteira | ✅ | ✅ | ❌ | ❌ |
-| Ver Comunicados (staff) | ✅ | ✅ | ✅ | — |
+| Ver Comunicados (staff) | ✅ | ✅ | ✅ (escola inteira, suas turmas e os que enviou) | — |
 | Ver Comunicados (próprios) | — | — | — | ✅ |
 | Criar Conversa Direta | ✅ | ✅ | ✅ | ❌ |
 | Responder Comunicado | ❌ | ❌ | ❌ | ✅ |
@@ -90,7 +90,7 @@
 | Conversa fechada bloqueia mensagens | `status=CLOSED` → 400 em sendMessage |
 | Só staff altera status de conversa | Role check: ADMIN/SECRETARY/TEACHER |
 | Parent não cria conversas | Só pode responder comunicados ou participar de conversas criadas por staff |
-| Dual tracking de entrega | WhatsApp ativado → 2 AnnouncementRecipients (PLATFORM + WHATSAPP) |
+| Dual tracking de entrega | WhatsApp ativado → 2 AnnouncementRecipients (PLATFORM + WHATSAPP); responsável sem telefone fica só com PLATFORM e não entra na fila |
 | Visualização automática | Abrir comunicado marca readAt automaticamente (zero fricção) |
 | Confirmação opcional | Staff pode exigir confirmação manual por comunicado (requiresConfirmation) |
 | Tracking é PLATFORM-only | Stats de visualização/confirmação contam apenas provider=PLATFORM |
