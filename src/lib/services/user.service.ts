@@ -4,23 +4,55 @@ import { randomBytes } from "crypto"
 import { hash } from "bcryptjs"
 import { normalizePhoneToInternational } from "@/lib/utils/masks"
 import type { UserRole } from "@prisma/client"
+import type { AuthUser } from "@/lib/api"
+
+// Contas que o admin da plataforma cria pela tela de usuários (decisão do item 11 do QA).
+// Professores, alunos e responsáveis entram pelos cadastros da secretaria.
+const PAPEIS_CRIADOS_PELO_ADMIN = ["SECRETARY", "ADMIN"]
+
+const CAMPOS_DA_LISTA = {
+  id: true,
+  name: true,
+  email: true,
+  role: true,
+  phone: true,
+  isActive: true,
+  createdAt: true,
+  avatar: true,
+  school: { select: { id: true, name: true } },
+} as const
 
 export const UserService = {
   async list(schoolId: string) {
     return prisma.user.findMany({
       where: { schoolId },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        phone: true,
-        isActive: true,
-        createdAt: true,
-        avatar: true,
-      },
+      select: CAMPOS_DA_LISTA,
       orderBy: { createdAt: "desc" },
     })
+  },
+
+  // O admin da plataforma vê as contas de todas as escolas.
+  async listAll() {
+    return prisma.user.findMany({
+      select: CAMPOS_DA_LISTA,
+      orderBy: [{ school: { name: "asc" } }, { createdAt: "desc" }],
+    })
+  },
+
+  // Conta de secretaria (na escola escolhida) ou de outro admin da plataforma (na escola do próprio admin).
+  async createAccount(admin: AuthUser, body: { name: string; email: string; role: string; phone?: string; schoolId?: string }) {
+    if (!PAPEIS_CRIADOS_PELO_ADMIN.includes(body.role)) {
+      throw new ApiError(400, "Por aqui só se criam contas de secretaria ou de admin da plataforma")
+    }
+    const schoolId = body.role === "SECRETARY" ? body.schoolId : admin.schoolId
+    if (!schoolId) {
+      throw new ApiError(400, "Escolha a escola da secretaria")
+    }
+    const school = await prisma.school.findUnique({ where: { id: schoolId }, select: { id: true } })
+    if (!school) {
+      throw new ApiError(404, "Escola não encontrada")
+    }
+    return UserService.create(schoolId, body)
   },
 
   async create(schoolId: string, body: { name: string; email: string; role: string; phone?: string }) {
@@ -70,7 +102,7 @@ export const UserService = {
         email: newUser.email,
         role: newUser.role,
       },
-      message: "Usuário criado com sucesso. Email de ativação enviado.",
+      message: "Usuário criado. A conta fica aguardando ativação.",
     }
   },
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
@@ -12,14 +12,25 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
 
-const userSchema = z.object({
-  name: z.string().min(3, "Nome deve ter no mínimo 3 caracteres"),
-  email: z.string().email("Email inválido"),
-  role: z.enum(["ADMIN", "SECRETARY", "TEACHER", "PARENT", "STUDENT"], {
-    message: "Selecione um tipo de usuário",
-  }),
-  phone: z.string().optional(),
-})
+// O admin da plataforma cria a conta da secretaria de cada escola ou de outro admin (item 11 do QA).
+// Professores, alunos e responsáveis são cadastrados pela secretaria.
+const userSchema = z
+  .object({
+    name: z.string().min(3, "Nome deve ter no mínimo 3 caracteres"),
+    email: z.string().email("Email inválido"),
+    role: z.enum(["SECRETARY", "ADMIN"], { message: "Selecione o tipo de acesso" }),
+    schoolId: z.string().optional(),
+    phone: z.string().optional(),
+  })
+  .refine((dados) => dados.role !== "SECRETARY" || Boolean(dados.schoolId), {
+    message: "Escolha a escola",
+    path: ["schoolId"],
+  })
+
+interface Escola {
+  id: string
+  name: string
+}
 
 type UserFormValues = z.infer<typeof userSchema>
 
@@ -31,6 +42,15 @@ interface AddUserModalProps {
 
 export function AddUserModal({ open, onOpenChange, onUserAdded }: AddUserModalProps) {
   const [isLoading, setIsLoading] = useState(false)
+  const [escolas, setEscolas] = useState<Escola[]>([])
+
+  useEffect(() => {
+    if (!open) return
+    fetch("/api/schools?limit=100")
+      .then((resposta) => (resposta.ok ? resposta.json() : { schools: [] }))
+      .then((dados) => setEscolas(dados.schools ?? []))
+      .catch(() => setEscolas([]))
+  }, [open])
 
   const {
     register,
@@ -41,9 +61,11 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: AddUserModalPr
     watch,
   } = useForm<UserFormValues>({
     resolver: zodResolver(userSchema),
+    defaultValues: { role: "SECRETARY" },
   })
 
   const roleValue = watch("role")
+  const schoolValue = watch("schoolId")
 
   const onSubmit = async (data: UserFormValues) => {
     try {
@@ -62,8 +84,8 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: AddUserModalPr
         throw new Error(error.error || "Erro ao criar usuário")
       }
 
-      toast.success("Usuário criado com sucesso!", {
-        description: "Um email de ativação foi enviado.",
+      toast.success("Conta criada", {
+        description: "Ela fica aguardando ativação até a pessoa definir a senha em /activate.",
       })
 
       reset()
@@ -87,9 +109,9 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: AddUserModalPr
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Adicionar Novo Usuário</DialogTitle>
+          <DialogTitle>Adicionar acesso</DialogTitle>
           <DialogDescription>
-            Preencha os dados do novo usuário. Um email de ativação será enviado automaticamente.
+            Crie a conta da secretaria de uma escola ou de outro admin da plataforma.
           </DialogDescription>
         </DialogHeader>
 
@@ -128,22 +150,49 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: AddUserModalPr
           {/* Tipo de Usuário */}
           <div className="space-y-2">
             <Label htmlFor="role">
-              Tipo de Usuário <span className="text-red-500">*</span>
+              Tipo de acesso <span className="text-red-500">*</span>
             </Label>
-            <Select value={roleValue} onValueChange={(value) => setValue("role", value as any)} disabled={isLoading}>
-              <SelectTrigger className={errors.role ? "border-red-500" : ""}>
+            <Select
+              value={roleValue}
+              onValueChange={(value) => setValue("role", value as UserFormValues["role"])}
+              disabled={isLoading}
+            >
+              <SelectTrigger id="role" aria-label="Tipo de acesso" className={errors.role ? "border-red-500" : ""}>
                 <SelectValue placeholder="Selecione o tipo" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ADMIN">Administrador</SelectItem>
-                <SelectItem value="SECRETARY">Secretário</SelectItem>
-                <SelectItem value="TEACHER">Professor</SelectItem>
-                <SelectItem value="PARENT">Responsável</SelectItem>
-                <SelectItem value="STUDENT">Aluno</SelectItem>
+                <SelectItem value="SECRETARY">Secretaria da escola</SelectItem>
+                <SelectItem value="ADMIN">Admin da plataforma</SelectItem>
               </SelectContent>
             </Select>
             {errors.role && <p className="text-sm text-red-500">{errors.role.message}</p>}
           </div>
+
+          {/* Escola (só para a secretaria) */}
+          {roleValue === "SECRETARY" && (
+            <div className="space-y-2">
+              <Label htmlFor="schoolId">
+                Escola <span className="text-red-500">*</span>
+              </Label>
+              <Select
+                value={schoolValue}
+                onValueChange={(value) => setValue("schoolId", value, { shouldValidate: true })}
+                disabled={isLoading}
+              >
+                <SelectTrigger id="schoolId" aria-label="Escola" className={errors.schoolId ? "border-red-500" : ""}>
+                  <SelectValue placeholder="Selecione a escola" />
+                </SelectTrigger>
+                <SelectContent>
+                  {escolas.map((escola) => (
+                    <SelectItem key={escola.id} value={escola.id}>
+                      {escola.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.schoolId && <p className="text-sm text-red-500">{errors.schoolId.message}</p>}
+            </div>
+          )}
 
           {/* Telefone */}
           <div className="space-y-2">
@@ -161,7 +210,8 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: AddUserModalPr
           {/* Info */}
           <div className="bg-blue-50 dark:bg-blue-950 p-3 rounded-lg">
             <p className="text-sm text-blue-900 dark:text-blue-200">
-              <strong>Nota:</strong> O usuário receberá um email com um link para ativar sua conta e definir sua senha.
+              <strong>Nota:</strong> a conta fica aguardando ativação até a pessoa definir a senha em /activate com o
+              e-mail cadastrado.
             </p>
           </div>
 
@@ -172,7 +222,7 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: AddUserModalPr
             </Button>
             <Button type="submit" disabled={isLoading}>
               {isLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              Criar Usuário
+              Criar acesso
             </Button>
           </div>
         </form>

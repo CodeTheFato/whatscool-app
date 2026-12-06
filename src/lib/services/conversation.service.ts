@@ -309,14 +309,25 @@ export const ConversationService = {
       }
     }
 
+    // Só a linha PLATFORM: com WhatsApp ligado o mesmo comunicado também tem a linha WHATSAPP e contava duas vezes.
     const announcementUnreadCount = await prisma.announcementRecipient.count({
       where: {
         userId: user.id,
+        provider: "PLATFORM",
         readAt: null,
         announcement: { schoolId: user.schoolId },
       },
     })
 
-    return { chatUnreadCount, announcementUnreadCount }
+    const activityUnreadCount = await prisma.activityRecipient.count({
+      where: {
+        userId: user.id,
+        provider: "PLATFORM",
+        readAt: null,
+        activity: { schoolId: user.schoolId },
+      },
+    })
+
+    return { chatUnreadCount, announcementUnreadCount, activityUnreadCount }
   },
 }

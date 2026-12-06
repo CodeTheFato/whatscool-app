@@ -1,7 +1,9 @@
 "use client"
 
-import { useRouter } from "next/navigation"
-import { useSession } from "next-auth/react"
+import { useEffect, useState } from "react"
+import Link from "next/link"
+import { usePathname, useRouter } from "next/navigation"
+import { signOut, useSession } from "next-auth/react"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Separator } from "@/components/ui/separator"
 import { Button } from "@/components/ui/button"
@@ -16,9 +18,53 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Bell, User, Settings, LogOut, School } from "lucide-react"
+import { Bell, LogOut, School } from "lucide-react"
 import { toast } from "sonner"
 import { dbRoleToAppRole, roleLabels } from "@/config/sidebar-menus"
+
+// Onde cada papel lê as mensagens e os comunicados
+const caixaDeEntrada: Record<string, string> = {
+  SECRETARY: "/secretary/communication",
+  TEACHER: "/teacher/communication",
+  PARENT: "/parents/messages",
+}
+
+// Sino com o total real de não lidos (item 9 do QA): conversas, comunicados e, para o responsável, lições e eventos.
+function SinoDeNotificacoes({ role }: { role: string }) {
+  const pathname = usePathname()
+  const [total, setTotal] = useState(0)
+
+  useEffect(() => {
+    let ativo = true
+    fetch("/api/chat/conversations/badges")
+      .then((resposta) => (resposta.ok ? resposta.json() : null))
+      .then((dados) => {
+        if (!ativo || !dados) return
+        setTotal((dados.chatUnreadCount ?? 0) + (dados.announcementUnreadCount ?? 0) + (dados.activityUnreadCount ?? 0))
+      })
+      .catch(() => {})
+    return () => {
+      ativo = false
+    }
+  }, [pathname])
+
+  const destino = caixaDeEntrada[role]
+  if (!destino) return null
+  const rotulo = total > 0 ? `Notificações: ${total} não lidas` : "Notificações: nada novo"
+
+  return (
+    <Button variant="ghost" size="icon" className="relative" asChild>
+      <Link href={destino} aria-label={rotulo} title={rotulo}>
+        <Bell className="h-5 w-5" />
+        {total > 0 && (
+          <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-red-500 text-xs text-white flex items-center justify-center">
+            {total > 99 ? "99+" : total}
+          </span>
+        )}
+      </Link>
+    </Button>
+  )
+}
 
 export default function Header() {
   const router = useRouter()
@@ -30,9 +76,11 @@ export default function Header() {
 
   const isAdmin = session?.user?.role === "ADMIN"
 
-  const handleLogout = () => {
-    toast.success("Logout realizado com sucesso!")
-    router.push("/login")
+  // Antes só mudava de página e a sessão continuava aberta para quem usasse o computador depois.
+  const handleLogout = async () => {
+    await signOut({ redirect: false })
+    toast.success("Você saiu da sua conta")
+    router.replace("/login")
   }
 
   return (
@@ -67,14 +115,12 @@ export default function Header() {
         {/* Right Side - User Menu */}
         <div className="flex items-center gap-3">
           {/* Notifications */}
-          <Button variant="ghost" size="icon" className="relative">
-            <Bell className="h-5 w-5" />
-            <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-red-500 text-xs text-white flex items-center justify-center">
-              3
-            </span>
-          </Button>
-
-          <Separator orientation="vertical" className="h-6" />
+          {session?.user?.role && caixaDeEntrada[session.user.role] && (
+            <>
+              <SinoDeNotificacoes role={session.user.role} />
+              <Separator orientation="vertical" className="h-6" />
+            </>
+          )}
 
           {/* User Dropdown */}
           <DropdownMenu>
@@ -114,15 +160,6 @@ export default function Header() {
                   </Badge>
                 </div>
               </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => router.push("/profile")}>
-                <User className="mr-2 h-4 w-4" />
-                <span>Meu Perfil</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push("/settings")}>
-                <Settings className="mr-2 h-4 w-4" />
-                <span>Configurações</span>
-              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={handleLogout}

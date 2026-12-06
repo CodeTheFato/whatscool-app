@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test"
-import { test, expect } from "./support/test"
+import { test, expect, marca } from "./support/test"
 
 async function idDaTurma(page: Page, nome: string) {
   const resposta = await page.request.get("/api/classes")
@@ -95,6 +95,18 @@ test("responsável não lista usuários nem abre o cadastro de aluno ou professo
     expect.soft((await pagina.request.get(`/api/teachers/${professor}`)).status(), `${persona}: cadastro de professor`).toBe(403)
   }
   expect((await secretaria.request.get("/api/users")).status()).toBe(200)
+})
+
+// Item 11 do QA: a secretaria criava conta de qualquer papel, inclusive ADMIN, que agora vale para todas as escolas.
+test("só o admin da plataforma cria contas pela rota de usuários, e só de secretaria ou admin", async ({ abrirComo }) => {
+  const conta = (role: string) => ({ data: { name: "E2E conta", email: `e2e.${marca()}@demo.whatschool.com`, role } })
+
+  const secretaria = await abrirComo("secretaria")
+  expect((await secretaria.request.post("/api/users", conta("ADMIN"))).status()).toBe(403)
+
+  const admin = await abrirComo("admin")
+  expect((await admin.request.post("/api/users", conta("TEACHER"))).status()).toBe(400)
+  expect((await admin.request.post("/api/users", conta("SECRETARY"))).status(), "secretaria sem escola").toBe(400)
 })
 
 // Item 24 do QA: as rotas de escola não checavam a sessão. Qualquer pessoa listava, criava e editava escolas.

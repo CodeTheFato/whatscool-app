@@ -20,12 +20,16 @@
 
 ### Permissões por Role
 
+**Papéis (decisão de 06/12/2026, item 11 do QA):** `ADMIN` é o admin da plataforma. Ele cadastra escolas, vê as contas de todas elas e cria a conta da secretaria de cada escola (`POST /api/users` só aceita `SECRETARY` ou `ADMIN`). A escola é administrada pelo papel `SECRETARY` (secretaria, coordenação ou direção), que cadastra professores, alunos e responsáveis. A coluna ADMIN abaixo mostra o que a API aceita para a escola do próprio admin; a interface dele cobre só escolas e usuários.
+
 | Ação | ADMIN | SECRETARY | TEACHER | PARENT |
 |------|-------|-----------|---------|--------|
 | CRUD Alunos | ✅ | ✅ | ❌ | ❌ |
 | CRUD Professores | ✅ | ✅ | ❌ | ❌ |
 | CRUD Turmas | ✅ | ✅ | ❌ | ❌ |
-| Gestão de Usuários | ✅ | ✅ | ❌ | ❌ |
+| Gestão de Usuários | ✅ (todas as escolas; cria secretaria e admin) | ✅ (lista a própria escola) | ❌ | ❌ |
+| Gerenciar escolas (`/api/schools`) | ✅ | ❌ | ❌ | ❌ |
+| Ver cadastro de aluno, professor ou usuário | ✅ | ✅ | ❌ | ❌ |
 | Criar Comunicados | ✅ | ✅ | ✅ (só suas turmas) | ❌ |
 | Enviar para escola inteira | ✅ | ✅ | ❌ | ❌ |
 | Ver Comunicados (staff) | ✅ | ✅ | ✅ (escola inteira, suas turmas e os que enviou) | — |
