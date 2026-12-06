@@ -101,7 +101,9 @@ export function TeacherForm({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="phone">WhatsApp / Telefone</Label>
+              <Label htmlFor="phone">
+                WhatsApp / Telefone <span className="text-destructive">*</span>
+              </Label>
               <Input
                 id="phone"
                 placeholder="(00) 00000-0000"

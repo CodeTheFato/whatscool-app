@@ -81,9 +81,7 @@ export function StudentForm({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="studentEmail">
-                Email <span className="text-destructive">*</span>
-              </Label>
+              <Label htmlFor="studentEmail">Email</Label>
               <Input
                 id="studentEmail"
                 type="email"
@@ -128,9 +126,7 @@ export function StudentForm({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="registrationId">
-                Matrícula <span className="text-destructive">*</span>
-              </Label>
+              <Label htmlFor="registrationId">Matrícula</Label>
               <Input
                 id="registrationId"
                 placeholder="Ex: 2026001"

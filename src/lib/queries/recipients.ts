@@ -1,13 +1,24 @@
 import { prisma } from "@/lib/prisma"
 import type { ClassData, StudentData } from "@/components/communication/NewCommunicationModal"
 
-export async function getRecipients(schoolId: string): Promise<{
+export async function getRecipients(
+  schoolId: string,
+  options?: { classIds?: string[] }
+): Promise<{
   classes: ClassData[]
   students: StudentData[]
 }> {
+  const classWhere: Record<string, unknown> = { schoolId }
+  const studentWhere: Record<string, unknown> = { schoolId }
+
+  if (options?.classIds) {
+    classWhere.id = { in: options.classIds }
+    studentWhere.classId = { in: options.classIds }
+  }
+
   const [classes, students] = await Promise.all([
     prisma.class.findMany({
-      where: { schoolId },
+      where: classWhere,
       include: {
         students: {
           include: {
@@ -33,7 +44,7 @@ export async function getRecipients(schoolId: string): Promise<{
       ],
     }),
     prisma.student.findMany({
-      where: { schoolId },
+      where: studentWhere,
       include: {
         user: {
           select: { id: true, name: true, isActive: true },
@@ -61,9 +72,7 @@ export async function getRecipients(schoolId: string): Promise<{
     const uniqueParentIds = new Set<string>()
     cls.students.forEach((student) => {
       student.studentParents.forEach((sp) => {
-        if (sp.parent.user.isActive) {
-          uniqueParentIds.add(sp.parent.user.id)
-        }
+        uniqueParentIds.add(sp.parent.user.id)
       })
     })
     return {
@@ -74,14 +83,12 @@ export async function getRecipients(schoolId: string): Promise<{
   })
 
   const formattedStudents: StudentData[] = students
-    .filter((student) => student.user.isActive)
     .map((student) => ({
       id: student.id,
       name: student.user.name,
       classId: student.class?.id || null,
       className: student.class?.name || "Sem turma",
       parents: student.studentParents
-        .filter((sp) => sp.parent.user.isActive)
         .map((sp) => ({
           id: sp.parent.user.id,
           name: sp.parent.user.name,
@@ -89,4 +96,15 @@ export async function getRecipients(schoolId: string): Promise<{
     }))
 
   return { classes: formattedClasses, students: formattedStudents }
+}
+
+export async function getTotalSchoolParentCount(schoolId: string): Promise<number> {
+  const studentParents = await prisma.studentParent.findMany({
+    where: {
+      student: { schoolId, status: "ACTIVE" },
+    },
+    select: { parentId: true },
+    distinct: ["parentId"],
+  })
+  return studentParents.length
 }

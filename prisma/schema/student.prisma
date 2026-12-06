@@ -5,7 +5,7 @@ model Student {
   id             String        @id @default(uuid())
   userId         String        @unique @map("user_id")
   schoolId       String        @map("school_id")
-  registrationId String        @map("registration_id")
+  registrationId String?       @map("registration_id")
   dateOfBirth    DateTime      @map("date_of_birth")
   cpf            String?
   address        String?

@@ -26,7 +26,8 @@
 | CRUD Professores | ✅ | ✅ | ❌ | ❌ |
 | CRUD Turmas | ✅ | ✅ | ❌ | ❌ |
 | Gestão de Usuários | ✅ | ✅ | ❌ | ❌ |
-| Criar Comunicados | ✅ | ✅ | ✅ | ❌ |
+| Criar Comunicados | ✅ | ✅ | ✅ (só suas turmas) | ❌ |
+| Enviar para escola inteira | ✅ | ✅ | ❌ | ❌ |
 | Ver Comunicados (staff) | ✅ | ✅ | ✅ | — |
 | Ver Comunicados (próprios) | — | — | — | ✅ |
 | Criar Conversa Direta | ✅ | ✅ | ✅ | ❌ |
@@ -79,7 +80,9 @@
 
 | Regra | Implementação |
 |-------|--------------|
-| Destinatários = responsáveis dos alunos | Comunicados CLASS/STUDENT resolvem parents via `studentParents` |
+| Destinatários = responsáveis dos alunos | Comunicados ALL_SCHOOL/CLASS/STUDENT resolvem parents via `studentParents` |
+| ALL_SCHOOL restrito a secretaria | Apenas ADMIN e SECRETARY podem enviar para toda a escola |
+| Professor restrito às suas turmas | TEACHER só pode enviar para turmas com vínculo ClassTeacher (validado no backend) |
 | Só responsáveis ativos recebem | Filtro `isActive: true` na resolução |
 | Sem responsáveis = erro 422 | "Nenhum responsável encontrado" |
 | Reply lazy-creates conversation | Conversa criada no primeiro reply, não no envio |

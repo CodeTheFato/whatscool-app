@@ -494,18 +494,17 @@ export function useCommunication(config: CommunicationConfig): UseCommunicationR
 
   // ==================== EFFECTS ====================
 
-  // Initial load
+  // Initial load — fetch both announcements and conversations eagerly
   useEffect(() => {
     fetchAnnouncements()
+    fetchConversations()
     if (config.endpoints.badges) fetchBadges()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Refetch conversations on filter change
   useEffect(() => {
-    if (activeTab === "conversas") {
-      fetchConversations()
-    }
-  }, [unreadOnly, searchQuery, activeTab]) // eslint-disable-line react-hooks/exhaustive-deps
+    fetchConversations()
+  }, [unreadOnly, searchQuery]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Load conversation detail when selected
   useEffect(() => {

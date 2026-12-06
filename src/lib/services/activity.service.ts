@@ -54,7 +54,7 @@ export const ActivityService = {
             include: {
               parent: {
                 include: {
-                  user: { select: { id: true, isActive: true, phone: true } },
+                  user: { select: { id: true, phone: true } },
                 },
               },
             },
@@ -65,16 +65,14 @@ export const ActivityService = {
       const parentIds = new Set<string>()
       for (const s of students) {
         for (const sp of s.studentParents) {
-          if (sp.parent.user.isActive) {
-            parentIds.add(sp.parent.user.id)
-            recipientPhoneMap.set(sp.parent.user.id, sp.parent.user.phone ?? null)
-          }
+          parentIds.add(sp.parent.user.id)
+          recipientPhoneMap.set(sp.parent.user.id, sp.parent.user.phone ?? null)
         }
       }
       recipientUserIds = Array.from(parentIds)
 
       if (recipientUserIds.length === 0) {
-        throw new ApiError(422, "Nenhum responsável ativo encontrado nesta turma")
+        throw new ApiError(422, "Nenhum responsável encontrado nesta turma")
       }
     }
 
@@ -239,7 +237,7 @@ export const ActivityService = {
               include: {
                 parent: {
                   include: {
-                    user: { select: { id: true, isActive: true, phone: true } },
+                    user: { select: { id: true, phone: true } },
                   },
                 },
               },
@@ -250,10 +248,8 @@ export const ActivityService = {
         const parentIds = new Set<string>()
         for (const s of students) {
           for (const sp of s.studentParents) {
-            if (sp.parent.user.isActive) {
-              parentIds.add(sp.parent.user.id)
-              recipientPhoneMap.set(sp.parent.user.id, sp.parent.user.phone ?? null)
-            }
+            parentIds.add(sp.parent.user.id)
+            recipientPhoneMap.set(sp.parent.user.id, sp.parent.user.phone ?? null)
           }
         }
         recipientUserIds = Array.from(parentIds)

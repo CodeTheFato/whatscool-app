@@ -122,8 +122,11 @@ export const AnnouncementService = {
     if (!category) {
       throw new ApiError(400, "Categoria é obrigatória")
     }
-    if (!audienceType || !["CLASS", "STUDENT"].includes(audienceType)) {
-      throw new ApiError(400, "audienceType deve ser CLASS ou STUDENT")
+    if (!audienceType || !["ALL_SCHOOL", "CLASS", "STUDENT"].includes(audienceType)) {
+      throw new ApiError(400, "audienceType deve ser ALL_SCHOOL, CLASS ou STUDENT")
+    }
+    if (audienceType === "ALL_SCHOOL" && !["ADMIN", "SECRETARY"].includes(user.role)) {
+      throw new ApiError(403, "Apenas secretaria pode enviar para toda a escola")
     }
     if (audienceType === "CLASS" && !classId) {
       throw new ApiError(400, "classId é obrigatório para turma")
@@ -133,6 +136,34 @@ export const AnnouncementService = {
     }
     if (audienceType === "STUDENT" && !studentId) {
       throw new ApiError(400, "studentId é obrigatório para aluno específico")
+    }
+
+    // Teacher can only send to their own classes
+    if (user.role === "TEACHER" && (audienceType === "CLASS" || audienceType === "STUDENT")) {
+      const teacher = await prisma.teacher.findFirst({
+        where: { userId: user.id, schoolId: user.schoolId },
+        select: { id: true },
+      })
+      if (!teacher) throw new ApiError(403, "Professor não encontrado")
+
+      if (audienceType === "CLASS") {
+        const hasAccess = await prisma.classTeacher.findFirst({
+          where: { teacherId: teacher.id, classId: classId!, schoolId: user.schoolId },
+        })
+        if (!hasAccess) throw new ApiError(403, "Você não tem acesso a esta turma")
+      }
+
+      if (audienceType === "STUDENT") {
+        const targetStudent = await prisma.student.findFirst({
+          where: { id: studentId!, schoolId: user.schoolId },
+          select: { classId: true },
+        })
+        if (!targetStudent?.classId) throw new ApiError(404, "Aluno não encontrado ou sem turma")
+        const hasAccess = await prisma.classTeacher.findFirst({
+          where: { teacherId: teacher.id, classId: targetStudent.classId, schoolId: user.schoolId },
+        })
+        if (!hasAccess) throw new ApiError(403, "Você não tem acesso à turma deste aluno")
+      }
     }
 
     const messageBody = (content || body.message || "").trim()
@@ -146,7 +177,30 @@ export const AnnouncementService = {
     let recipientUserIds: string[] = []
     const recipientPhoneMap = new Map<string, string | null>()
 
-    if (audienceType === "CLASS") {
+    const resolveParents = (studentList: { studentParents: { parent: { user: { id: string; phone: string | null } } }[] }[]) => {
+      const parentIds = new Set<string>()
+      for (const s of studentList) {
+        for (const sp of s.studentParents) {
+          parentIds.add(sp.parent.user.id)
+          recipientPhoneMap.set(sp.parent.user.id, sp.parent.user.phone ?? null)
+        }
+      }
+      return Array.from(parentIds)
+    }
+
+    const studentInclude = {
+      studentParents: {
+        include: { parent: { include: { user: { select: { id: true, phone: true } } } } },
+      },
+    } as const
+
+    if (audienceType === "ALL_SCHOOL") {
+      const students = await prisma.student.findMany({
+        where: { schoolId: user.schoolId, status: "ACTIVE" },
+        include: studentInclude,
+      })
+      recipientUserIds = resolveParents(students)
+    } else if (audienceType === "CLASS") {
       const classRecord = await prisma.class.findFirst({
         where: { id: classId!, schoolId: user.schoolId },
         select: { id: true },
@@ -157,44 +211,18 @@ export const AnnouncementService = {
 
       const students = await prisma.student.findMany({
         where: { classId: classId!, schoolId: user.schoolId, status: "ACTIVE" },
-        include: {
-          studentParents: {
-            include: { parent: { include: { user: { select: { id: true, isActive: true, phone: true } } } } },
-          },
-        },
+        include: studentInclude,
       })
-
-      const parentIds = new Set<string>()
-      for (const s of students) {
-        for (const sp of s.studentParents) {
-          if (sp.parent.user.isActive) {
-            parentIds.add(sp.parent.user.id)
-            recipientPhoneMap.set(sp.parent.user.id, sp.parent.user.phone ?? null)
-          }
-        }
-      }
-      recipientUserIds = Array.from(parentIds)
+      recipientUserIds = resolveParents(students)
     } else {
       const student = await prisma.student.findFirst({
         where: { id: studentId!, schoolId: user.schoolId },
-        include: {
-          studentParents: {
-            include: { parent: { include: { user: { select: { id: true, isActive: true, phone: true } } } } },
-          },
-        },
+        include: studentInclude,
       })
       if (!student) {
         throw new ApiError(404, "Aluno não encontrado nesta escola")
       }
-
-      const parentIds = new Set<string>()
-      for (const sp of student.studentParents) {
-        if (sp.parent.user.isActive) {
-          parentIds.add(sp.parent.user.id)
-          recipientPhoneMap.set(sp.parent.user.id, sp.parent.user.phone ?? null)
-        }
-      }
-      recipientUserIds = Array.from(parentIds)
+      recipientUserIds = resolveParents([student])
     }
 
     if (recipientUserIds.length === 0) {
