@@ -1,0 +1,66 @@
+import { defineConfig, devices } from "@playwright/test"
+
+// A suíte cria comunicados, alunos e contas: só pode rodar contra um banco local.
+// - Sem E2E_BASE_URL, o Playwright sobe o app sozinho com E2E_DATABASE_URL.
+// - Com E2E_BASE_URL, usa um app já rodando (que precisa estar num banco local).
+const PORTA = Number(process.env.E2E_PORT ?? 3100)
+const appExterno = process.env.E2E_BASE_URL
+const baseURL = appExterno ?? `http://localhost:${PORTA}`
+const bancoDeTeste = process.env.E2E_DATABASE_URL
+
+if (!appExterno) {
+  if (!bancoDeTeste) {
+    throw new Error("Defina E2E_DATABASE_URL com um banco local já migrado e com os seeds (veja e2e/README.md).")
+  }
+  const host = new URL(bancoDeTeste).hostname
+  if (!["localhost", "127.0.0.1"].includes(host)) {
+    throw new Error(`E2E_DATABASE_URL aponta para "${host}". A suíte só roda em banco local.`)
+  }
+}
+
+export default defineConfig({
+  testDir: "./e2e",
+  outputDir: "./test-results",
+  // As personas e o banco são compartilhados, e o `next dev` compila cada tela na primeira visita.
+  fullyParallel: false,
+  workers: 1,
+  retries: process.env.CI ? 1 : 0,
+  forbidOnly: !!process.env.CI,
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
+  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : [["list"], ["html", { open: "never" }]],
+  use: {
+    baseURL,
+    locale: "pt-BR",
+    timezoneId: "America/Sao_Paulo",
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
+  projects: [
+    { name: "login", testMatch: /auth\.setup\.ts/ },
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+      dependencies: ["login"],
+    },
+  ],
+  webServer: appExterno
+    ? undefined
+    : {
+        command: process.env.CI ? `yarn next start -p ${PORTA}` : `yarn next dev -p ${PORTA}`,
+        url: `${baseURL}/login`,
+        timeout: 240_000,
+        reuseExistingServer: false,
+        stdout: "ignore",
+        stderr: "pipe",
+        env: {
+          DATABASE_URL: bancoDeTeste!,
+          NEXTAUTH_URL: baseURL,
+          // Vazios de propósito: nenhum teste pode enfileirar WhatsApp nem chamar a IA de verdade.
+          SQS_WHATSAPP_QUEUE_URL: "",
+          AWS_ACCESS_KEY_ID: "",
+          AWS_SECRET_ACCESS_KEY: "",
+          ANTHROPIC_API_KEY: "",
+        },
+      },
+})

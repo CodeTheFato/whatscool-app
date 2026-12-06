@@ -1,0 +1,46 @@
+# Testes E2E (Playwright)
+
+Os testes abrem o app como cada persona (admin, secretaria, professora e responsáveis) e seguem os fluxos de ponta a ponta. Qualquer erro de JavaScript na página ou resposta 5xx reprova o teste.
+
+A suíte cria comunicados, alunos e contas, por isso **só roda contra banco local**: `playwright.config.ts` recusa qualquer `E2E_DATABASE_URL` fora de `localhost`. O app de teste sobe com SQS, AWS e Anthropic vazios, então nenhum WhatsApp é enviado e nenhuma chamada de IA é feita.
+
+## Rodar na sua máquina
+
+1. Suba um banco local separado do de desenvolvimento:
+
+   ```bash
+   npx prisma dev --name whatschool-e2e --detach
+   ```
+
+   O comando imprime a URL do banco (`postgres://postgres:postgres@localhost:<porta>/template1?sslmode=disable`).
+
+2. Aplique as migrations e os seeds nesse banco:
+
+   ```bash
+   export DATABASE_URL='<url do passo 1>'
+   yarn prisma migrate deploy && yarn db:seed && yarn db:seed:demo
+   ```
+
+3. Rode a suíte (o Playwright sobe o `next dev` na porta 3100):
+
+   ```bash
+   yarn playwright install chromium   # só na primeira vez
+   E2E_DATABASE_URL='<url do passo 1>' yarn test:e2e
+   ```
+
+O relatório fica em `playwright-report/` (`yarn playwright show-report`). Para usar um app que já está rodando num banco local, troque `E2E_DATABASE_URL` por `E2E_BASE_URL=http://localhost:<porta>`.
+
+A suíte pode rodar várias vezes no mesmo banco: os títulos e e-mails criados levam um sufixo único.
+
+## Organização
+
+| Arquivo | O que cobre |
+| --- | --- |
+| `auth.setup.ts` | Login de cada persona, reaproveitado pelos outros testes |
+| `comunicacao.spec.ts` | Comunicado para a escola e para a turma, confirmação de leitura, resposta do responsável e conversa direta |
+| `atividades.spec.ts` | Lição criada pelo calendário e regressão do item 7 (recado do tipo NOTE) |
+| `cadastro.spec.ts` | Cadastro de aluno com responsável e ativação da conta |
+| `permissoes.spec.ts` | O que a API recusa para professora e responsável, e o redirecionamento entre áreas |
+| `navegacao.spec.ts` | Todas as telas do menu de cada persona, e o responsável no celular |
+
+Bug conhecido ainda aberto vira um teste com `test.fail()` e o número do item do QA. Quando o bug for corrigido, o teste passa a acusar "passou inesperadamente": é a hora de tirar o `test.fail()`.

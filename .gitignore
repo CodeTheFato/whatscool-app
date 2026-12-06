@@ -41,3 +41,8 @@ yarn-error.log*
 next-env.d.ts
 
 /generated/prisma
+
+# playwright
+/test-results/
+/playwright-report/
+/e2e/.auth/

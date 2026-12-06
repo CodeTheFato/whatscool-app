@@ -11,7 +11,6 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet"
 import {
-  BookOpen,
   CalendarDays,
   Sparkles,
   Clock,
@@ -23,6 +22,7 @@ import {
   Smartphone,
   Monitor,
 } from "lucide-react"
+import { getActivityTypeConfig, type ActivityType } from "./activity-types"
 
 interface Recipient {
   id: string
@@ -35,7 +35,7 @@ interface ActivityDetail {
   id: string
   title: string
   description: string
-  type: "HOMEWORK" | "EVENT"
+  type: ActivityType
   dueDate: string | null
   maxScore: number | null
   sendToParents: boolean
@@ -47,23 +47,6 @@ interface ActivityDetail {
   class: { id: string; name: string; grade: string } | null
   subject: { id: string; name: string } | null
   recipients: Recipient[]
-}
-
-const TYPE_CONFIG = {
-  HOMEWORK: {
-    label: "Lição de Casa",
-    icon: BookOpen,
-    color: "text-amber-600",
-    bg: "bg-amber-50",
-    gradient: "from-amber-500 to-orange-500",
-  },
-  EVENT: {
-    label: "Evento",
-    icon: CalendarDays,
-    color: "text-purple-600",
-    bg: "bg-purple-50",
-    gradient: "from-purple-500 to-pink-500",
-  },
 }
 
 interface ActivityDetailDrawerProps {
@@ -97,7 +80,7 @@ export default function ActivityDetailDrawer({ activityId, onClose }: ActivityDe
     load()
   }, [activityId])
 
-  const config = activity ? TYPE_CONFIG[activity.type] : TYPE_CONFIG.HOMEWORK
+  const config = getActivityTypeConfig(activity?.type ?? "HOMEWORK")
   const TypeIcon = config.icon
   const readCount = activity?.recipients?.filter((r) => r.readAt).length ?? 0
   const totalRecipients = activity?.recipients?.length ?? 0

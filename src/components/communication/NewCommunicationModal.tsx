@@ -377,7 +377,7 @@ export default function NewCommunicationModal({
                   </p>
                 </div>
               </div>
-              <Switch checked={sendViaWhatsApp} onCheckedChange={setSendViaWhatsApp} />
+              <Switch aria-label="Notificar via WhatsApp" checked={sendViaWhatsApp} onCheckedChange={setSendViaWhatsApp} />
             </div>
           )}
         </SheetHeader>
@@ -931,7 +931,7 @@ export default function NewCommunicationModal({
                         </p>
                       </div>
                     </div>
-                    <Switch checked={allowReplies} onCheckedChange={setAllowReplies} />
+                    <Switch aria-label="Permitir respostas" checked={allowReplies} onCheckedChange={setAllowReplies} />
                   </div>
 
                   {/* Requires confirmation toggle */}
@@ -947,7 +947,7 @@ export default function NewCommunicationModal({
                         </p>
                       </div>
                     </div>
-                    <Switch checked={requiresConfirmation} onCheckedChange={setRequiresConfirmation} />
+                    <Switch aria-label="Exigir confirmação" checked={requiresConfirmation} onCheckedChange={setRequiresConfirmation} />
                   </div>
                 </div>
               </>
