@@ -200,7 +200,7 @@ export default function NewCommunicationModal({
       Financeiro: "Informação financeira",
     }
     const header = aiTone ? toneIntro[aiTone] : "Comunicado"
-    const generated = `${header}\n\nPrezados responsáveis,\n\n${aiPrompt}\n\nContamos com sua compreensão.\n\nAtenciosamente,\nEscola WhatsCool`
+    const generated = `${header}\n\nPrezados responsáveis,\n\n${aiPrompt}\n\nContamos com sua compreensão.\n\nAtenciosamente,\nEscola Whatscool`
     setAiDraft(generated)
     setAiLoading(false)
   }
@@ -272,7 +272,7 @@ export default function NewCommunicationModal({
     if (!message) return "Sua mensagem aparecerá aqui..."
     const footer =
       intent === "comunicado" && allowReplies
-        ? "\n\nPara responder, acesse a plataforma WhatsCool — Central de Comunicação."
+        ? "\n\nPara responder, acesse a plataforma Whatscool — Central de Comunicação."
         : ""
     return message + footer
   }
@@ -328,7 +328,7 @@ export default function NewCommunicationModal({
               <SheetDescription className="text-xs">
                 {isComunicado
                   ? "Publicar comunicado no feed e notificar responsáveis"
-                  : "Iniciar conversa direta com responsáveis na plataforma WhatsCool"}
+                  : "Iniciar conversa direta com responsáveis na plataforma Whatscool"}
               </SheetDescription>
             </div>
           </div>
@@ -373,7 +373,7 @@ export default function NewCommunicationModal({
                   <p className={`text-xs ${sendViaWhatsApp ? "text-green-600" : "text-gray-400"}`}>
                     {sendViaWhatsApp
                       ? "Responsáveis receberão notificação no WhatsApp"
-                      : "Somente publicação na plataforma WhatsCool"}
+                      : "Somente publicação na plataforma Whatscool"}
                   </p>
                 </div>
               </div>
@@ -394,7 +394,7 @@ export default function NewCommunicationModal({
                 <div className="space-y-1">
                   <p className="text-sm font-semibold text-blue-900">{conversaBannerLabel}</p>
                   <p className="text-xs text-blue-700 leading-relaxed">
-                    Toda a comunicação ocorrerá apenas dentro da plataforma WhatsCool. Não haverá notificação via WhatsApp.
+                    Toda a comunicação ocorrerá apenas dentro da plataforma Whatscool. Não haverá notificação via WhatsApp.
                   </p>
                 </div>
               </div>
@@ -964,7 +964,7 @@ export default function NewCommunicationModal({
                   <>
                     <li className="flex items-center gap-1.5">
                       <span className="h-1 w-1 rounded-full bg-gray-400 flex-shrink-0" />
-                      Responsáveis verão no feed da plataforma WhatsCool
+                      Responsáveis verão no feed da plataforma Whatscool
                     </li>
                     {sendViaWhatsApp && (
                       <li className="flex items-center gap-1.5 text-green-600">
@@ -1002,7 +1002,7 @@ export default function NewCommunicationModal({
                     </li>
                     <li className="flex items-center gap-1.5">
                       <span className="h-1 w-1 rounded-full bg-gray-400 flex-shrink-0" />
-                      Comunicação exclusiva na plataforma WhatsCool
+                      Comunicação exclusiva na plataforma Whatscool
                     </li>
                     {recipientType === "aluno" && selectedStudent && !sendToAllParents && (
                       <li className="flex items-center gap-1.5">

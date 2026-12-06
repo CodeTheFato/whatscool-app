@@ -75,7 +75,7 @@ src/
 │   ├── utils/               # Masks, helpers
 │   ├── prisma.ts            # Prisma singleton
 │   └── auth.ts              # NextAuth config
-└── middleware.ts             # Role-based route protection
+└── proxy.ts                  # Role-based route protection (antigo middleware.ts)
 ```
 
 ## Padrão de Route Handler

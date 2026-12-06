@@ -21,6 +21,19 @@ test("professora cria lição pelo calendário e o responsável vê na agenda", 
   const pai = await abrirComo("pai")
   await visitar(pai, "/parents/activities")
   await expect(pai.getByText(titulo)).toBeVisible()
+  // Item 18 do QA: o Marcos tem dois filhos; a lição do 1º ano A é do Lucas
+  await expect(pai.locator("[data-slot=card]").filter({ hasText: titulo })).toContainText("Para Lucas")
+})
+
+// Item 18 do QA: a agenda do responsável dizia "Entrega:" também em evento
+test("na agenda do responsável, evento mostra a data e não a entrega", async ({ abrirComo }) => {
+  const pai = await abrirComo("pai")
+  await visitar(pai, "/parents/activities")
+  await pai.getByRole("tab", { name: "Eventos" }).click()
+  const agenda = pai.locator("main main")
+  await expect(agenda.getByText(/^Data:/).first()).toBeVisible()
+  await expect(agenda.getByText(/Entrega:/)).toHaveCount(0)
+  await expect(agenda.getByText(/^Para (Lucas|Sofia)$/).first()).toBeVisible()
 })
 
 // Item 7 do QA: um item do tipo NOTE derrubava a agenda e o detalhe da atividade.

@@ -26,9 +26,15 @@ export function StickyFooter({
 }: StickyFooterProps) {
   const router = useRouter()
 
+  // Fica presa ao pé da tela dentro da coluna do formulário. Antes era `fixed` na largura da janela
+  // inteira e cobria o rodapé do menu lateral (item 19 do QA). A bolha do chat sobe enquanto esta
+  // barra existe na página (data-sticky-footer, veja ChatWidgetBubble).
   return (
-    <div className="fixed inset-x-0 bottom-0 z-10 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-3">
+    <div
+      data-sticky-footer
+      className="sticky bottom-4 z-10 mt-8 rounded-xl border bg-background/95 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/80"
+    >
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
         {extraLeft ?? <div />}
         <div className="flex items-center gap-3">
           <Button

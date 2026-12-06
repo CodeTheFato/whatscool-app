@@ -1,4 +1,4 @@
-# WhatSchool — Contexto do Projeto
+# Whatscool — Contexto do Projeto
 
 > **Leia este arquivo primeiro.** Ele serve como índice para toda a documentação do projeto.
 

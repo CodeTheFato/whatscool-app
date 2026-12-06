@@ -96,13 +96,18 @@ export default function ActivityDetailDrawer({ activityId, onClose }: ActivityDe
         side="right"
         className="w-full sm:max-w-xl overflow-y-auto p-0"
       >
+        {/* O painel precisa de título e descrição em todos os estados, inclusive carregando,
+            para o leitor de tela anunciar o que abriu (item 23 do QA) */}
         {isLoading ? (
           <div className="flex items-center justify-center h-full">
+            <SheetTitle className="sr-only">Carregando atividade</SheetTitle>
+            <SheetDescription className="sr-only">Os detalhes da atividade aparecem em instantes.</SheetDescription>
             <Loader2 className="h-8 w-8 animate-spin text-amber-500" />
           </div>
         ) : !activity ? (
-          <div className="flex items-center justify-center h-full text-muted-foreground">
-            Atividade não encontrada
+          <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
+            <SheetTitle className="text-base font-normal text-muted-foreground">Atividade não encontrada</SheetTitle>
+            <SheetDescription className="sr-only">Ela pode ter sido removida pela escola.</SheetDescription>
           </div>
         ) : (
           <>
@@ -189,7 +194,7 @@ export default function ActivityDetailDrawer({ activityId, onClose }: ActivityDe
                     <CalendarDays className={`h-4 w-4 ${isOverdue ? "text-red-400" : "text-gray-400"}`} />
                     <div>
                       <p className="text-[10px] uppercase tracking-wider text-gray-400 font-medium">
-                        Entrega
+                        {config.dateLabel}
                       </p>
                       <p className={`text-sm font-semibold ${isOverdue ? "text-red-600" : "text-gray-700"}`}>
                         {new Date(activity.dueDate).toLocaleDateString("pt-BR", {

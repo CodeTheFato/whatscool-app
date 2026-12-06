@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react"
 import { toast } from "sonner"
+import { alunosDaConversa } from "@/components/communication/alunos-da-conversa"
 import type {
   CommunicationConfig,
   AnnouncementItem,
@@ -19,10 +20,7 @@ function mapStaffConversation(conv: any): Conversation {
   const parents = conv.participants.filter((p: any) => p.user.role === "PARENT")
   const firstParent = parents[0]?.user
 
-  let studentName = "Aluno"
-  if (firstParent?.parent?.studentParents && firstParent.parent.studentParents.length > 0) {
-    studentName = firstParent.parent.studentParents[0].student.user.name
-  }
+  const studentName = alunosDaConversa(conv)
 
   const messages: ChatMessage[] = conv.messages
     .map((msg: any) => ({
@@ -53,10 +51,7 @@ function mapStaffConversationDetail(data: any): Conversation {
   const parents = data.participants.filter((p: any) => p.user.role === "PARENT")
   const firstParent = parents[0]?.user
 
-  let studentName = "Aluno"
-  if (firstParent?.parent?.studentParents && firstParent.parent.studentParents.length > 0) {
-    studentName = firstParent.parent.studentParents[0].student.user.name
-  }
+  const studentName = alunosDaConversa(data)
 
   const messages: ChatMessage[] = data.messages.map((msg: any) => ({
     id: msg.id,

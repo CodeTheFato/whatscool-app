@@ -10,6 +10,7 @@ import {
   Smartphone,
   Monitor,
   Eye,
+  UserRound,
 } from "lucide-react"
 import { getActivityTypeConfig, type ActivityType } from "./activity-types"
 
@@ -32,7 +33,11 @@ export interface ActivityItem {
   readCount?: number
   readAt?: string | null
   unread?: boolean
+  /** Na agenda do responsável: os filhos dele na turma da atividade */
+  studentNames?: string[]
 }
+
+const listaDeNomes = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" })
 
 interface ActivityCardProps {
   item: ActivityItem
@@ -135,6 +140,13 @@ export default function ActivityCard({ item, showStats, isSelected, onClick }: A
 
             {/* Footer */}
             <div className="flex items-center gap-4 mt-3 pt-3 border-t text-xs text-muted-foreground flex-wrap">
+              {item.studentNames && item.studentNames.length > 0 && (
+                <span className="flex items-center gap-1.5 font-medium text-gray-700">
+                  <UserRound className="h-3.5 w-3.5" />
+                  Para {listaDeNomes.format(item.studentNames)}
+                </span>
+              )}
+
               {item.class && (
                 <span className="flex items-center gap-1.5">
                   <Users className="h-3.5 w-3.5" />
@@ -147,7 +159,7 @@ export default function ActivityCard({ item, showStats, isSelected, onClick }: A
                   className={`flex items-center gap-1.5 ${isOverdue ? "text-red-500 font-medium" : ""}`}
                 >
                   <CalendarDays className="h-3.5 w-3.5" />
-                  Entrega:{" "}
+                  {config.dateLabel}:{" "}
                   {new Date(item.dueDate).toLocaleDateString("pt-BR", {
                     day: "2-digit",
                     month: "short",

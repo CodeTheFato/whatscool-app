@@ -488,14 +488,23 @@ export const ActivityService = {
       include: {
         studentParents: {
           include: {
-            student: { select: { classId: true } },
+            student: { select: { classId: true, user: { select: { name: true } } } },
           },
+          orderBy: { student: { user: { name: "asc" } } },
         },
       },
     })
 
     if (!parent) {
       return []
+    }
+
+    // Quem tem mais de um filho precisa saber de qual deles é cada item (item 18 do QA)
+    const filhosPorTurma = new Map<string, string[]>()
+    for (const { student } of parent.studentParents) {
+      if (!student.classId) continue
+      const primeiroNome = student.user.name.split(" ")[0]
+      filhosPorTurma.set(student.classId, [...(filhosPorTurma.get(student.classId) ?? []), primeiroNome])
     }
 
     const classIds = parent.studentParents
@@ -546,6 +555,7 @@ export const ActivityService = {
       subject: a.subject,
       readAt: a.recipients[0]?.readAt ?? null,
       unread: !a.recipients[0]?.readAt,
+      studentNames: filhosPorTurma.get(a.classId) ?? [],
     }))
   },
 

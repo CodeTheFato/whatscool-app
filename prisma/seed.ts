@@ -16,7 +16,7 @@ async function main() {
     update: {},
     create: {
       id: "seed-school-1",
-      name: "Whatschool",
+      name: "Whatscool",
       city: "São Paulo",
       state: "SP",
       phone: "(11) 0000-0000",

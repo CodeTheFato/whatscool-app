@@ -1,6 +1,6 @@
 # Testes E2E (Playwright)
 
-Os testes abrem o app como cada persona (admin, secretaria, professora e responsáveis) e seguem os fluxos de ponta a ponta. Qualquer erro de JavaScript na página ou resposta 5xx reprova o teste.
+Os testes abrem o app como cada persona (admin, secretaria, professora e responsáveis) e seguem os fluxos de ponta a ponta. Qualquer erro de JavaScript na página, resposta 5xx ou aviso do console de diálogo sem título ou de hidratação reprova o teste.
 
 A suíte cria comunicados, alunos e contas, por isso **só roda contra banco local**: `playwright.config.ts` recusa qualquer `E2E_DATABASE_URL` fora de `localhost`. O app de teste sobe com SQS, AWS e Anthropic vazios, então nenhum WhatsApp é enviado e nenhuma chamada de IA é feita.
 
@@ -37,9 +37,9 @@ A suíte pode rodar várias vezes no mesmo banco: os títulos e e-mails criados 
 | Arquivo | O que cobre |
 | --- | --- |
 | `auth.setup.ts` | Login de cada persona, reaproveitado pelos outros testes |
-| `comunicacao.spec.ts` | Comunicado para a escola e para a turma, confirmação de leitura, resposta do responsável e conversa direta |
-| `atividades.spec.ts` | Lição criada pelo calendário e regressão do item 7 (recado do tipo NOTE) |
-| `cadastro.spec.ts` | Cadastro de aluno com responsável e ativação da conta |
+| `comunicacao.spec.ts` | Comunicado para a escola e para a turma, confirmação de leitura, resposta do responsável, conversa direta e a lista do widget de mensagens |
+| `atividades.spec.ts` | Lição criada pelo calendário, a agenda do responsável (de qual filho é cada item, data do evento) e regressão do item 7 (recado do tipo NOTE) |
+| `cadastro.spec.ts` | Cadastro de aluno com responsável e ativação da conta, e os campos marcados quando faltam dados |
 | `permissoes.spec.ts` | O que a API recusa para cada papel (comunicados, cadastros, escolas, contas) e o redirecionamento entre áreas |
 | `navegacao.spec.ts` | Todas as telas do menu de cada persona, os painéis com dados reais e sem links quebrados, e o responsável no celular |
 | `admin.spec.ts` | O admin da plataforma cria o acesso da secretaria de uma escola, e ela ativa a conta |

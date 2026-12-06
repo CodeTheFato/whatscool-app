@@ -61,17 +61,25 @@ test("professora publica só para as turmas dela, e a resposta do responsável c
   await visitar(professora, "/teacher/communication")
   await professora.getByRole("button", { name: "Abrir mensagens" }).click()
   await expect(professora.getByText(duvida)).toBeVisible()
+
+  // Item 20 do QA: a lista mostrava só o nome do responsável. Agora mostra o assunto e de qual aluno é
+  // (o Marcos tem dois filhos; o comunicado é do 1º ano A, então é o Lucas)
+  const conversa = professora.getByRole("button", { name: new RegExp(titulo) })
+  await expect(conversa).toContainText("Marcos Oliveira · Lucas Oliveira")
+  await professora.getByRole("button", { name: "Fechar mensagens" }).click()
+  await expect(professora.getByRole("button", { name: "Abrir mensagens" })).toBeVisible()
 })
 
 test("secretaria inicia conversa direta e o responsável do aluno recebe", async ({ abrirComo }) => {
   const mensagem = `Olá, Bruno! ${marca()}`
+  const titulo = `E2E conversa ${marca()}`
 
   const secretaria = await abrirComo("secretaria")
   await visitar(secretaria, "/secretary/communication")
   await novaComunicacao(secretaria, {
     conversa: true,
     destino: { aluno: "Laura Costa" },
-    titulo: `E2E conversa ${marca()}`,
+    titulo,
     mensagem,
   })
 
@@ -79,4 +87,5 @@ test("secretaria inicia conversa direta e o responsável do aluno recebe", async
   await visitar(paiDaLaura, "/parents/messages")
   await paiDaLaura.getByRole("button", { name: "Abrir mensagens" }).click()
   await expect(paiDaLaura.getByText(mensagem)).toBeVisible()
+  await expect(paiDaLaura.getByRole("button", { name: new RegExp(titulo) })).toBeVisible()
 })
