@@ -7,7 +7,7 @@ export async function GET() {
     const user = await requireAuth()
     const isStaff = ["ADMIN", "SECRETARY", "TEACHER"].includes(user.role)
     const data = isStaff
-      ? await AnnouncementService.listForStaff(user.schoolId)
+      ? await AnnouncementService.listForStaff(user)
       : await AnnouncementService.listForParent(user.id)
     return success(data)
   } catch (error) {

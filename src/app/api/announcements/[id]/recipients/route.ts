@@ -9,7 +9,7 @@ export async function GET(
   try {
     const user = await requireRole(["ADMIN", "SECRETARY", "TEACHER"])
     const { id } = await params
-    const result = await AnnouncementService.getRecipientDetails(id, user.schoolId)
+    const result = await AnnouncementService.getRecipientDetails(id, user)
     return success(result)
   } catch (error) {
     return handleApiError(error, "Erro ao buscar destinatários")

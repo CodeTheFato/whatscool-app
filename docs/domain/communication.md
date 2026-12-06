@@ -46,7 +46,7 @@ O core do WhatSchool é comunicação escolar. O sistema tem dois pilares:
 **AnnouncementAudienceType:**
 | Valor | Descrição |
 |-------|-----------|
-| `ALL_SCHOOL` | Toda a escola (não implementado no MVP) |
+| `ALL_SCHOOL` | Toda a escola — disponível para ADMIN e SECRETARY |
 | `CLASS` | Turma específica |
 | `STUDENT` | Aluno específico |
 | `CUSTOM` | Destinatários customizados (não implementado) |
@@ -126,7 +126,12 @@ Uma entrada por destinatário **por provedor**. Se `notifyViaWhatsapp=true`, o m
 POST /api/announcements
   → AnnouncementService.create(user, data)
     1. Validações (título, conteúdo, audienceType, classId/studentId)
-    2. Resolve destinatários:
+    2. Validações de acesso:
+       - ALL_SCHOOL: apenas ADMIN e SECRETARY podem usar
+       - CLASS/STUDENT com TEACHER: valida vínculo via ClassTeacher
+    3. Resolve destinatários:
+       - ALL_SCHOOL: busca todos os alunos ativos da escola →
+                     para cada aluno, busca responsáveis ativos via studentParents (deduplicados)
        - CLASS: busca todos os alunos ativos da turma →
                para cada aluno, busca responsáveis ativos via studentParents
        - STUDENT: busca responsáveis ativos do aluno específico via studentParents
@@ -144,9 +149,10 @@ POST /api/announcements
 
 ```ts
 {
-  audienceType: "CLASS" | "STUDENT"
+  audienceType: "ALL_SCHOOL" | "CLASS" | "STUDENT"
   classId?: string          // Obrigatório se CLASS
   studentId?: string        // Obrigatório se STUDENT
+  // ALL_SCHOOL: classId e studentId ficam null
   title: string
   content: string           // ou "message"
   category: AnnouncementCategory
@@ -274,12 +280,12 @@ AnnouncementService.create() (notifyViaWhatsapp=true)
 
 | Método | Auth | Descrição |
 |--------|------|-----------|
-| `listForStaff(schoolId)` | ADMIN, SECRETARY, TEACHER | Lista todos os comunicados da escola |
+| `listForStaff(user)` | ADMIN, SECRETARY, TEACHER | Admin e secretaria: todos os comunicados da escola. Professor: os da escola inteira, os das suas turmas e os que enviou (comunicados individuais de outros remetentes ficam de fora) |
 | `listForParent(userId)` | PARENT | Lista comunicados onde é destinatário |
 | `create(user, data)` | ADMIN, SECRETARY, TEACHER | Cria comunicado + recipients + SQS |
 | `markRead(userId, announcementId)` | PARENT | Marca como visualizado (status → READ) |
 | `confirm(userId, announcementId)` | PARENT | Confirma leitura (status → CONFIRMED) |
-| `getRecipientDetails(schoolId, announcementId)` | STAFF | Lista destinatários com status de visualização/confirmação |
+| `getRecipientDetails(announcementId, user)` | STAFF | Lista destinatários com status de visualização/confirmação; 404 para comunicado que o usuário não pode ver |
 | `reply(user, announcementId, message)` | PARENT | Responde comunicado (lazy conversation) |
 
 ### ConversationService (`src/lib/services/conversation.service.ts`)
@@ -337,7 +343,9 @@ Usado no Header para mostrar badges de notificação.
 
 | Regra | Detalhe |
 |-------|---------|
-| AudienceType no MVP | Apenas CLASS e STUDENT (ALL_SCHOOL e CUSTOM não implementados) |
+| AudienceType | ALL_SCHOOL (secretaria/admin), CLASS e STUDENT. CUSTOM não implementado |
+| ALL_SCHOOL restrito | Apenas ADMIN e SECRETARY podem enviar para toda a escola |
+| Professor restrito às suas turmas | TEACHER só pode enviar para turmas vinculadas via ClassTeacher (validado no backend) |
 | Destinatários = responsáveis | Comunicados são enviados para os **responsáveis** dos alunos, não para os alunos |
 | Só responsáveis ativos | `isActive=true` filtrado na resolução de destinatários |
 | Reply lazy-creates conversation | Conversa só é criada no primeiro reply do responsável |

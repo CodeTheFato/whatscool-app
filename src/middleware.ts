@@ -12,7 +12,13 @@ const roleRoutes: Record<string, string> = {
 const protectedPrefixes = ["/admin", "/secretary", "/teacher", "/parents"]
 
 export async function middleware(req: NextRequest) {
-  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET })
+  // Mesmo critério de src/lib/auth.ts para o nome do cookie (__Secure- em produção).
+  // Sem isso, um build de produção servido por http (CI, teste local) perde a sessão.
+  const token = await getToken({
+    req,
+    secret: process.env.NEXTAUTH_SECRET,
+    secureCookie: process.env.NODE_ENV === "production",
+  })
   const { pathname } = req.nextUrl
 
   const isProtected = protectedPrefixes.some((prefix) => pathname.startsWith(prefix))

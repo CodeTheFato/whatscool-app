@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth"
 import { redirect } from "next/navigation"
 import { authOptions } from "@/lib/auth"
-import { getRecipients } from "@/lib/queries/recipients"
+import { getRecipients, getTotalSchoolParentCount } from "@/lib/queries/recipients"
 import StaffCommunicationClient from "@/components/communication/StaffCommunicationClient"
 
 export default async function SecretaryCommunicationPage() {
@@ -11,13 +11,16 @@ export default async function SecretaryCommunicationPage() {
     redirect("/login")
   }
 
-  const { classes, students } = await getRecipients(session.user.schoolId)
-
+  const [{ classes, students }, totalSchoolParentCount] = await Promise.all([
+    getRecipients(session.user.schoolId),
+    getTotalSchoolParentCount(session.user.schoolId),
+  ])
   return (
     <StaffCommunicationClient
       role="secretary"
       initialClasses={classes}
       initialStudents={students}
+      totalSchoolParentCount={totalSchoolParentCount}
     />
   )
 }

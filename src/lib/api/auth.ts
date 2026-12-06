@@ -6,7 +6,7 @@ import { ApiError } from "./errors"
 export interface AuthUser {
   id: string
   name: string
-  email: string
+  email: string | null
   role: string
   schoolId: string
   phone: string | null

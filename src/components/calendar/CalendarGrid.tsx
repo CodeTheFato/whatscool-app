@@ -2,7 +2,8 @@
 
 import { useMemo } from "react"
 import { type ActivityItem } from "@/components/activities/ActivityCard"
-import { Loader2, ChevronLeft, ChevronRight, BookOpen, CalendarDays } from "lucide-react"
+import { Loader2, ChevronLeft, ChevronRight } from "lucide-react"
+import { getActivityTypeConfig } from "@/components/activities/activity-types"
 import { Button } from "@/components/ui/button"
 
 interface CalendarGridProps {
@@ -22,21 +23,6 @@ const MONTH_NAMES = [
   "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
   "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
 ]
-
-const TYPE_COLORS = {
-  HOMEWORK: {
-    bg: "bg-amber-100",
-    text: "text-amber-700",
-    border: "border-l-amber-500",
-    dot: "bg-amber-500",
-  },
-  EVENT: {
-    bg: "bg-purple-100",
-    text: "text-purple-700",
-    border: "border-l-purple-500",
-    dot: "bg-purple-500",
-  },
-}
 
 function getCalendarDays(year: number, month: number): Date[] {
   const firstDay = new Date(year, month, 1)
@@ -164,7 +150,9 @@ export default function CalendarGrid({
                   {/* Activity chips - desktop */}
                   <div className="hidden md:flex flex-col gap-0.5">
                     {dayActivities.slice(0, maxVisible).map((a) => {
-                      const colors = TYPE_COLORS[a.type] || TYPE_COLORS.HOMEWORK
+                      const config = getActivityTypeConfig(a.type)
+                      const colors = config.chip
+                      const TypeIcon = config.icon
                       return (
                         <button
                           key={a.id}
@@ -174,11 +162,7 @@ export default function CalendarGrid({
                           }}
                           className={`${colors.bg} ${colors.text} border-l-2 ${colors.border} text-[11px] font-medium px-1.5 py-0.5 rounded-r text-left truncate hover:opacity-80 transition-opacity flex items-center gap-1`}
                         >
-                          {a.type === "HOMEWORK" ? (
-                            <BookOpen className="h-2.5 w-2.5 flex-shrink-0" />
-                          ) : (
-                            <CalendarDays className="h-2.5 w-2.5 flex-shrink-0" />
-                          )}
+                          <TypeIcon className="h-2.5 w-2.5 flex-shrink-0" />
                           <span className="truncate">{a.title}</span>
                         </button>
                       )
@@ -193,7 +177,7 @@ export default function CalendarGrid({
                   {/* Activity dots - mobile */}
                   <div className="flex md:hidden gap-1 flex-wrap">
                     {dayActivities.slice(0, 5).map((a) => {
-                      const colors = TYPE_COLORS[a.type] || TYPE_COLORS.HOMEWORK
+                      const colors = getActivityTypeConfig(a.type).chip
                       return (
                         <button
                           key={a.id}

@@ -1,0 +1,91 @@
+import type { Page } from "@playwright/test"
+import { test, expect } from "./support/test"
+
+async function idDaTurma(page: Page, nome: string) {
+  const resposta = await page.request.get("/api/classes")
+  expect(resposta.ok()).toBeTruthy()
+  const corpo = await resposta.json()
+  const turmas: { id: string; name: string }[] = Array.isArray(corpo) ? corpo : corpo.classes
+  const turma = turmas.find((t) => t.name === nome)
+  expect(turma, `turma ${nome} no seed demo`).toBeTruthy()
+  return turma!.id
+}
+
+async function comunicadosVisiveis(page: Page) {
+  const resposta = await page.request.get("/api/announcements")
+  expect(resposta.ok()).toBeTruthy()
+  const comunicados: { id: string; title: string }[] = await resposta.json()
+  return comunicados
+}
+
+const titulos = (comunicados: { title: string }[]) => comunicados.map((c) => c.title)
+
+test("professora não publica nem cria lição fora das turmas dela", async ({ abrirComo }) => {
+  const secretaria = await abrirComo("secretaria")
+  const turmaDeOutraProfessora = await idDaTurma(secretaria, "2º ano B")
+  const professora = await abrirComo("professora")
+
+  const paraOutraTurma = await professora.request.post("/api/announcements", {
+    data: { audienceType: "CLASS", classId: turmaDeOutraProfessora, title: "E2E sem permissão", content: "Não deveria publicar.", category: "AVISOS" },
+  })
+  expect(paraOutraTurma.status()).toBe(403)
+
+  const paraEscolaInteira = await professora.request.post("/api/announcements", {
+    data: { audienceType: "ALL_SCHOOL", title: "E2E sem permissão", content: "Não deveria publicar.", category: "AVISOS" },
+  })
+  expect(paraEscolaInteira.status()).toBe(403)
+
+  const licaoEmOutraTurma = await professora.request.post("/api/activities", {
+    data: { classId: turmaDeOutraProfessora, title: "E2E sem permissão", description: "Não deveria criar esta lição.", type: "HOMEWORK", sendToParents: false },
+  })
+  expect(licaoEmOutraTurma.status()).toBe(403)
+})
+
+test("responsável não publica comunicado e só recebe os da própria família", async ({ abrirComo }) => {
+  const secretaria = await abrirComo("secretaria")
+  const turma = await idDaTurma(secretaria, "1º ano A")
+  const pai = await abrirComo("pai")
+
+  const publicar = await pai.request.post("/api/announcements", {
+    data: { audienceType: "CLASS", classId: turma, title: "E2E sem permissão", content: "Não deveria publicar.", category: "AVISOS" },
+  })
+  expect(publicar.status()).toBe(403)
+
+  const doPai = titulos(await comunicadosVisiveis(pai))
+  expect(doPai).toContain("Passeio ao Zoológico — 1º ano A")
+  // Cobrança individual de outra família (Gabriel, 2º ano B)
+  expect(doPai).not.toContain("Mensalidade de novembro em aberto")
+})
+
+// Item 2 do QA: a professora via todos os comunicados da escola, inclusive cobranças de outras famílias.
+test("professora vê só os comunicados da escola inteira, das turmas dela e os que enviou", async ({ abrirComo }) => {
+  const secretaria = await abrirComo("secretaria")
+  const todos = await comunicadosVisiveis(secretaria)
+  expect(titulos(todos), "a secretaria continua vendo tudo").toContain("Mensalidade de novembro em aberto")
+
+  const professora = await abrirComo("professora")
+  const daProfessora = titulos(await comunicadosVisiveis(professora))
+  expect(daProfessora).toContain("Recesso de fim de ano") // escola inteira
+  expect(daProfessora).toContain("Passeio ao Zoológico — 1º ano A") // turma dela, enviado por ela
+  expect(daProfessora).not.toContain("Mensalidade de novembro em aberto") // individual, de outra remetente
+  expect(daProfessora).not.toContain("Reunião de pais — 2º ano B") // turma que ela não leciona
+
+  // Nem pelo ID direto
+  const cobranca = todos.find((c) => c.title === "Mensalidade de novembro em aberto")!
+  const destinatarios = await professora.request.get(`/api/announcements/${cobranca.id}/recipients`)
+  expect(destinatarios.status()).toBe(404)
+})
+
+test("cada persona é mandada de volta para a própria área", async ({ abrirComo }) => {
+  const professora = await abrirComo("professora")
+  await professora.goto("/secretary/students")
+  await expect(professora).toHaveURL(/\/teacher$/)
+
+  const pai = await abrirComo("pai")
+  await pai.goto("/secretary")
+  await expect(pai).toHaveURL(/\/parents$/)
+
+  const anonimo = await abrirComo("anonimo")
+  await anonimo.goto("/secretary")
+  await expect(anonimo).toHaveURL(/\/login/)
+})

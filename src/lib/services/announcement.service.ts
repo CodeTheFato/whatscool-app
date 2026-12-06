@@ -1,8 +1,9 @@
 import { prisma } from "@/lib/prisma"
 import { ApiError } from "@/lib/api"
-import { sendWhatsappJobsBatch, type WhatsappJob } from "@/lib/aws/sqs"
+import { recipientsWithPhone, sendWhatsappJobsBatch, type WhatsappJob } from "@/lib/aws/sqs"
 import type { AuthUser } from "@/lib/api/auth"
-import type { AnnouncementCategory, AnnouncementAudienceType } from "@prisma/client"
+import type { AnnouncementCategory, AnnouncementAudienceType, Prisma } from "@prisma/client"
+import { getTeacherClassIds } from "@/lib/queries/classes"
 
 interface CreateAnnouncementData {
   audienceType: string
@@ -17,10 +18,28 @@ interface CreateAnnouncementData {
   requiresConfirmation?: boolean
 }
 
+// Quais comunicados cada pessoa da equipe pode ver.
+// Secretaria e admin veem todos os da escola. A professora vê os da escola inteira,
+// os das turmas dela e os que ela mesma enviou; comunicados individuais de outros
+// remetentes (cobrança, por exemplo) ficam de fora.
+async function staffVisibility(user: AuthUser): Promise<Prisma.AnnouncementWhereInput> {
+  if (user.role !== "TEACHER") return { schoolId: user.schoolId }
+
+  const classIds = await getTeacherClassIds(user.schoolId, user.id)
+  return {
+    schoolId: user.schoolId,
+    OR: [
+      { createdById: user.id },
+      { audienceType: "ALL_SCHOOL" },
+      { audienceType: "CLASS", classId: { in: classIds } },
+    ],
+  }
+}
+
 export const AnnouncementService = {
-  async listForStaff(schoolId: string) {
+  async listForStaff(user: AuthUser) {
     const announcements = await prisma.announcement.findMany({
-      where: { schoolId },
+      where: await staffVisibility(user),
       include: {
         creator: { select: { id: true, name: true, role: true } },
         class: { select: { id: true, name: true, grade: true } },
@@ -122,8 +141,11 @@ export const AnnouncementService = {
     if (!category) {
       throw new ApiError(400, "Categoria é obrigatória")
     }
-    if (!audienceType || !["CLASS", "STUDENT"].includes(audienceType)) {
-      throw new ApiError(400, "audienceType deve ser CLASS ou STUDENT")
+    if (!audienceType || !["ALL_SCHOOL", "CLASS", "STUDENT"].includes(audienceType)) {
+      throw new ApiError(400, "audienceType deve ser ALL_SCHOOL, CLASS ou STUDENT")
+    }
+    if (audienceType === "ALL_SCHOOL" && !["ADMIN", "SECRETARY"].includes(user.role)) {
+      throw new ApiError(403, "Apenas secretaria pode enviar para toda a escola")
     }
     if (audienceType === "CLASS" && !classId) {
       throw new ApiError(400, "classId é obrigatório para turma")
@@ -133,6 +155,34 @@ export const AnnouncementService = {
     }
     if (audienceType === "STUDENT" && !studentId) {
       throw new ApiError(400, "studentId é obrigatório para aluno específico")
+    }
+
+    // Teacher can only send to their own classes
+    if (user.role === "TEACHER" && (audienceType === "CLASS" || audienceType === "STUDENT")) {
+      const teacher = await prisma.teacher.findFirst({
+        where: { userId: user.id, schoolId: user.schoolId },
+        select: { id: true },
+      })
+      if (!teacher) throw new ApiError(403, "Professor não encontrado")
+
+      if (audienceType === "CLASS") {
+        const hasAccess = await prisma.classTeacher.findFirst({
+          where: { teacherId: teacher.id, classId: classId!, schoolId: user.schoolId },
+        })
+        if (!hasAccess) throw new ApiError(403, "Você não tem acesso a esta turma")
+      }
+
+      if (audienceType === "STUDENT") {
+        const targetStudent = await prisma.student.findFirst({
+          where: { id: studentId!, schoolId: user.schoolId },
+          select: { classId: true },
+        })
+        if (!targetStudent?.classId) throw new ApiError(404, "Aluno não encontrado ou sem turma")
+        const hasAccess = await prisma.classTeacher.findFirst({
+          where: { teacherId: teacher.id, classId: targetStudent.classId, schoolId: user.schoolId },
+        })
+        if (!hasAccess) throw new ApiError(403, "Você não tem acesso à turma deste aluno")
+      }
     }
 
     const messageBody = (content || body.message || "").trim()
@@ -146,7 +196,30 @@ export const AnnouncementService = {
     let recipientUserIds: string[] = []
     const recipientPhoneMap = new Map<string, string | null>()
 
-    if (audienceType === "CLASS") {
+    const resolveParents = (studentList: { studentParents: { parent: { user: { id: string; phone: string | null } } }[] }[]) => {
+      const parentIds = new Set<string>()
+      for (const s of studentList) {
+        for (const sp of s.studentParents) {
+          parentIds.add(sp.parent.user.id)
+          recipientPhoneMap.set(sp.parent.user.id, sp.parent.user.phone ?? null)
+        }
+      }
+      return Array.from(parentIds)
+    }
+
+    const studentInclude = {
+      studentParents: {
+        include: { parent: { include: { user: { select: { id: true, phone: true } } } } },
+      },
+    } as const
+
+    if (audienceType === "ALL_SCHOOL") {
+      const students = await prisma.student.findMany({
+        where: { schoolId: user.schoolId, status: "ACTIVE" },
+        include: studentInclude,
+      })
+      recipientUserIds = resolveParents(students)
+    } else if (audienceType === "CLASS") {
       const classRecord = await prisma.class.findFirst({
         where: { id: classId!, schoolId: user.schoolId },
         select: { id: true },
@@ -157,49 +230,25 @@ export const AnnouncementService = {
 
       const students = await prisma.student.findMany({
         where: { classId: classId!, schoolId: user.schoolId, status: "ACTIVE" },
-        include: {
-          studentParents: {
-            include: { parent: { include: { user: { select: { id: true, isActive: true, phone: true } } } } },
-          },
-        },
+        include: studentInclude,
       })
-
-      const parentIds = new Set<string>()
-      for (const s of students) {
-        for (const sp of s.studentParents) {
-          if (sp.parent.user.isActive) {
-            parentIds.add(sp.parent.user.id)
-            recipientPhoneMap.set(sp.parent.user.id, sp.parent.user.phone ?? null)
-          }
-        }
-      }
-      recipientUserIds = Array.from(parentIds)
+      recipientUserIds = resolveParents(students)
     } else {
       const student = await prisma.student.findFirst({
         where: { id: studentId!, schoolId: user.schoolId },
-        include: {
-          studentParents: {
-            include: { parent: { include: { user: { select: { id: true, isActive: true, phone: true } } } } },
-          },
-        },
+        include: studentInclude,
       })
       if (!student) {
         throw new ApiError(404, "Aluno não encontrado nesta escola")
       }
-
-      const parentIds = new Set<string>()
-      for (const sp of student.studentParents) {
-        if (sp.parent.user.isActive) {
-          parentIds.add(sp.parent.user.id)
-          recipientPhoneMap.set(sp.parent.user.id, sp.parent.user.phone ?? null)
-        }
-      }
-      recipientUserIds = Array.from(parentIds)
+      recipientUserIds = resolveParents([student])
     }
 
     if (recipientUserIds.length === 0) {
       throw new ApiError(422, "Nenhum responsável encontrado para os destinatários selecionados")
     }
+
+    const whatsappRecipientIds = notifyViaWhatsapp ? recipientsWithPhone(recipientUserIds, recipientPhoneMap) : []
 
     // Persist in transaction
     const now = new Date()
@@ -232,9 +281,9 @@ export const AnnouncementService = {
         skipDuplicates: true,
       })
 
-      if (notifyViaWhatsapp) {
+      if (whatsappRecipientIds.length > 0) {
         await tx.announcementRecipient.createMany({
-          data: recipientUserIds.map((userId) => ({
+          data: whatsappRecipientIds.map((userId) => ({
             announcementId: announcement.id,
             userId,
             provider: "WHATSAPP" as const,
@@ -251,12 +300,12 @@ export const AnnouncementService = {
     // SQS enqueue
     let queueResult = { enqueued: false, success: 0, failed: 0 }
 
-    if (notifyViaWhatsapp) {
+    if (whatsappRecipientIds.length > 0) {
       const queueUrl = process.env.SQS_WHATSAPP_QUEUE_URL
       if (!queueUrl) {
         console.error(`[SQS] SQS_WHATSAPP_QUEUE_URL não configurada. announcementId=${result.id}`)
       } else {
-        const jobs: WhatsappJob[] = recipientUserIds.map((recipientUserId) => ({
+        const jobs: WhatsappJob[] = whatsappRecipientIds.map((recipientUserId) => ({
           version: 1,
           type: "WHATSAPP_ANNOUNCEMENT",
           announcementId: result.id,
@@ -380,9 +429,9 @@ export const AnnouncementService = {
     return { message: "Leitura confirmada" }
   },
 
-  async getRecipientDetails(announcementId: string, schoolId: string) {
+  async getRecipientDetails(announcementId: string, user: AuthUser) {
     const announcement = await prisma.announcement.findFirst({
-      where: { id: announcementId, schoolId },
+      where: { id: announcementId, ...(await staffVisibility(user)) },
       select: { id: true, requiresConfirmation: true },
     })
     if (!announcement) {

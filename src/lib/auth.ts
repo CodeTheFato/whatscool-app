@@ -47,7 +47,7 @@ export const authOptions: NextAuthOptions = {
         // Retornar dados do usuário para a session
         return {
           id: user.id,
-          email: user.email,
+          email: user.email!, // Always non-null here — user logged in with email
           name: user.name,
           role: user.role,
           schoolId: user.schoolId,

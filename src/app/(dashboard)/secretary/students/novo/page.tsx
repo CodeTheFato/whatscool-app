@@ -72,7 +72,7 @@ export default function NovoAlunoPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (!form.studentName || !form.studentEmail || !form.registrationId) {
+    if (!form.studentName) {
       toast.error("Preencha os campos obrigatórios do aluno.")
       return
     }

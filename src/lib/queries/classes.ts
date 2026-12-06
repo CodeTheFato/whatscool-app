@@ -44,21 +44,22 @@ export async function getSchoolClasses(schoolId: string): Promise<ClassItem[]> {
   })
 }
 
-export async function getTeacherClasses(schoolId: string, userId: string): Promise<ClassItem[]> {
+export async function getTeacherClassIds(schoolId: string, userId: string): Promise<string[]> {
   const teacher = await prisma.teacher.findFirst({
     where: { userId, schoolId },
     select: { id: true },
   })
-
   if (!teacher) return []
 
   const classTeachers = await prisma.classTeacher.findMany({
     where: { teacherId: teacher.id, schoolId },
     select: { classId: true },
   })
+  return classTeachers.map((ct) => ct.classId)
+}
 
-  const classIds = classTeachers.map((ct) => ct.classId)
-
+export async function getTeacherClasses(schoolId: string, userId: string): Promise<ClassItem[]> {
+  const classIds = await getTeacherClassIds(schoolId, userId)
   if (classIds.length === 0) return []
 
   const classes = await prisma.class.findMany({

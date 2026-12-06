@@ -1,11 +1,12 @@
 "use client"
 
-import { useState, useRef, useMemo } from "react"
+import { useState, useRef } from "react"
 import { toast } from "sonner"
 import { CommunicationPage } from "@/components/communication"
-import type { CommunicationConfig, CommunicationRole, UseCommunicationReturn } from "@/components/communication"
+import type { CommunicationConfig, UseCommunicationReturn } from "@/components/communication"
 import NewCommunicationModal from "@/components/communication/NewCommunicationModal"
 import type { ClassData, StudentData } from "@/components/communication/NewCommunicationModal"
+import { useChatWidgetContext } from "@/components/chat-widget/ChatWidgetProvider"
 
 const staffConfigs: Record<"secretary" | "teacher", CommunicationConfig> = {
   secretary: {
@@ -52,17 +53,19 @@ interface StaffCommunicationClientProps {
   role: "secretary" | "teacher"
   initialClasses: ClassData[]
   initialStudents: StudentData[]
+  totalSchoolParentCount?: number
 }
 
 export default function StaffCommunicationClient({
   role,
   initialClasses,
   initialStudents,
+  totalSchoolParentCount,
 }: StaffCommunicationClientProps) {
   const [showModal, setShowModal] = useState(false)
   const hookRef = useRef<UseCommunicationReturn | null>(null)
   const config = staffConfigs[role]
-
+  const chatWidget = useChatWidgetContext()!
   return (
     <>
       <CommunicationPage
@@ -76,6 +79,8 @@ export default function StaffCommunicationClient({
         classes={initialClasses}
         students={initialStudents}
         isLoadingRecipients={false}
+        role={role}
+        totalSchoolParentCount={totalSchoolParentCount}
         onSendAnnouncement={async (payload) => {
           const response = await fetch("/api/announcements", {
             method: "POST",
@@ -93,7 +98,7 @@ export default function StaffCommunicationClient({
             description: `${count} destinatário(s) notificados via ${providers.join(" + ")}.${payload.requiresConfirmation ? " Confirmação de leitura será exigida." : ""}`,
           })
           setShowModal(false)
-          hookRef.current?.refreshAfterAction()
+          hookRef.current?.fetchAnnouncements()
         }}
         onCreateConversation={async (payload) => {
           const response = await fetch("/api/chat/conversations", {
@@ -105,12 +110,13 @@ export default function StaffCommunicationClient({
             const err = await response.json()
             throw new Error(err.error || "Erro ao criar conversa")
           }
-          toast.success("Conversa iniciada!", {
-            description: "A conversa aparecerá na aba Conversas.",
-          })
+          const data = await response.json()
+          toast.success("Conversa iniciada!")
           setShowModal(false)
-          hookRef.current?.setActiveTab("conversas")
-          hookRef.current?.refreshAfterAction()
+          await chatWidget.refreshConversations()
+          if (data.id) {
+            chatWidget.openConversation(data.id)
+          }
         }}
       />
     </>

@@ -3,21 +3,21 @@
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import {
+  CalendarDays,
   Clock,
   Users,
-  BookOpen,
-  CalendarDays,
   Sparkles,
   Smartphone,
   Monitor,
   Eye,
 } from "lucide-react"
+import { getActivityTypeConfig, type ActivityType } from "./activity-types"
 
 export interface ActivityItem {
   id: string
   title: string
   description: string
-  type: "HOMEWORK" | "EVENT"
+  type: ActivityType
   dueDate: string | null
   maxScore?: number | null
   sendToParents: boolean
@@ -34,23 +34,6 @@ export interface ActivityItem {
   unread?: boolean
 }
 
-const TYPE_CONFIG = {
-  HOMEWORK: {
-    label: "Lição de Casa",
-    icon: BookOpen,
-    bg: "bg-amber-50",
-    color: "text-amber-600",
-    gradient: "from-amber-500 to-orange-500",
-  },
-  EVENT: {
-    label: "Evento",
-    icon: CalendarDays,
-    bg: "bg-purple-50",
-    color: "text-purple-600",
-    gradient: "from-purple-500 to-pink-500",
-  },
-}
-
 interface ActivityCardProps {
   item: ActivityItem
   showStats?: boolean
@@ -59,7 +42,7 @@ interface ActivityCardProps {
 }
 
 export default function ActivityCard({ item, showStats, isSelected, onClick }: ActivityCardProps) {
-  const config = TYPE_CONFIG[item.type]
+  const config = getActivityTypeConfig(item.type)
   const TypeIcon = config.icon
 
   const isOverdue =

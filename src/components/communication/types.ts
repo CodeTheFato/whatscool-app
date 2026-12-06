@@ -89,6 +89,19 @@ export interface CategoryInfo {
   bg: string
 }
 
+// ==================== INBOX (Instagram DM-style) ====================
+export type UnifiedItem =
+  | { kind: "announcement"; data: AnnouncementItem; sortTimestamp: Date }
+  | { kind: "conversation"; data: Conversation; sortTimestamp: Date }
+
+export type InboxView =
+  | { type: "empty" }
+  | { type: "announcement"; id: string }
+  | { type: "conversation"; id: string }
+  | { type: "new"; intent: "comunicado" | "conversa" }
+
+export type InboxFilter = "all" | "comunicados" | "conversas"
+
 // ==================== RECIPIENT DETAIL ====================
 export interface RecipientDetail {
   userId: string

@@ -20,6 +20,11 @@ export function getSqsClient(): SQSClient {
   return _client
 }
 
+// Responsável sem telefone recebe só na plataforma: não ganha linha de WhatsApp nem mensagem na fila.
+export function recipientsWithPhone(recipientUserIds: string[], phoneByUserId: Map<string, string | null>): string[] {
+  return recipientUserIds.filter((id) => Boolean(phoneByUserId.get(id)))
+}
+
 // ==================== TYPES ====================
 export interface WhatsappJob {
   version: number

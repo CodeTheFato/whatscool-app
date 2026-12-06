@@ -26,8 +26,9 @@
 | CRUD Professores | ✅ | ✅ | ❌ | ❌ |
 | CRUD Turmas | ✅ | ✅ | ❌ | ❌ |
 | Gestão de Usuários | ✅ | ✅ | ❌ | ❌ |
-| Criar Comunicados | ✅ | ✅ | ✅ | ❌ |
-| Ver Comunicados (staff) | ✅ | ✅ | ✅ | — |
+| Criar Comunicados | ✅ | ✅ | ✅ (só suas turmas) | ❌ |
+| Enviar para escola inteira | ✅ | ✅ | ❌ | ❌ |
+| Ver Comunicados (staff) | ✅ | ✅ | ✅ (escola inteira, suas turmas e os que enviou) | — |
 | Ver Comunicados (próprios) | — | — | — | ✅ |
 | Criar Conversa Direta | ✅ | ✅ | ✅ | ❌ |
 | Responder Comunicado | ❌ | ❌ | ❌ | ✅ |
@@ -79,7 +80,9 @@
 
 | Regra | Implementação |
 |-------|--------------|
-| Destinatários = responsáveis dos alunos | Comunicados CLASS/STUDENT resolvem parents via `studentParents` |
+| Destinatários = responsáveis dos alunos | Comunicados ALL_SCHOOL/CLASS/STUDENT resolvem parents via `studentParents` |
+| ALL_SCHOOL restrito a secretaria | Apenas ADMIN e SECRETARY podem enviar para toda a escola |
+| Professor restrito às suas turmas | TEACHER só pode enviar para turmas com vínculo ClassTeacher (validado no backend) |
 | Só responsáveis ativos recebem | Filtro `isActive: true` na resolução |
 | Sem responsáveis = erro 422 | "Nenhum responsável encontrado" |
 | Reply lazy-creates conversation | Conversa criada no primeiro reply, não no envio |
@@ -87,7 +90,7 @@
 | Conversa fechada bloqueia mensagens | `status=CLOSED` → 400 em sendMessage |
 | Só staff altera status de conversa | Role check: ADMIN/SECRETARY/TEACHER |
 | Parent não cria conversas | Só pode responder comunicados ou participar de conversas criadas por staff |
-| Dual tracking de entrega | WhatsApp ativado → 2 AnnouncementRecipients (PLATFORM + WHATSAPP) |
+| Dual tracking de entrega | WhatsApp ativado → 2 AnnouncementRecipients (PLATFORM + WHATSAPP); responsável sem telefone fica só com PLATFORM e não entra na fila |
 | Visualização automática | Abrir comunicado marca readAt automaticamente (zero fricção) |
 | Confirmação opcional | Staff pode exigir confirmação manual por comunicado (requiresConfirmation) |
 | Tracking é PLATFORM-only | Stats de visualização/confirmação contam apenas provider=PLATFORM |

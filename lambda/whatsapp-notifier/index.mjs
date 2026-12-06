@@ -1,4 +1,4 @@
-import { sendWhatsAppHelloWorld } from './whatsappNotification.mjs'
+import { maskPhone, sendWhatsAppHelloWorld } from './whatsappNotification.mjs'
 
 const KNOWN_TYPES = ["WHATSAPP_ANNOUNCEMENT", "WHATSAPP_ACTIVITY"]
 
@@ -100,10 +100,15 @@ async function processRecord(record) {
     throw new Error(`Unknown payload.type: ${type}`)
   }
 
-  const to = recipientPhone ?? process.env.WHATSAPP_TEST_TO
+  const to = resolveRecipientPhone(recipientPhone, process.env)
+  if (!to) {
+    // Responsável sem telefone recebe só na plataforma. Não é erro: não volta para a fila.
+    console.warn("[SQS] Responsável sem telefone, WhatsApp não enviado", { entityId, recipientUserId })
+    return
+  }
   const safeName = schoolName || "Escola"
 
-  console.log("[SQS] Processing", { type, entityId, recipientUserId, to, schoolName: safeName })
+  console.log("[SQS] Processing", { type, entityId, recipientUserId, to: maskPhone(to), schoolName: safeName })
 
   // Montar mensagem de acordo com o tipo
   const message = type === "WHATSAPP_ACTIVITY"
@@ -111,6 +116,15 @@ async function processRecord(record) {
     : content
 
   await sendWhatsAppHelloWorld({ to, schoolName: safeName, message })
+}
+
+// O número de teste (WHATSAPP_TEST_TO) só substitui um telefone ausente quando
+// WHATSAPP_ALLOW_TEST_FALLBACK=true, o que nunca deve estar ligado em produção:
+// sem isso, comunicados de famílias sem telefone iriam para o número de teste (item 4 do QA).
+export function resolveRecipientPhone(recipientPhone, env) {
+  if (typeof recipientPhone === "string" && recipientPhone.trim()) return recipientPhone.trim()
+  if (env.WHATSAPP_ALLOW_TEST_FALLBACK === "true" && env.WHATSAPP_TEST_TO) return env.WHATSAPP_TEST_TO
+  return null
 }
 
 function buildActivityMessage({ category, title, content }) {

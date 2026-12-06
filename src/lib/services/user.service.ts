@@ -61,14 +61,7 @@ export const UserService = {
       },
     })
 
-    console.log(`
-      ===== TOKEN DE ATIVAÇÃO =====
-      Email: ${email}
-      Token: ${activationToken}
-      Link: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/activate?token=${activationToken}
-      Expira em: ${tokenExpiry.toISOString()}
-      =============================
-    `)
+    console.info(`[convite] Convite de ativação gerado. userId=${newUser.id}`)
 
     return {
       user: {
@@ -218,15 +211,7 @@ export const UserService = {
       },
     })
 
-    console.log(`
-      ===== TOKEN DE ATIVAÇÃO REENVIADO =====
-      Email: ${email}
-      Nome: ${user.name}
-      Token: ${activationToken}
-      Link: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/activate?token=${activationToken}
-      Expira em: ${tokenExpiry.toISOString()}
-      ========================================
-    `)
+    console.info(`[convite] Convite de ativação reenviado. userId=${user.id}`)
 
     return { message: "Código de ativação reenviado com sucesso." }
   },

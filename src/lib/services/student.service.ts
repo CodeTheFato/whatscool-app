@@ -77,12 +77,14 @@ export const StudentService = {
   },
 
   async create(schoolId: string, raw: Record<string, unknown>, data: StudentCreateData) {
-    // Check email uniqueness
-    const existingStudentUser = await prisma.user.findFirst({
-      where: { email: data.email, schoolId },
-    })
-    if (existingStudentUser) {
-      throw new ApiError(409, "Email do aluno já cadastrado nesta escola")
+    // Check email uniqueness (only if email provided)
+    if (data.email) {
+      const existingStudentUser = await prisma.user.findFirst({
+        where: { email: data.email, schoolId },
+      })
+      if (existingStudentUser) {
+        throw new ApiError(409, "Email do aluno já cadastrado nesta escola")
+      }
     }
 
     const existingGuardian1 = await prisma.user.findFirst({
@@ -101,12 +103,14 @@ export const StudentService = {
       }
     }
 
-    // Check registration ID
-    const existingStudent = await prisma.student.findFirst({
-      where: { registrationId: data.registrationId, schoolId },
-    })
-    if (existingStudent) {
-      throw new ApiError(409, "Matrícula já cadastrada nesta escola")
+    // Check registration ID (only if provided)
+    if (data.registrationId) {
+      const existingStudent = await prisma.student.findFirst({
+        where: { registrationId: data.registrationId, schoolId },
+      })
+      if (existingStudent) {
+        throw new ApiError(409, "Matrícula já cadastrada nesta escola")
+      }
     }
 
     // Validate class
@@ -130,11 +134,11 @@ export const StudentService = {
       const studentUser = await tx.user.create({
         data: {
           name: data.name,
-          email: data.email,
+          email: data.email || null,
           password: "",
           role: "STUDENT",
           phone: data.phone ? normalizePhoneToInternational(data.phone) : null,
-          schoolId,
+          school: { connect: { id: schoolId } },
           isActive: false,
         },
       })
@@ -143,7 +147,7 @@ export const StudentService = {
         data: {
           userId: studentUser.id,
           schoolId,
-          registrationId: data.registrationId,
+          registrationId: data.registrationId || null,
           dateOfBirth: data.dateOfBirth ? new Date(data.dateOfBirth) : new Date(),
           cpf: data.cpf || null,
           address: data.address || null,
@@ -240,30 +244,8 @@ export const StudentService = {
       return { studentUser, student: newStudent, guardian1User, guardian2User }
     })
 
-    // Log activation tokens (TODO: send email)
-    console.log(`
-      ===== TOKENS DE ATIVAÇÃO - ALUNO CADASTRADO =====
-      Aluno: ${data.name}
-      Matrícula: ${data.registrationId}
-      Email: ${data.email} (não receberá ativação)
-
-      RESPONSÁVEL 1:
-      Nome: ${data.guardian1.name}
-      Email: ${data.guardian1.email}
-      Parentesco: ${data.guardian1.kinship}
-      Token: ${guardian1Token}
-      Link: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/activate?token=${guardian1Token}
-      ${result.guardian2User ? `
-      RESPONSÁVEL 2:
-      Nome: ${data.guardian2?.name}
-      Email: ${data.guardian2?.email}
-      Parentesco: ${data.guardian2?.kinship}
-      Token: ${guardian2Token}
-      Link: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/activate?token=${guardian2Token}
-      ` : ""}
-      Expira em: ${tokenExpiry.toISOString()}
-      =================================================
-    `)
+    // Sem token, nome ou e-mail no log: em produção ele vai para a hospedagem (item 3 do QA).
+    console.info(`[convite] Aluno cadastrado. studentId=${result.student.id} convitesPendentes=${result.guardian2User ? 2 : 1}`)
 
     return {
       student: {
@@ -300,8 +282,8 @@ export const StudentService = {
       throw new ApiError(404, "Aluno não encontrado")
     }
 
-    // Check registration ID uniqueness
-    if (data.registrationId !== student.registrationId) {
+    // Check registration ID uniqueness (only if provided)
+    if (data.registrationId && data.registrationId !== student.registrationId) {
       const dup = await prisma.student.findFirst({
         where: { registrationId: data.registrationId, schoolId, id: { not: id } },
       })
@@ -310,8 +292,8 @@ export const StudentService = {
       }
     }
 
-    // Check email uniqueness
-    if (data.email !== student.user.email) {
+    // Check email uniqueness (only if provided)
+    if (data.email && data.email !== student.user.email) {
       const dup = await prisma.user.findFirst({
         where: { email: data.email, schoolId, id: { not: student.userId } },
       })
@@ -338,13 +320,13 @@ export const StudentService = {
     const result = await prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: student.userId },
-        data: { name: data.name, email: data.email, phone: cleanPhone },
+        data: { name: data.name, email: data.email || null, phone: cleanPhone },
       })
 
       const updatedStudent = await tx.student.update({
         where: { id },
         data: {
-          registrationId: data.registrationId,
+          registrationId: data.registrationId || null,
           dateOfBirth: data.dateOfBirth ? new Date(data.dateOfBirth) : undefined,
           cpf: cleanCpf,
           healthInfo: data.healthInfo ?? null,
