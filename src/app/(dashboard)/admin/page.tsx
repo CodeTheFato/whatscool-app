@@ -1,174 +1,93 @@
-"use client"
-
-import { useState, useEffect } from "react"
 import Link from "next/link"
+import { Building2, ChevronRight, GraduationCap, Plus, TrendingUp, Users } from "lucide-react"
+import { getPainelDaPlataforma } from "@/lib/queries/dashboard"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Building2,
-  Users,
-  GraduationCap,
-  TrendingUp,
-  ChevronRight,
-  Plus,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-} from "lucide-react"
-import { DashboardStatsGrid, ActivityFeed } from "@/components/dashboard"
-import type { StatCard, ActivityItem } from "@/components/dashboard"
+import { DashboardStatsGrid } from "@/components/dashboard"
+import type { StatCard } from "@/components/dashboard"
 
-interface School {
-  id: string
-  name: string
-  city: string
-  state: string
-  email: string
-  phone: string
-  createdAt: string
-  _count?: {
-    students: number
-    teachers: number
-    classes: number
-  }
-}
-
-export default function AdminDashboard() {
-  const [schools, setSchools] = useState<School[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-
-  useEffect(() => {
-    fetchSchools()
-  }, [])
-
-  const fetchSchools = async () => {
-    try {
-      setIsLoading(true)
-      const response = await fetch("/api/schools")
-      if (response.ok) {
-        const data = await response.json()
-        setSchools(data.schools || [])
-      }
-    } catch (error) {
-      console.error("Error fetching schools:", error)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  const totalStats = {
-    schools: schools.length,
-    students: schools.reduce((acc, s) => acc + (s._count?.students || 0), 0),
-    teachers: schools.reduce((acc, s) => acc + (s._count?.teachers || 0), 0),
-    classes: schools.reduce((acc, s) => acc + (s._count?.classes || 0), 0),
-  }
+// Item 10 do QA: "Atividades recentes" eram inventadas e os totais vinham só da primeira página de escolas.
+export default async function AdminDashboard() {
+  const { escolas, totais } = await getPainelDaPlataforma()
 
   const stats: StatCard[] = [
-    { title: "Escolas", value: totalStats.schools, description: "Total de instituições", icon: Building2, color: "text-blue-600 bg-blue-100" },
-    { title: "Alunos", value: totalStats.students, description: "Total na plataforma", icon: GraduationCap, color: "text-green-600 bg-green-100" },
-    { title: "Professores", value: totalStats.teachers, description: "Corpo docente ativo", icon: Users, color: "text-purple-600 bg-purple-100" },
-    { title: "Turmas", value: totalStats.classes, description: "Turmas ativas", icon: TrendingUp, color: "text-orange-600 bg-orange-100" },
-  ]
-
-  const recentActivities: ActivityItem[] = [
-    { type: "success", icon: CheckCircle2, title: "Nova escola cadastrada", message: "Instituto Educacional Santos - RJ", time: "há 2 horas" },
-    { type: "info", icon: Clock, title: "Atualização de dados", message: "Colégio Bosque Azul atualizou informações", time: "há 5 horas" },
-    { type: "warning", icon: AlertCircle, title: "Atenção necessária", message: "Escola Villa Lobos com pagamento pendente", time: "há 1 dia" },
+    { title: "Escolas", value: totais.escolas, description: "Cadastradas na plataforma", icon: Building2, color: "text-blue-600 bg-blue-100", href: "/admin/schools" },
+    { title: "Alunos", value: totais.alunos, description: "Somando todas as escolas", icon: GraduationCap, color: "text-green-600 bg-green-100" },
+    { title: "Professores", value: totais.professores, description: "Somando todas as escolas", icon: Users, color: "text-purple-600 bg-purple-100" },
+    { title: "Turmas", value: totais.turmas, description: "Somando todas as escolas", icon: TrendingUp, color: "text-orange-600 bg-orange-100" },
   ]
 
   return (
     <main className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold mb-2">Painel Administrativo</h1>
-          <p className="text-muted-foreground">
-            Visão geral de todas as instituições gerenciadas
-          </p>
+          <h1 className="text-3xl font-bold mb-2">Painel da plataforma</h1>
+          <p className="text-muted-foreground">Escolas cadastradas e o uso de cada uma</p>
         </div>
-        <Link href="/admin/schools/new">
-          <Button>
+        <Button asChild>
+          <Link href="/admin/schools/new">
             <Plus className="w-4 h-4 mr-2" />
-            Nova Escola
-          </Button>
-        </Link>
+            Nova escola
+          </Link>
+        </Button>
       </div>
 
       <DashboardStatsGrid stats={stats} />
 
-      {/* Schools List */}
       <Card>
         <CardHeader>
-          <CardTitle>Escolas Gerenciadas</CardTitle>
-          <CardDescription>Todas as instituições cadastradas na plataforma</CardDescription>
+          <CardTitle>Uso por escola</CardTitle>
+          <CardDescription>Comunicados e lições criados nos últimos 7 dias, e responsáveis que já ativaram a conta</CardDescription>
         </CardHeader>
         <CardContent>
-          {isLoading ? (
-            <div className="space-y-4">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="flex items-center justify-between p-4 border rounded-lg">
-                  <div className="flex items-center gap-4 flex-1">
-                    <div className="h-12 w-12 rounded-full bg-muted animate-pulse" />
-                    <div className="space-y-2 flex-1">
-                      <div className="h-4 w-48 bg-muted animate-pulse rounded" />
-                      <div className="h-3 w-32 bg-muted animate-pulse rounded" />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : schools.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
-              <Building2 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+          {escolas.length === 0 ? (
+            <div className="py-12 text-center text-muted-foreground">
+              <Building2 className="mx-auto mb-4 h-12 w-12 opacity-50" />
               <p>Nenhuma escola cadastrada ainda.</p>
             </div>
           ) : (
-            <div className="space-y-4">
-              {schools.map((school) => (
-                <Link key={school.id} href={`/admin/schools/${school.id}`}>
-                  <div className="flex items-center justify-between p-4 border rounded-lg hover:shadow-md transition-shadow cursor-pointer">
-                    <div className="flex items-center gap-4">
-                      <div className="p-3 rounded-full bg-blue-100 text-blue-600">
-                        <Building2 className="h-6 w-6" />
-                      </div>
-                      <div>
-                        <h3 className="font-semibold">{school.name}</h3>
-                        <p className="text-sm text-muted-foreground">
-                          {school.city} - {school.state}
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="text-left text-muted-foreground">
+                  <tr className="border-b">
+                    <th className="py-2 pr-4 font-medium">Escola</th>
+                    <th className="py-2 pr-4 font-medium text-right">Alunos</th>
+                    <th className="py-2 pr-4 font-medium text-right">Professores</th>
+                    <th className="py-2 pr-4 font-medium text-right">Turmas</th>
+                    <th className="py-2 pr-4 font-medium text-right">Responsáveis ativos</th>
+                    <th className="py-2 pr-4 font-medium text-right">Comunicados (7 dias)</th>
+                    <th className="py-2 pr-4 font-medium text-right">Lições e eventos (7 dias)</th>
+                    <th className="py-2" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {escolas.map((escola) => (
+                    <tr key={escola.id} className="border-b last:border-0">
+                      <td className="py-3 pr-4">
+                        <p className="font-medium">{escola.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {escola.city} - {escola.state}
                         </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-6">
-                      <div className="text-center">
-                        <p className="text-2xl font-bold">{school._count?.students || 0}</p>
-                        <p className="text-xs text-muted-foreground">Alunos</p>
-                      </div>
-                      <div className="text-center">
-                        <p className="text-2xl font-bold">{school._count?.teachers || 0}</p>
-                        <p className="text-xs text-muted-foreground">Professores</p>
-                      </div>
-                      <div className="text-center">
-                        <p className="text-2xl font-bold">{school._count?.classes || 0}</p>
-                        <p className="text-xs text-muted-foreground">Turmas</p>
-                      </div>
-                      <Badge className="bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300">
-                        Ativa
-                      </Badge>
-                      <ChevronRight className="h-5 w-5 text-muted-foreground" />
-                    </div>
-                  </div>
-                </Link>
-              ))}
+                      </td>
+                      <td className="py-3 pr-4 text-right">{escola.alunos}</td>
+                      <td className="py-3 pr-4 text-right">{escola.professores}</td>
+                      <td className="py-3 pr-4 text-right">{escola.turmas}</td>
+                      <td className="py-3 pr-4 text-right">{escola.responsaveisAtivos}</td>
+                      <td className="py-3 pr-4 text-right">{escola.comunicados7d}</td>
+                      <td className="py-3 pr-4 text-right">{escola.atividades7d}</td>
+                      <td className="py-3 text-right">
+                        <Link href={`/admin/schools/${escola.id}`} aria-label={`Abrir ${escola.name}`} className="inline-flex text-muted-foreground hover:text-foreground">
+                          <ChevronRight className="h-5 w-5" />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </CardContent>
       </Card>
-
-      <ActivityFeed
-        title="Atividades Recentes"
-        description="Últimas movimentações na plataforma"
-        activities={recentActivities}
-      />
     </main>
   )
 }

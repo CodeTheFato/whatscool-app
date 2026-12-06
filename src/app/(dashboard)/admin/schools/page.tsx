@@ -29,8 +29,12 @@ interface School {
   cnpj: string | null
   schoolType: string | null
   studentCount: string | null
+  _count?: { students: number; teachers: number; classes: number }
   createdAt: string
 }
+
+// Valores gravados pelo formulário antigo (public/private/mixed) e pelo atual ("Particular", por exemplo)
+const TIPOS_DE_ESCOLA: Record<string, string> = { public: "Pública", private: "Privada", mixed: "Mista" }
 
 export default function AdminSchoolsPage() {
   const [schools, setSchools] = useState<School[]>([])
@@ -67,10 +71,8 @@ export default function AdminSchoolsPage() {
 
   const stats = {
     total: schools.length,
-    totalStudents: schools.reduce((acc, s) => {
-      const count = s.studentCount ? parseInt(s.studentCount) : 0
-      return acc + count
-    }, 0),
+    // Alunos cadastrados de fato; studentCount é só a faixa informada no cadastro (item 10 do QA)
+    totalStudents: schools.reduce((acc, s) => acc + (s._count?.students ?? 0), 0),
   }
 
   return (
@@ -190,11 +192,7 @@ export default function AdminSchoolsPage() {
                       <div className="flex items-center gap-2 mb-1">
                         <h3 className="text-lg font-semibold">{school.name}</h3>
                         {school.schoolType && (
-                          <Badge variant="secondary">
-                            {school.schoolType === "public" && "Pública"}
-                            {school.schoolType === "private" && "Privada"}
-                            {school.schoolType === "mixed" && "Mista"}
-                          </Badge>
+                          <Badge variant="secondary">{TIPOS_DE_ESCOLA[school.schoolType] ?? school.schoolType}</Badge>
                         )}
                       </div>
                       <div className="flex items-center gap-4 text-sm text-muted-foreground">
@@ -205,12 +203,13 @@ export default function AdminSchoolsPage() {
                         {school.address && <span>{school.address}</span>}
                       </div>
                       <div className="flex items-center gap-6 mt-2 text-sm">
-                        {school.studentCount && (
-                          <span className="flex items-center gap-1">
-                            <GraduationCap className="h-4 w-4 text-muted-foreground" />
-                            <span className="font-medium">{school.studentCount}</span> alunos
-                          </span>
-                        )}
+                        <span className="flex items-center gap-1">
+                          <GraduationCap className="h-4 w-4 text-muted-foreground" />
+                          <span className="font-medium">{school._count?.students ?? 0}</span> alunos cadastrados
+                          {school.studentCount && (
+                            <span className="text-muted-foreground">(porte informado: {school.studentCount})</span>
+                          )}
+                        </span>
                         {school.cnpj && (
                           <span className="text-muted-foreground">
                             CNPJ: {school.cnpj}

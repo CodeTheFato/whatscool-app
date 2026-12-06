@@ -35,17 +35,56 @@ for (const [persona, telas] of Object.entries(TELAS) as [Persona, string[]][]) {
   })
 }
 
-test("item 5 do QA: o painel do responsável só tem links para telas que existem", async ({ abrirComo }) => {
-  test.fail(true, "Bug conhecido: o painel fixo aponta para /parents/grades e /student/schedule. Tire esta linha quando o item 5 for corrigido.")
+// Itens 5, 6, 10 e 12 do QA: os painéis eram fixos, com dados inventados e links para telas que não existem.
+const PAINEIS: [Persona, string, RegExp][] = [
+  ["pai", "/parents", /Olá, Marcos!/],
+  ["secretaria", "/secretary", /Painel da Secretaria/],
+  ["professora", "/teacher", /^Olá, /],
+  ["admin", "/admin", /Painel da plataforma/],
+]
+
+for (const [persona, painel, titulo] of PAINEIS) {
+  test(`painel de ${persona} tem dados reais e só links para telas que existem`, async ({ abrirComo }) => {
+    const page = await abrirComo(persona)
+    await visitar(page, painel)
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(titulo)
+    const links = await page.locator("main a[href^='/']").evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")!))])
+    expect(links.length).toBeGreaterThan(0)
+    const quebrados: string[] = []
+    for (const link of links) {
+      const resposta = await page.request.get(link)
+      if (resposta.status() >= 400) quebrados.push(`${link} (${resposta.status()})`)
+    }
+    expect(quebrados).toEqual([])
+  })
+}
+
+test("painel do responsável mostra os filhos dele e nenhum dado inventado", async ({ abrirComo }) => {
   const pai = await abrirComo("pai")
   await visitar(pai, "/parents")
-  const links = await pai.locator("a[href^='/']").evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")!))])
-  const quebrados: string[] = []
-  for (const link of links) {
-    const resposta = await pai.request.get(link)
-    if (resposta.status() >= 400) quebrados.push(`${link} (${resposta.status()})`)
+  // Marcos é pai do Lucas (1º ano A) e da Sofia (2º ano B) no seed demo
+  await expect(pai.getByText("Lucas", { exact: false }).first()).toBeVisible()
+  await expect(pai.getByText("Sofia", { exact: false }).first()).toBeVisible()
+  for (const inventado of ["Bem-vinda, Ana", "Julia Costa", "Frequência"]) {
+    await expect(pai.getByText(inventado)).toHaveCount(0)
   }
-  expect(quebrados).toEqual([])
+
+  await visitar(pai, "/parents/children")
+  await expect(pai.getByRole("heading", { level: 1 })).toHaveText("Filhos")
+  await expect(pai.getByText("1º ano A").first()).toBeVisible()
+  await expect(pai.getByText("2º ano B").first()).toBeVisible()
+})
+
+test("painel da secretaria conta o que existe na escola", async ({ abrirComo }) => {
+  const secretaria = await abrirComo("secretaria")
+  await visitar(secretaria, "/secretary")
+  const corpo = await (await secretaria.request.get("/api/classes")).json()
+  const turmas: unknown[] = Array.isArray(corpo) ? corpo : corpo.classes
+  const cartaoDeTurmas = secretaria.locator("main").getByRole("link", { name: /^Turmas/ })
+  await expect(cartaoDeTurmas).toContainText(String(turmas.length))
+  for (const inventado of ["324", "520", "Autorizações", "João Pedro Costa"]) {
+    await expect(secretaria.getByText(inventado)).toHaveCount(0)
+  }
 })
 
 test.describe("no celular", () => {
