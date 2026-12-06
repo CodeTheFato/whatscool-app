@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server"
-import { handleApiError, success } from "@/lib/api"
+import { requireRole, handleApiError, success } from "@/lib/api"
 import { SchoolService } from "@/lib/services/school.service"
 
 export async function GET(
@@ -7,6 +7,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    await requireRole(["ADMIN"])
     const { id } = await params
     const school = await SchoolService.getById(id)
     return success(school)
@@ -20,6 +21,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    await requireRole(["ADMIN"])
     const { id } = await params
     const body = await request.json()
     const result = await SchoolService.update(id, body)
@@ -34,6 +36,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    await requireRole(["ADMIN"])
     const { id } = await params
     const result = await SchoolService.delete(id)
     return success(result)

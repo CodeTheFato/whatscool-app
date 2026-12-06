@@ -76,6 +76,26 @@ test("professora vê só os comunicados da escola inteira, das turmas dela e os 
   expect(destinatarios.status()).toBe(404)
 })
 
+// Item 24 do QA: as rotas de escola não checavam a sessão. Qualquer pessoa listava, criava e editava escolas.
+test("só o admin da plataforma lista, cria e edita escolas", async ({ abrirComo }) => {
+  const anonimo = await abrirComo("anonimo")
+  expect((await anonimo.request.get("/api/schools")).status()).toBe(401)
+  expect((await anonimo.request.post("/api/schools", { data: { name: "E2E sem login" } })).status()).toBe(401)
+
+  const admin = await abrirComo("admin")
+  const resposta = await admin.request.get("/api/schools")
+  expect(resposta.status()).toBe(200)
+  const { schools } = (await resposta.json()) as { schools: { id: string }[] }
+  const escola = schools[0].id
+
+  expect((await anonimo.request.get(`/api/schools/${escola}`)).status()).toBe(401)
+  expect((await anonimo.request.put(`/api/schools/${escola}`, { data: { name: "E2E sem login" } })).status()).toBe(401)
+
+  const secretaria = await abrirComo("secretaria")
+  expect((await secretaria.request.get("/api/schools")).status()).toBe(403)
+  expect((await secretaria.request.put(`/api/schools/${escola}`, { data: { name: "E2E sem permissão" } })).status()).toBe(403)
+})
+
 test("cada persona é mandada de volta para a própria área", async ({ abrirComo }) => {
   const professora = await abrirComo("professora")
   await professora.goto("/secretary/students")
