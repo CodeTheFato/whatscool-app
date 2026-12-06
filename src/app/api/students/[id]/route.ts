@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server"
-import { requireAuth, requireRole, handleApiError, success, validateBody } from "@/lib/api"
+import { requireRole, handleApiError, success, validateBody } from "@/lib/api"
 import { studentUpdateSchema } from "@/lib/validations/student"
 import { StudentService } from "@/lib/services/student.service"
 
@@ -8,7 +8,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = await requireAuth()
+    // Só a administração da escola: os dados trazem e-mail, telefone e documentos (item 25 do QA)
+    const user = await requireRole(["ADMIN", "SECRETARY"])
     const { id } = await params
     const student = await StudentService.getById(user.schoolId, id)
     return success(student)

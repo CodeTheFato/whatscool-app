@@ -40,7 +40,9 @@ A suíte pode rodar várias vezes no mesmo banco: os títulos e e-mails criados 
 | `comunicacao.spec.ts` | Comunicado para a escola e para a turma, confirmação de leitura, resposta do responsável e conversa direta |
 | `atividades.spec.ts` | Lição criada pelo calendário e regressão do item 7 (recado do tipo NOTE) |
 | `cadastro.spec.ts` | Cadastro de aluno com responsável e ativação da conta |
-| `permissoes.spec.ts` | O que a API recusa para professora e responsável, e o redirecionamento entre áreas |
-| `navegacao.spec.ts` | Todas as telas do menu de cada persona, e o responsável no celular |
+| `permissoes.spec.ts` | O que a API recusa para cada papel (comunicados, cadastros, escolas, contas) e o redirecionamento entre áreas |
+| `navegacao.spec.ts` | Todas as telas do menu de cada persona, os painéis com dados reais e sem links quebrados, e o responsável no celular |
+| `admin.spec.ts` | O admin da plataforma cria o acesso da secretaria de uma escola, e ela ativa a conta |
+| `sessao.spec.ts` | "Sair" encerra a sessão e o sino mostra os não lidos de verdade |
 
 Bug conhecido ainda aberto vira um teste com `test.fail()` e o número do item do QA. Quando o bug for corrigido, o teste passa a acusar "passou inesperadamente": é a hora de tirar o `test.fail()`.

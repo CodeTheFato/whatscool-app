@@ -13,11 +13,12 @@ export interface StatCard {
 
 interface DashboardStatsGridProps {
   stats: StatCard[]
+  columns?: 2 | 4
 }
 
-export function DashboardStatsGrid({ stats }: DashboardStatsGridProps) {
+export function DashboardStatsGrid({ stats, columns = 4 }: DashboardStatsGridProps) {
   return (
-    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+    <div className={`grid gap-6 md:grid-cols-2 ${columns === 4 ? "lg:grid-cols-4" : ""}`}>
       {stats.map((stat) => {
         const Icon = stat.icon
         const card = (

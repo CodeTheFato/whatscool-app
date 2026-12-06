@@ -14,11 +14,19 @@ import { AddUserModal } from "@/components/admin/users/AddUserModal"
 interface User {
   id: string
   name: string
-  email: string
+  email: string | null
   role: string
-  phone?: string
+  phone?: string | null
   isActive: boolean
   createdAt: string
+  school?: { id: string; name: string } | null
+}
+
+// Aluno não tem login: "Inativo" assustava quem lia a lista (item 21 do QA).
+function statusDaConta(user: User) {
+  if (user.role === "STUDENT") return { label: "Sem acesso", className: "bg-gray-100 text-gray-600" }
+  if (user.isActive) return { label: "Ativo", className: "bg-green-100 text-green-700" }
+  return { label: "Aguardando ativação", className: "bg-amber-100 text-amber-800" }
 }
 
 export default function AdminUsersPage() {
@@ -76,8 +84,8 @@ export default function AdminUsersPage() {
 
   const getRoleLabel = (role: string) => {
     const labels: Record<string, string> = {
-      ADMIN: "Administrador",
-      SECRETARY: "Secretário",
+      ADMIN: "Admin da plataforma",
+      SECRETARY: "Secretaria",
       TEACHER: "Professor",
       PARENT: "Responsável",
       STUDENT: "Aluno",
@@ -86,9 +94,11 @@ export default function AdminUsersPage() {
   }
 
   const filteredUsers = users.filter((user) => {
+    const termo = searchTerm.toLowerCase()
     const matchesSearch =
-      user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.email.toLowerCase().includes(searchTerm.toLowerCase())
+      user.name.toLowerCase().includes(termo) ||
+      (user.email ?? "").toLowerCase().includes(termo) ||
+      (user.school?.name ?? "").toLowerCase().includes(termo)
     const matchesRole = roleFilter === "all" || user.role === roleFilter
     return matchesSearch && matchesRole
   })
@@ -102,8 +112,8 @@ export default function AdminUsersPage() {
     return (
       <main className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold">Gerenciar Usuários</h1>
-          <p className="text-muted-foreground mt-2">Gerenciar usuários da escola</p>
+          <h1 className="text-3xl font-bold">Usuários</h1>
+          <p className="text-muted-foreground mt-2">Contas de todas as escolas da plataforma</p>
         </div>
         <div className="space-y-4">
           <Skeleton className="h-12 w-full" />
@@ -117,8 +127,11 @@ export default function AdminUsersPage() {
     <main className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold">Gerenciar Usuários</h1>
-        <p className="text-muted-foreground mt-2">Gerenciar usuários da escola</p>
+        <h1 className="text-3xl font-bold">Usuários</h1>
+        <p className="text-muted-foreground mt-2">
+          Contas de todas as escolas da plataforma. Para dar acesso a uma escola, crie a conta da secretaria: ela
+          cadastra professores, alunos e responsáveis.
+        </p>
       </div>
 
       {/* Search and Actions Bar */}
@@ -127,7 +140,7 @@ export default function AdminUsersPage() {
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Buscar por nome ou email"
+              placeholder="Buscar por nome, e-mail ou escola"
               className="pl-10"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -141,8 +154,8 @@ export default function AdminUsersPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todos os tipos</SelectItem>
-              <SelectItem value="ADMIN">Administrador</SelectItem>
-              <SelectItem value="SECRETARY">Secretário</SelectItem>
+              <SelectItem value="ADMIN">Admin da plataforma</SelectItem>
+              <SelectItem value="SECRETARY">Secretaria</SelectItem>
               <SelectItem value="TEACHER">Professor</SelectItem>
               <SelectItem value="PARENT">Responsável</SelectItem>
               <SelectItem value="STUDENT">Aluno</SelectItem>
@@ -152,7 +165,7 @@ export default function AdminUsersPage() {
 
         <Button className="gap-2" onClick={() => setIsAddModalOpen(true)}>
           <Plus className="w-4 h-4" />
-          Adicionar Usuário
+          Adicionar acesso
         </Button>
       </div>
 
@@ -191,6 +204,7 @@ export default function AdminUsersPage() {
                   <th className="text-left p-4 text-sm font-medium text-muted-foreground w-12"></th>
                   <th className="text-left p-4 text-sm font-medium text-muted-foreground">Usuário</th>
                   <th className="text-left p-4 text-sm font-medium text-muted-foreground">Tipo</th>
+                  <th className="text-left p-4 text-sm font-medium text-muted-foreground">Escola</th>
                   <th className="text-left p-4 text-sm font-medium text-muted-foreground">Telefone</th>
                   <th className="text-left p-4 text-sm font-medium text-muted-foreground">Status</th>
                   <th className="text-left p-4 text-sm font-medium text-muted-foreground">Ações</th>
@@ -215,24 +229,18 @@ export default function AdminUsersPage() {
                         </Avatar>
                         <div>
                           <p className="font-medium">{user.name}</p>
-                          <p className="text-sm text-muted-foreground">{user.email}</p>
+                          <p className="text-sm text-muted-foreground">{user.email ?? "Sem e-mail"}</p>
                         </div>
                       </div>
                     </td>
                     <td className="p-4">
                       <Badge variant="secondary" className={getRoleBadgeColor(user.role)}>{getRoleLabel(user.role)}</Badge>
                     </td>
+                    <td className="p-4 text-sm">{user.school?.name ?? "-"}</td>
                     <td className="p-4 text-sm">{user.phone || "-"}</td>
                     <td className="p-4">
-                      <Badge
-                        variant="secondary"
-                        className={
-                          user.isActive
-                            ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
-                            : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"
-                        }
-                      >
-                        {user.isActive ? "Ativo" : "Inativo"}
+                      <Badge variant="secondary" className={statusDaConta(user).className}>
+                        {statusDaConta(user).label}
                       </Badge>
                     </td>
                     <td className="p-4">

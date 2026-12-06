@@ -18,7 +18,8 @@ export const dbRoleToAppRole: Record<string, UserRole> = {
 }
 
 export const roleLabels: Record<UserRole, string> = {
-  admin: 'Administrador',
+  // ADMIN é o admin da plataforma; a escola é administrada pela secretaria (item 11 do QA)
+  admin: 'Admin da plataforma',
   secretary: 'Secretaria',
   teacher: 'Professor',
   parents: 'Responsável',
