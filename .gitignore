@@ -47,3 +47,7 @@ next-env.d.ts
 /playwright-report/
 /e2e/.auth/
 /e2e/.logs/
+
+# pacote da lambda gerado para deploy pelo console
+/whatscool-whatsapp-dispatcher.zip
+lambda/whatsapp-notifier/function.zip

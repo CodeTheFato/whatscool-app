@@ -4,11 +4,31 @@ export function maskPhone(phone) {
   return digits.length <= 4 ? "****" : `${"*".repeat(digits.length - 4)}${digits.slice(-4)}`
 }
 
-export async function sendWhatsAppHelloWorld({ to, schoolName, message }) {
+// Limites dos parâmetros do template, para o aviso caber numa notificação curta.
+export const MAX_SCHOOL_NAME = 60
+export const MAX_TITLE = 120
+
+// A Meta recusa parâmetro de template com quebra de linha, tabulação ou mais de 4 espaços
+// seguidos. Cada linha do texto vira um trecho separado por " · ", numa linha só.
+export function toTemplateParam(text, maxLength) {
+  const texto = String(text ?? "")
+    .split(/\r\n|\r|\n/)
+    .map((linha) => linha.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join(" · ")
+  if (texto.length <= maxLength) return texto
+  return `${texto.slice(0, maxLength - 1).trimEnd()}…`
+}
+
+// O template (novo_aviso_escola) avisa que há um aviso novo e mostra só a escola e o título.
+// O texto completo fica na plataforma: com texto livre no corpo, a Meta classifica o template
+// como marketing, que custa cerca de 10 vezes mais e tem limite de entrega por pessoa.
+export async function sendWhatsAppTemplate({ to, schoolName, title }) {
   const token = assertEnv("WHATSAPP_TOKEN")
   const phoneNumberId = assertEnv("WHATSAPP_PHONE_NUMBER_ID")
   const template = assertEnv("WHATSAPP_TEMPLATE_MESSAGE")
-  console.log("TEMPLATE: ", template)
+  // O template precisa existir na Meta neste idioma (novo_aviso_escola é em português).
+  const language = process.env.WHATSAPP_TEMPLATE_LANGUAGE || "pt_BR"
   const version = process.env.WHATSAPP_GRAPH_VERSION ?? "v25.0"
 
   const url = `https://graph.facebook.com/${version}/${phoneNumberId}/messages`
@@ -19,7 +39,7 @@ export async function sendWhatsAppHelloWorld({ to, schoolName, message }) {
     type: "template",
     template: {
       name: template,
-      language: { code: "en" },
+      language: { code: language },
       components: [
         {
           type: "body",
@@ -27,12 +47,12 @@ export async function sendWhatsAppHelloWorld({ to, schoolName, message }) {
             {
               type: "text",
               parameter_name: "school_name",
-              text: schoolName,
+              text: toTemplateParam(schoolName, MAX_SCHOOL_NAME),
             },
             {
               type: "text",
-              parameter_name: "message",
-              text: message,
+              parameter_name: "title",
+              text: toTemplateParam(title, MAX_TITLE),
             },
           ],
         },
