@@ -50,7 +50,7 @@ Next.js App → SQS Queue → Lambda (esta) → WhatsApp Business API → Respon
 |----------|-----------|
 | `WHATSAPP_TOKEN` | Token de acesso da WhatsApp Business API |
 | `WHATSAPP_PHONE_NUMBER_ID` | ID do número de telefone no Meta Business |
-| `WHATSAPP_TEMPLATE_MESSAGE` | Nome do template aprovado no Meta (ex: `school_notification`) |
+| `WHATSAPP_TEMPLATE_MESSAGE` | Nome do template aprovado no Meta (ex: `novo_aviso_escola`) |
 | `WHATSAPP_TEMPLATE_LANGUAGE` | Idioma do template na Meta (default: `pt_BR`) |
 | `WHATSAPP_GRAPH_VERSION` | Versão da Graph API (default: `v25.0`) |
 | `WHATSAPP_TEST_TO` | Número de teste. Só substitui um `recipientPhone` ausente quando `WHATSAPP_ALLOW_TEST_FALLBACK=true` |
@@ -58,29 +58,26 @@ Next.js App → SQS Queue → Lambda (esta) → WhatsApp Business API → Respon
 
 ## Template WhatsApp
 
-Usa o template `school_notification`, cadastrado no WhatsApp Manager da conta de produção:
+Usa o template `novo_aviso_escola`, da conta de produção no WhatsApp Manager:
 
 - **Categoria:** Utilidade
 - **Idioma:** Português (Brasil), código `pt_BR`. Para outro idioma, mude `WHATSAPP_TEMPLATE_LANGUAGE`.
-- **Variáveis do tipo nome**, exatamente com estes nomes:
-  - `{{school_name}}` — nome da escola
-  - `{{message}}` — conteúdo da notificação
+- **Variáveis do tipo nome:**
+  - `{{school_name}}`: nome da escola
+  - `{{title}}`: título do comunicado ou da atividade
 
-Texto sugerido para o corpo:
+Corpo:
 ```
-Novo aviso de {{school_name}}:
+Há um novo aviso de {{school_name}} para a sua família: "{{title}}".
 
-{{message}}
-
-Para responder, acesse a plataforma Whatscool, na Central de Comunicação.
+Para ler o aviso completo e confirmar o recebimento, acesse a Central de Comunicação na plataforma Whatscool.
 ```
 
-A Meta recusa parâmetro com quebra de linha, tabulação ou mais de 4 espaços seguidos. Por isso a lambda junta as linhas do comunicado numa só, separadas por ` · `, e corta mensagens com mais de 700 caracteres com `…`. O nome da escola é cortado em 60 caracteres.
+O WhatsApp leva só a escola e o título, e o texto completo fica na plataforma. Um template com o texto do comunicado numa variável livre foi reclassificado pela Meta como **Marketing**: custa cerca de 10 vezes mais por mensagem e a entrega tem limite por pessoa. Isso também diminui os dados pessoais que passam pelo WhatsApp.
 
-Para atividades (`WHATSAPP_ACTIVITY`), a mensagem é formatada como:
-```
-Lição de casa - Título da atividade - Descrição da atividade
-```
+Para atividades (`WHATSAPP_ACTIVITY`), o título vai com o tipo na frente, por exemplo `Lição de casa: Frações`. Comunicado sem título vai como `Novo comunicado`.
+
+A Meta recusa parâmetro com quebra de linha, tabulação ou mais de 4 espaços seguidos. Por isso a lambda junta as linhas do título numa só, separadas por ` · `. O título é cortado em 120 caracteres e o nome da escola em 60, com `…`.
 
 ## Estrutura de arquivos
 

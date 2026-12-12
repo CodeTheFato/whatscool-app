@@ -110,12 +110,12 @@ async function processRecord(record) {
 
   console.log("[SQS] Processing", { type, entityId, recipientUserId, to: maskPhone(to), schoolName: safeName })
 
-  // Montar mensagem de acordo com o tipo
-  const message = type === "WHATSAPP_ACTIVITY"
-    ? buildActivityMessage({ category, title, content })
-    : content
+  // O WhatsApp leva só o título. O texto completo (content) fica na plataforma.
+  const templateTitle = type === "WHATSAPP_ACTIVITY"
+    ? buildActivityTitle({ category, title })
+    : (typeof title === "string" && title.trim()) || "Novo comunicado"
 
-  await sendWhatsAppTemplate({ to, schoolName: safeName, message })
+  await sendWhatsAppTemplate({ to, schoolName: safeName, title: templateTitle })
 }
 
 // O número de teste (WHATSAPP_TEST_TO) só substitui um telefone ausente quando
@@ -127,7 +127,7 @@ export function resolveRecipientPhone(recipientPhone, env) {
   return null
 }
 
-function buildActivityMessage({ category, title, content }) {
+function buildActivityTitle({ category, title }) {
   const label = ACTIVITY_LABELS[category] || "Atividade"
-  return `${label} - ${title || "Nova atividade"} - ${content}`
+  return `${label}: ${(typeof title === "string" && title.trim()) || "nova atividade"}`
 }
