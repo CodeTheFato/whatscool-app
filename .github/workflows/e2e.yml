@@ -54,6 +54,9 @@ jobs:
       - name: Testes da lambda do WhatsApp
         run: yarn test:lambda
 
+      - name: Testes de unidade
+        run: yarn test:unit
+
       - name: Instalar o Chromium do Playwright
         run: yarn playwright install --with-deps chromium
 

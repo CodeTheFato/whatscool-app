@@ -71,11 +71,34 @@ function obterCliente(): Anthropic {
 }
 
 /** Erros da API da Anthropic viram mensagens que a professora entende. */
-function traduzirErro(erro: unknown): never {
+export const SEM_CREDITO =
+  "A geração de lição com IA está indisponível no momento. Avise a coordenação da escola."
+
+/**
+ * Crédito pré-pago da Anthropic zerado, ou limite de gasto do workspace atingido. A API responde
+ * HTTP 400 ("Your credit balance is too low…", "You have reached your specified API usage limits…")
+ * ou um erro do tipo billing_error. Tentar de novo não resolve até alguém recarregar o crédito.
+ */
+export function semCreditoNaAnthropic(erro: unknown): erro is InstanceType<typeof Anthropic.APIError> {
+  if (!(erro instanceof Anthropic.APIError)) return false
+  const corpo = erro.error as { error?: { type?: string; message?: string } } | undefined
+  if (corpo?.error?.type === "billing_error" || erro.status === 402) return true
+  const mensagem = `${corpo?.error?.message ?? ""} ${erro.message}`
+  return erro.status === 400 && /credit balance|usage limits?|billing/i.test(mensagem)
+}
+
+export function traduzirErro(erro: unknown): never {
   if (erro instanceof ApiError) throw erro
   if (erro instanceof Anthropic.AuthenticationError || erro instanceof Anthropic.PermissionDeniedError) {
     console.error(`[ia] a API recusou a chave configurada (HTTP ${erro.status})`)
     throw new ApiError(503, "A chave da IA configurada no servidor foi recusada. Avise o suporte.")
+  }
+  if (semCreditoNaAnthropic(erro)) {
+    console.error(
+      `[ia] sem crédito na Anthropic ou limite de gasto atingido (HTTP ${erro.status}). ` +
+        "Recarregue ou ajuste o limite no Console da Anthropic, em Billing.",
+    )
+    throw new ApiError(503, SEM_CREDITO)
   }
   if (erro instanceof Anthropic.RateLimitError) {
     throw new ApiError(429, "A IA está recebendo muitos pedidos agora. Tente de novo em alguns segundos.")
