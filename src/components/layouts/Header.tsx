@@ -21,6 +21,10 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Bell, LogOut, School } from "lucide-react"
 import { toast } from "sonner"
 import { dbRoleToAppRole, roleLabels } from "@/config/sidebar-menus"
+import AssistenteDaEscola, { apagarConversasDoAssistente } from "@/components/assistant/AssistenteDaEscola"
+
+// Primeira fase do assistente de IA: só a equipe da escola
+const PAPEIS_COM_ASSISTENTE = ["SECRETARY", "TEACHER"]
 
 // Onde cada papel lê as mensagens e os comunicados
 const caixaDeEntrada: Record<string, string> = {
@@ -78,6 +82,7 @@ export default function Header() {
 
   // Antes só mudava de página e a sessão continuava aberta para quem usasse o computador depois.
   const handleLogout = async () => {
+    apagarConversasDoAssistente()
     await signOut({ redirect: false })
     toast.success("Você saiu da sua conta")
     router.replace("/login")
@@ -114,6 +119,10 @@ export default function Header() {
 
         {/* Right Side - User Menu */}
         <div className="flex items-center gap-3">
+          {session?.user?.role && PAPEIS_COM_ASSISTENTE.includes(session.user.role) && (
+            <AssistenteDaEscola role={session.user.role} userId={session.user.id} />
+          )}
+
           {/* Notifications */}
           {session?.user?.role && caixaDeEntrada[session.user.role] && (
             <>

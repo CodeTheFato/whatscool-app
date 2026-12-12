@@ -69,6 +69,7 @@ function validateBody<T>(schema: ZodSchema<T>, body: unknown): T
 | `ConversationService` | `conversation.service.ts` | create, list, getById, sendMessage, poll, getStatus, getBadges |
 | `ParentConversationService` | `parent-conversation.service.ts` | list, getById, sendMessage, poll, markRead, getStatus |
 | `UserService` | `user.service.ts` | list, create (onboarding), activate, validateToken, resendActivation |
+| `AssistantService` | `assistant.service.ts` | responder (assistente de IA com ferramentas de consulta; ver `docs/architecture/assistente.md`) |
 
 ### Princípios dos Services
 

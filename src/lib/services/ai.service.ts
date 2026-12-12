@@ -60,10 +60,11 @@ const FORMATO_DA_LICAO = {
 
 let cliente: Anthropic | null = null
 
-function obterCliente(): Anthropic {
+/** Cliente da Anthropic. Sem credencial, lança a mensagem de quem pediu (gerador de lição, assistente). */
+export function obterCliente(semChave = SEM_CHAVE): Anthropic {
   if (!AIService.disponivel()) {
-    console.warn("[ia] geração de lição pedida sem ANTHROPIC_API_KEY configurada")
-    throw new ApiError(503, SEM_CHAVE)
+    console.warn("[ia] pedido à IA sem ANTHROPIC_API_KEY configurada")
+    throw new ApiError(503, semChave)
   }
   // Lê ANTHROPIC_API_KEY (ou ANTHROPIC_AUTH_TOKEN) do ambiente
   cliente ??= new Anthropic()
@@ -87,7 +88,7 @@ export function semCreditoNaAnthropic(erro: unknown): erro is InstanceType<typeo
   return erro.status === 400 && /credit balance|usage limits?|billing/i.test(mensagem)
 }
 
-export function traduzirErro(erro: unknown): never {
+export function traduzirErro(erro: unknown, semCredito = SEM_CREDITO): never {
   if (erro instanceof ApiError) throw erro
   if (erro instanceof Anthropic.AuthenticationError || erro instanceof Anthropic.PermissionDeniedError) {
     console.error(`[ia] a API recusou a chave configurada (HTTP ${erro.status})`)
@@ -98,7 +99,7 @@ export function traduzirErro(erro: unknown): never {
       `[ia] sem crédito na Anthropic ou limite de gasto atingido (HTTP ${erro.status}). ` +
         "Recarregue ou ajuste o limite no Console da Anthropic, em Billing.",
     )
-    throw new ApiError(503, SEM_CREDITO)
+    throw new ApiError(503, semCredito)
   }
   if (erro instanceof Anthropic.RateLimitError) {
     throw new ApiError(429, "A IA está recebendo muitos pedidos agora. Tente de novo em alguns segundos.")
