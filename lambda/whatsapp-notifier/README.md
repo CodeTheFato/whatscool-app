@@ -68,7 +68,7 @@ Usa o template `school_notification`, cadastrado no WhatsApp Manager da conta de
 
 Texto sugerido para o corpo:
 ```
-Comunicado da {{school_name}}:
+Novo aviso de {{school_name}}:
 
 {{message}}
 
