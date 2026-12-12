@@ -44,6 +44,8 @@ O banco de produção fica no Supabase, região São Paulo (`sa-east-1`). As fun
 
 O `yarn build` roda `prisma migrate deploy` antes do `next build`. Pelo transaction pooler (6543) as migrations travam, porque precisam de uma conexão de sessão. Por isso a CLI do Prisma usa `DIRECT_URL` quando ela existe (`prisma.config.ts`), e o app continua em `DATABASE_URL`. Na Vercel, as duas variáveis são obrigatórias.
 
+**Yarn na Vercel:** o projeto usa Yarn 4, fixado em `packageManager` no `package.json`. A Vercel só respeita esse campo com a variável `ENABLE_EXPERIMENTAL_COREPACK=1` (em todos os ambientes). Sem ela, a Vercel instala com o Yarn 1, que não lê o `yarn.lock` do Yarn 4 e baixa as versões mais novas das dependências: o build quebra com tipos incompatíveis entre o `pg` e o `@prisma/adapter-pg`.
+
 O build de Preview (um por PR) também roda as migrations. Se as variáveis do banco valerem para Preview, a migration de um PR aberto entra no banco compartilhado antes do merge. Por isso elas ficam só em Production.
 
 Para aplicar as migrations e criar o admin, guarde a URL do session pooler e as credenciais do admin num arquivo `.env.producao`. O `.gitignore` ignora `.env*`, então ele não vai para o repositório. Nunca coloque a senha do banco no código nem em mensagens:
