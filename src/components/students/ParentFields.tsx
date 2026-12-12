@@ -2,6 +2,7 @@
 
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { FieldError, invalidProps } from "@/components/ui/field-error"
 import {
   Select,
   SelectContent,
@@ -28,6 +29,8 @@ interface ParentFieldsProps {
   onUpdateCPF: (field: string, value: string) => void
   disabled?: boolean
   required?: boolean
+  /** Erros por nome de campo (ex.: parent1Email) */
+  errors?: Record<string, string | undefined>
 }
 
 export function ParentFields({
@@ -38,8 +41,10 @@ export function ParentFields({
   onUpdateCPF,
   disabled,
   required = false,
+  errors = {},
 }: ParentFieldsProps) {
   const f = (field: string) => `${prefix}${field.charAt(0).toUpperCase() + field.slice(1)}`
+  const erro = (field: string) => errors[f(field)]
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
@@ -53,7 +58,9 @@ export function ParentFields({
           value={form[f("name")] ?? ""}
           onChange={(e) => onUpdate(f("name"), e.target.value)}
           disabled={disabled}
+          {...invalidProps(f("name"), erro("name"))}
         />
+        <FieldError id={`${f("name")}-erro`} message={erro("name")} />
       </div>
 
       <div className="space-y-2">
@@ -67,7 +74,9 @@ export function ParentFields({
           value={form[f("email")] ?? ""}
           onChange={(e) => onUpdate(f("email"), e.target.value)}
           disabled={disabled}
+          {...invalidProps(f("email"), erro("email"))}
         />
+        <FieldError id={`${f("email")}-erro`} message={erro("email")} />
       </div>
 
       <div className="space-y-2">
@@ -80,7 +89,9 @@ export function ParentFields({
           value={form[f("phone")] ?? ""}
           onChange={(e) => onUpdatePhone(f("phone"), e.target.value)}
           disabled={disabled}
+          {...invalidProps(f("phone"), erro("phone"))}
         />
+        <FieldError id={`${f("phone")}-erro`} message={erro("phone")} />
       </div>
 
       <div className="space-y-2">
@@ -92,7 +103,7 @@ export function ParentFields({
           onValueChange={(v) => onUpdate(f("kinship"), v)}
           disabled={disabled}
         >
-          <SelectTrigger id={f("kinship")}>
+          <SelectTrigger id={f("kinship")} {...invalidProps(f("kinship"), erro("kinship"))}>
             <SelectValue placeholder="Selecione" />
           </SelectTrigger>
           <SelectContent>
@@ -103,6 +114,7 @@ export function ParentFields({
             ))}
           </SelectContent>
         </Select>
+        <FieldError id={`${f("kinship")}-erro`} message={erro("kinship")} />
       </div>
 
       <div className="space-y-2">

@@ -7,6 +7,7 @@ import { maskPhone, maskCPF } from "@/lib/utils/masks"
 import { FormPageHeader } from "@/components/ui/form-page-header"
 import { StickyFooter } from "@/components/ui/sticky-footer"
 import { StudentForm } from "@/components/students"
+import { validarAluno, focarPrimeiroErro, erroDoServidorNoCampo, type ErrosDoAluno } from "@/components/students/validacao"
 import type { StudentFormState, ClassOption } from "@/components/students"
 
 const INITIAL_FORM: StudentFormState = {
@@ -40,6 +41,7 @@ export default function NovoAlunoPage() {
   const [classes, setClasses] = useState<ClassOption[]>([])
   const [showParent2, setShowParent2] = useState(false)
   const [form, setForm] = useState<StudentFormState>(INITIAL_FORM)
+  const [errors, setErrors] = useState<ErrosDoAluno>({})
 
   useEffect(() => {
     fetchClasses()
@@ -57,27 +59,39 @@ export default function NovoAlunoPage() {
     }
   }
 
+  // O erro de um campo some assim que ele é editado
+  const limparErro = (field: string) => {
+    setErrors((prev) => {
+      if (!prev[field as keyof ErrosDoAluno]) return prev
+      const proximo = { ...prev }
+      delete proximo[field as keyof ErrosDoAluno]
+      return proximo
+    })
+  }
+
   const update = (field: string, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }))
+    limparErro(field)
   }
 
   const updatePhone = (field: string, value: string) => {
     setForm((prev) => ({ ...prev, [field]: maskPhone(value) }))
+    limparErro(field)
   }
 
   const updateCPF = (field: string, value: string) => {
     setForm((prev) => ({ ...prev, [field]: maskCPF(value) }))
+    limparErro(field)
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (!form.studentName) {
-      toast.error("Preencha os campos obrigatórios do aluno.")
-      return
-    }
-    if (!form.parent1Name || !form.parent1Email || !form.parent1Phone || !form.parent1Kinship) {
-      toast.error("Preencha os campos obrigatórios do responsável 1.")
+    const erros = validarAluno(form, showParent2)
+    setErrors(erros)
+    if (Object.keys(erros).length > 0) {
+      toast.error("Confira os campos destacados.")
+      focarPrimeiroErro(erros)
       return
     }
 
@@ -122,14 +136,21 @@ export default function NovoAlunoPage() {
       toast.success("Aluno cadastrado com sucesso!")
       router.push("/secretary/students")
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Erro ao cadastrar aluno")
+      const mensagem = error instanceof Error ? error.message : "Erro ao cadastrar aluno"
+      // E-mail ou matrícula já cadastrados: marca o campo, além do aviso
+      const noCampo = erroDoServidorNoCampo(mensagem)
+      if (noCampo) {
+        setErrors(noCampo)
+        focarPrimeiroErro(noCampo)
+      }
+      toast.error(mensagem)
     } finally {
       setIsSubmitting(false)
     }
   }
 
   return (
-    <div className="mx-auto max-w-5xl pb-24">
+    <div className="mx-auto max-w-5xl">
       <FormPageHeader
         backPath="/secretary/students"
         backLabel="Voltar para alunos"
@@ -147,6 +168,7 @@ export default function NovoAlunoPage() {
           showParent2={showParent2}
           onShowParent2Change={setShowParent2}
           disabled={isSubmitting}
+          errors={errors}
         />
       </form>
 

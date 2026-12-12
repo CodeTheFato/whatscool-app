@@ -64,7 +64,12 @@ export const ConversationService = {
           take: 1,
           include: { sender: { select: { id: true, name: true, role: true } } },
         },
-        announcement: { select: { id: true, title: true, category: true } },
+        announcement: {
+          select: {
+            id: true, title: true, category: true, classId: true,
+            student: { select: { user: { select: { name: true } } } },
+          },
+        },
       },
       orderBy: { updatedAt: "desc" },
     })
@@ -88,14 +93,31 @@ export const ConversationService = {
       include: {
         participants: {
           include: {
-            user: { select: { id: true, name: true, email: true, role: true, avatar: true } },
+            user: {
+              select: {
+                id: true, name: true, email: true, role: true, avatar: true,
+                // De qual aluno é a conversa (veja alunosDaConversa)
+                parent: {
+                  select: {
+                    studentParents: {
+                      select: { student: { select: { classId: true, user: { select: { name: true } } } } },
+                    },
+                  },
+                },
+              },
+            },
           },
         },
         messages: {
           orderBy: { createdAt: "asc" },
           include: { sender: { select: { id: true, name: true, role: true, avatar: true } } },
         },
-        announcement: { select: { id: true, title: true, category: true, content: true } },
+        announcement: {
+          select: {
+            id: true, title: true, category: true, content: true, classId: true,
+            student: { select: { user: { select: { name: true } } } },
+          },
+        },
       },
     })
 

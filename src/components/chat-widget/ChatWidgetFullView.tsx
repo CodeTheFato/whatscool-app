@@ -62,6 +62,8 @@ export default function ChatWidgetFullView() {
               <button
                 onClick={() => setWidgetMode("collapsed")}
                 className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors"
+                title="Fechar"
+                aria-label="Fechar mensagens"
               >
                 <X className="h-5 w-5 text-gray-500" />
               </button>
@@ -92,7 +94,7 @@ export default function ChatWidgetFullView() {
                     : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                 }`}
               >
-                Nao lidas
+                Não lidas
               </button>
             </div>
           </div>
@@ -127,7 +129,7 @@ export default function ChatWidgetFullView() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
                         <p className={`text-sm truncate ${conv.unread ? "font-bold text-gray-900" : "font-medium text-gray-700"}`}>
-                          {conv.displayName}
+                          {conv.subject || "Conversa"}
                         </p>
                         <span className="text-[10px] text-muted-foreground flex-shrink-0 ml-2">
                           {conv.timestamp.toLocaleDateString("pt-BR", {
@@ -136,11 +138,10 @@ export default function ChatWidgetFullView() {
                           })}
                         </span>
                       </div>
-                      {conv.displaySubtitle && (
-                        <p className="text-xs text-muted-foreground truncate">
-                          {conv.displaySubtitle}
-                        </p>
-                      )}
+                      <p className="text-xs text-gray-600 truncate">
+                        {conv.displayName}
+                        {conv.displaySubtitle && ` · ${conv.displaySubtitle}`}
+                      </p>
                       {conv.lastMessagePreview && (
                         <p className={`text-xs truncate mt-0.5 ${conv.unread ? "text-gray-700 font-medium" : "text-muted-foreground"}`}>
                           {conv.lastMessagePreview.slice(0, 50)}
@@ -187,6 +188,7 @@ export default function ChatWidgetFullView() {
                   }}
                   className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors"
                   title="Minimizar"
+                  aria-label="Minimizar"
                 >
                   <Minimize2 className="h-4 w-4 text-gray-500" />
                 </button>
@@ -230,6 +232,7 @@ export default function ChatWidgetFullView() {
                   className="h-11 w-11 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
                   onClick={() => handleSendReply().then(() => textareaRef.current?.focus())}
                   disabled={!replyText.trim() || isSendingReply}
+                  aria-label="Enviar mensagem"
                 >
                   <Send className="h-5 w-5" />
                 </Button>

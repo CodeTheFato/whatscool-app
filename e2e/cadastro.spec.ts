@@ -48,3 +48,29 @@ test("secretaria cadastra aluno com responsável, e o responsável ativa a conta
   await entrar(responsavel, emailResponsavel, "senha-e2e-123")
   await expect(responsavel).toHaveURL(/\/parents$/)
 })
+
+// Item 19 do QA: salvar o cadastro vazio só mostrava um aviso, sem dizer quais campos faltavam,
+// e a barra de Cancelar/Cadastrar cobria o rodapé do menu lateral
+test("salvar o cadastro vazio marca cada campo que falta e leva o foco ao primeiro", async ({ abrirComo }) => {
+  const secretaria = await abrirComo("secretaria")
+  await visitar(secretaria, "/secretary/students/novo")
+  await secretaria.getByRole("button", { name: "Cadastrar aluno" }).click()
+
+  const nome = secretaria.locator("#studentName")
+  await expect(nome).toHaveAttribute("aria-invalid", "true")
+  await expect(nome).toBeFocused()
+  await expect(secretaria.getByText("Informe o nome completo do aluno.")).toBeVisible()
+  for (const campo of ["#parent1Name", "#parent1Email", "#parent1Phone", "#parent1Kinship"]) {
+    await expect(secretaria.locator(campo)).toHaveAttribute("aria-invalid", "true")
+  }
+
+  // O erro some assim que o campo é preenchido
+  await nome.fill("Aluno de teste")
+  await expect(nome).not.toHaveAttribute("aria-invalid", "true")
+
+  // O menu lateral continua clicável com a barra de salvar na tela
+  await expect(secretaria.getByRole("link", { name: "Alunos" })).toBeVisible()
+  const barra = await secretaria.locator("[data-sticky-footer]").boundingBox()
+  const menu = await secretaria.locator("[data-slot=sidebar-container]").boundingBox()
+  if (barra && menu && menu.width > 0) expect(barra.x).toBeGreaterThanOrEqual(menu.x + menu.width)
+})

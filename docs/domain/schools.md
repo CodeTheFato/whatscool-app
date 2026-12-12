@@ -115,7 +115,7 @@ const students = await prisma.student.findMany({
 
 ### No Middleware
 
-O middleware não verifica `schoolId` diretamente — ele protege por **role**, e o `schoolId` é extraído do JWT em cada request de API.
+O proxy (`src/proxy.ts`, antigo middleware) não verifica `schoolId` diretamente — ele protege por **role**, e o `schoolId` é extraído do JWT em cada request de API.
 
 ### Garantias
 

@@ -19,8 +19,10 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { FieldError, invalidProps } from "@/components/ui/field-error"
 import { ParentFields } from "./ParentFields"
 import type { StudentFormState, ClassOption } from "./types"
+import type { ErrosDoAluno } from "./validacao"
 
 interface StudentFormProps {
   form: StudentFormState
@@ -32,6 +34,7 @@ interface StudentFormProps {
   onShowParent2Change: (show: boolean) => void
   disabled?: boolean
   showStatus?: boolean
+  errors?: ErrosDoAluno
 }
 
 export function StudentForm({
@@ -44,6 +47,7 @@ export function StudentForm({
   onShowParent2Change,
   disabled,
   showStatus = false,
+  errors = {},
 }: StudentFormProps) {
   const formRecord = form as unknown as Record<string, string>
 
@@ -77,7 +81,9 @@ export function StudentForm({
                 value={form.studentName}
                 onChange={(e) => onUpdate("studentName", e.target.value)}
                 disabled={disabled}
+                {...invalidProps("studentName", errors.studentName)}
               />
+              <FieldError id="studentName-erro" message={errors.studentName} />
             </div>
 
             <div className="space-y-2">
@@ -89,7 +95,9 @@ export function StudentForm({
                 value={form.studentEmail}
                 onChange={(e) => onUpdate("studentEmail", e.target.value)}
                 disabled={disabled}
+                {...invalidProps("studentEmail", errors.studentEmail)}
               />
+              <FieldError id="studentEmail-erro" message={errors.studentEmail} />
             </div>
 
             <div className="space-y-2">
@@ -133,7 +141,9 @@ export function StudentForm({
                 value={form.registrationId}
                 onChange={(e) => onUpdate("registrationId", e.target.value)}
                 disabled={disabled}
+                {...invalidProps("registrationId", errors.registrationId)}
               />
+              <FieldError id="registrationId-erro" message={errors.registrationId} />
             </div>
 
             <div className="space-y-2">
@@ -195,6 +205,7 @@ export function StudentForm({
             onUpdatePhone={onUpdatePhone}
             onUpdateCPF={onUpdateCPF}
             disabled={disabled}
+            errors={errors}
             required
           />
         </CardContent>
@@ -237,6 +248,7 @@ export function StudentForm({
               onUpdatePhone={onUpdatePhone}
               onUpdateCPF={onUpdateCPF}
               disabled={disabled}
+              errors={errors}
             />
           </CardContent>
         </Card>

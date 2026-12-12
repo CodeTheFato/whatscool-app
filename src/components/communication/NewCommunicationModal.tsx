@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useState, useCallback, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -157,6 +157,9 @@ export default function NewCommunicationModal({
   // Submit
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  // Prévia do envio (item 13 do QA): quantas mensagens de WhatsApp saem antes de publicar
+  const [previa, setPrevia] = useState<{ responsaveis: number; mensagensWhatsapp: number; semTelefone: number } | null>(null)
+
   const resetForm = useCallback(() => {
     setCategory("comunicados")
     setRecipientType("turma")
@@ -200,7 +203,7 @@ export default function NewCommunicationModal({
       Financeiro: "Informação financeira",
     }
     const header = aiTone ? toneIntro[aiTone] : "Comunicado"
-    const generated = `${header}\n\nPrezados responsáveis,\n\n${aiPrompt}\n\nContamos com sua compreensão.\n\nAtenciosamente,\nEscola WhatsCool`
+    const generated = `${header}\n\nPrezados responsáveis,\n\n${aiPrompt}\n\nContamos com sua compreensão.\n\nAtenciosamente,\nEscola Whatscool`
     setAiDraft(generated)
     setAiLoading(false)
   }
@@ -257,6 +260,7 @@ export default function NewCommunicationModal({
 
   // ===== Helpers =====
   const getRecipientCount = () => {
+    if (previa) return `${previa.responsaveis} ${previa.responsaveis === 1 ? "responsável" : "responsáveis"}`
     if (recipientType === "escola") {
       return totalSchoolParentCount ? `${totalSchoolParentCount} responsáveis` : "0 destinatários"
     }
@@ -272,7 +276,7 @@ export default function NewCommunicationModal({
     if (!message) return "Sua mensagem aparecerá aqui..."
     const footer =
       intent === "comunicado" && allowReplies
-        ? "\n\nPara responder, acesse a plataforma WhatsCool — Central de Comunicação."
+        ? "\n\nPara responder, acesse a plataforma Whatscool — Central de Comunicação."
         : ""
     return message + footer
   }
@@ -301,6 +305,37 @@ export default function NewCommunicationModal({
 
   const isComunicado = intent === "comunicado"
 
+  const publicoCompleto =
+    recipientType === "escola" || (recipientType === "turma" && !!selectedClass) || (recipientType === "aluno" && !!selectedStudent)
+
+  useEffect(() => {
+    setPrevia(null)
+    if (!open || !isComunicado || !publicoCompleto) return
+    const audienceType = { escola: "ALL_SCHOOL", turma: "CLASS", aluno: "STUDENT" }[recipientType]
+    const params = new URLSearchParams({ audienceType })
+    if (recipientType === "turma") params.set("classId", selectedClass)
+    if (recipientType === "aluno") params.set("studentId", selectedStudent)
+    const controle = new AbortController()
+    fetch(`/api/announcements/preview?${params}`, { signal: controle.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((dados) => dados && setPrevia(dados))
+      .catch(() => {})
+    return () => controle.abort()
+  }, [open, isComunicado, publicoCompleto, recipientType, selectedClass, selectedStudent])
+
+  const textoDoWhatsapp = () => {
+    if (!publicoCompleto) return "Escolha os destinatários para ver quantas mensagens serão enviadas"
+    if (!previa) return "Calculando quantas mensagens serão enviadas..."
+    const n = previa.mensagensWhatsapp
+    if (n === 0) return "Nenhum responsável deste público tem WhatsApp cadastrado"
+    return `${n} ${n === 1 ? "mensagem será enviada" : "mensagens serão enviadas"} no WhatsApp`
+  }
+
+  const textoSemTelefone =
+    previa && previa.semTelefone > 0
+      ? `${previa.semTelefone} ${previa.semTelefone === 1 ? "responsável sem telefone verá" : "responsáveis sem telefone verão"} só na plataforma`
+      : null
+
   // Banner label for conversa direta
   const conversaBannerLabel = (() => {
     if (isComunicado) return ""
@@ -328,7 +363,7 @@ export default function NewCommunicationModal({
               <SheetDescription className="text-xs">
                 {isComunicado
                   ? "Publicar comunicado no feed e notificar responsáveis"
-                  : "Iniciar conversa direta com responsáveis na plataforma WhatsCool"}
+                  : "Iniciar conversa direta com responsáveis na plataforma Whatscool"}
               </SheetDescription>
             </div>
           </div>
@@ -371,9 +406,7 @@ export default function NewCommunicationModal({
                     Notificar via WhatsApp
                   </Label>
                   <p className={`text-xs ${sendViaWhatsApp ? "text-green-600" : "text-gray-400"}`}>
-                    {sendViaWhatsApp
-                      ? "Responsáveis receberão notificação no WhatsApp"
-                      : "Somente publicação na plataforma WhatsCool"}
+                    {sendViaWhatsApp ? textoDoWhatsapp() : "Somente publicação na plataforma Whatscool"}
                   </p>
                 </div>
               </div>
@@ -394,7 +427,7 @@ export default function NewCommunicationModal({
                 <div className="space-y-1">
                   <p className="text-sm font-semibold text-blue-900">{conversaBannerLabel}</p>
                   <p className="text-xs text-blue-700 leading-relaxed">
-                    Toda a comunicação ocorrerá apenas dentro da plataforma WhatsCool. Não haverá notificação via WhatsApp.
+                    Toda a comunicação ocorrerá apenas dentro da plataforma Whatscool. Não haverá notificação via WhatsApp.
                   </p>
                 </div>
               </div>
@@ -964,12 +997,18 @@ export default function NewCommunicationModal({
                   <>
                     <li className="flex items-center gap-1.5">
                       <span className="h-1 w-1 rounded-full bg-gray-400 flex-shrink-0" />
-                      Responsáveis verão no feed da plataforma WhatsCool
+                      Responsáveis verão no feed da plataforma Whatscool
                     </li>
                     {sendViaWhatsApp && (
-                      <li className="flex items-center gap-1.5 text-green-600">
+                      <li className="flex items-center gap-1.5 text-green-600" data-testid="resumo-whatsapp">
                         <span className="h-1 w-1 rounded-full bg-green-500 flex-shrink-0" />
-                        Pais receberão notificação via WhatsApp
+                        {textoDoWhatsapp()}
+                      </li>
+                    )}
+                    {sendViaWhatsApp && textoSemTelefone && (
+                      <li className="flex items-center gap-1.5">
+                        <span className="h-1 w-1 rounded-full bg-gray-400 flex-shrink-0" />
+                        {textoSemTelefone}
                       </li>
                     )}
                     {allowReplies ? (
@@ -1002,7 +1041,7 @@ export default function NewCommunicationModal({
                     </li>
                     <li className="flex items-center gap-1.5">
                       <span className="h-1 w-1 rounded-full bg-gray-400 flex-shrink-0" />
-                      Comunicação exclusiva na plataforma WhatsCool
+                      Comunicação exclusiva na plataforma Whatscool
                     </li>
                     {recipientType === "aluno" && selectedStudent && !sendToAllParents && (
                       <li className="flex items-center gap-1.5">
@@ -1064,6 +1103,11 @@ export default function NewCommunicationModal({
               <>
                 <Send className="h-4 w-4" />
                 {isComunicado ? "Publicar comunicado" : "Iniciar conversa"}
+                {isComunicado && sendViaWhatsApp && previa && previa.mensagensWhatsapp > 0 && (
+                  <span className="font-normal opacity-90">
+                    · {previa.mensagensWhatsapp} {previa.mensagensWhatsapp === 1 ? "mensagem" : "mensagens"} de WhatsApp
+                  </span>
+                )}
               </>
             )}
           </Button>

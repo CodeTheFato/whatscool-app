@@ -80,7 +80,7 @@ export default function ChatWidgetPanel() {
   return (
     <div
       ref={panelRef}
-      className="fixed bottom-6 right-6 z-50 w-[380px] h-[520px] bg-white rounded-2xl shadow-2xl border flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 fade-in duration-200"
+      className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-[calc(100vw-2rem)] max-w-[380px] h-[min(520px,calc(100dvh-2rem))] bg-white rounded-2xl shadow-2xl border flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 fade-in duration-200"
     >
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b bg-gradient-to-r from-blue-600 to-purple-600 text-white">
@@ -90,11 +90,19 @@ export default function ChatWidgetPanel() {
               setSelectedConversationId(null)
               setWidgetMode("list")
             }}
-            className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+            className="flex min-w-0 items-center gap-2 text-left hover:opacity-80 transition-opacity"
+            aria-label="Voltar para a lista de conversas"
           >
-            <ArrowLeft className="h-4 w-4" />
-            <span className="text-sm font-semibold truncate max-w-[200px]">
-              {activeConversation?.displayName || "Conversa"}
+            <ArrowLeft className="h-4 w-4 shrink-0" />
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold truncate max-w-[220px]">
+                {activeConversation?.displayName || "Conversa"}
+              </span>
+              {activeConversation?.subject && (
+                <span className="block text-[11px] text-white/80 truncate max-w-[220px]">
+                  {activeConversation.subject}
+                </span>
+              )}
             </span>
           </button>
         ) : (
@@ -112,12 +120,15 @@ export default function ChatWidgetPanel() {
             onClick={() => setWidgetMode("full")}
             className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
             title="Expandir"
+            aria-label="Expandir mensagens"
           >
             <Maximize2 className="h-4 w-4" />
           </button>
           <button
             onClick={() => setWidgetMode("collapsed")}
             className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
+            title="Fechar"
+            aria-label="Fechar mensagens"
           >
             <X className="h-4 w-4" />
           </button>
@@ -164,6 +175,7 @@ export default function ChatWidgetPanel() {
               className="h-9 w-9 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
               onClick={() => handleSendReply().then(() => inputRef.current?.focus())}
               disabled={!replyText.trim() || isSendingReply}
+              aria-label="Enviar mensagem"
             >
               <Send className="h-4 w-4" />
             </Button>
@@ -199,7 +211,7 @@ export default function ChatWidgetPanel() {
                     : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                 }`}
               >
-                Nao lidas
+                Não lidas
               </button>
             </div>
           </div>
@@ -229,8 +241,8 @@ export default function ChatWidgetPanel() {
                     </Avatar>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
-                        <p className="text-sm font-semibold text-gray-900 truncate">
-                          {conv.displayName}
+                        <p className={`text-sm truncate ${conv.unread ? "font-bold text-gray-900" : "font-semibold text-gray-800"}`}>
+                          {conv.subject || "Conversa"}
                         </p>
                         <span className="text-[10px] text-muted-foreground flex-shrink-0 ml-2">
                           {conv.timestamp.toLocaleDateString("pt-BR", {
@@ -239,10 +251,13 @@ export default function ChatWidgetPanel() {
                           })}
                         </span>
                       </div>
+                      <p className="text-xs text-gray-600 truncate">
+                        {conv.displayName}
+                        {conv.displaySubtitle && ` · ${conv.displaySubtitle}`}
+                      </p>
                       {conv.lastMessagePreview && (
                         <p className="text-xs text-muted-foreground truncate mt-0.5">
-                          {conv.lastMessagePreview.slice(0, 40)}
-                          {conv.lastMessagePreview.length > 40 ? "..." : ""}
+                          {conv.lastMessagePreview}
                         </p>
                       )}
                     </div>

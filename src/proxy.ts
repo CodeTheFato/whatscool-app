@@ -11,7 +11,8 @@ const roleRoutes: Record<string, string> = {
 
 const protectedPrefixes = ["/admin", "/secretary", "/teacher", "/parents"]
 
-export async function middleware(req: NextRequest) {
+// No Next 16 o antigo middleware.ts se chama proxy.ts e roda no runtime Node (item 23 do QA)
+export async function proxy(req: NextRequest) {
   // Mesmo critério de src/lib/auth.ts para o nome do cookie (__Secure- em produção).
   // Sem isso, um build de produção servido por http (CI, teste local) perde a sessão.
   const token = await getToken({

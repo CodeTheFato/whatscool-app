@@ -57,7 +57,7 @@ Esses profiles armazenam dados específicos do domínio (matrícula, CPF, especi
 ## Tabelas NextAuth
 
 ### `accounts`
-Tabela padrão do NextAuth para OAuth providers. No WhatSchool, usa apenas Credentials, então esta tabela existe para compatibilidade futura.
+Tabela padrão do NextAuth para OAuth providers. No Whatscool, usa apenas Credentials, então esta tabela existe para compatibilidade futura.
 
 ### `sessions`
 Tabela de sessões. Com strategy JWT, sessões são armazenadas no token, não no banco. Existe para compatibilidade.
@@ -144,7 +144,7 @@ POST /api/users/resend-activation
 
 ## Middleware de Proteção de Rotas
 
-**Arquivo:** `src/middleware.ts`
+**Arquivo:** `src/proxy.ts` (no Next 16, o antigo `middleware.ts`)
 
 Protege prefixos baseado em role:
 

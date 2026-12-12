@@ -6,6 +6,10 @@ type AbrirComo = (persona: Persona | "anonimo") => Promise<Page>
 // `abrirComo` abre uma aba já logada na persona (ou sem login).
 // Um teste pode abrir várias personas e seguir o fluxo entre elas.
 // Qualquer erro de JavaScript na página ou resposta 5xx reprova o teste.
+// Também reprovam os avisos do console do item 23 do QA: diálogo sem título ou descrição
+// (leitores de tela não anunciam o que abriu) e HTML do servidor diferente do navegador (hidratação).
+const AVISOS_QUE_REPROVAM = /DialogTitle|Description.{0,40}DialogContent|hydrat|Minified React error #(418|423|425)/i
+
 export const test = base.extend<{ abrirComo: AbrirComo }>({
   abrirComo: async ({ browser, baseURL, locale, timezoneId, viewport }, usar) => {
     const contextos: BrowserContext[] = []
@@ -23,6 +27,10 @@ export const test = base.extend<{ abrirComo: AbrirComo }>({
       contextos.push(contexto)
       const page = await contexto.newPage()
       page.on("pageerror", (erro) => problemas.push(`[${persona}] erro de JavaScript em ${page.url()}: ${erro.message}`))
+      page.on("console", (mensagem) => {
+        if (!["error", "warning"].includes(mensagem.type()) || !AVISOS_QUE_REPROVAM.test(mensagem.text())) return
+        problemas.push(`[${persona}] aviso no console em ${page.url()}: ${mensagem.text().slice(0, 200)}`)
+      })
       page.on("response", (resposta) => {
         if (resposta.status() >= 500) {
           problemas.push(`[${persona}] HTTP ${resposta.status()} em ${resposta.request().method()} ${resposta.url()}`)
@@ -32,7 +40,7 @@ export const test = base.extend<{ abrirComo: AbrirComo }>({
     })
 
     await Promise.all(contextos.map((contexto) => contexto.close()))
-    expect(problemas, "nenhuma página pode ter erro de JavaScript nem resposta 5xx").toEqual([])
+    expect(problemas, "nenhuma página pode ter erro de JavaScript, resposta 5xx nem aviso do item 23").toEqual([])
   },
 })
 

@@ -1,8 +1,13 @@
 import Anthropic from "@anthropic-ai/sdk"
+import { ApiError } from "@/lib/api/errors"
 
-const client = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY,
-})
+// Item 15 do QA: o modelo anterior (claude-sonnet-4-20250514) foi aposentado em 15/06/2026, e toda
+// geração falhava. O Claude Opus 5.5 sempre raciocina antes de responder; effort "low" mantém a
+// lição rápida e barata. O raciocínio conta em max_tokens, por isso a folga.
+const MODELO = "claude-opus-5-5"
+
+const SEM_CHAVE =
+  "A geração de lição com IA não está configurada neste ambiente. Avise o suporte para ativá-la."
 
 interface GenerateHomeworkParams {
   subject: string
@@ -30,57 +35,124 @@ const FORMAT_MAP: Record<string, string> = {
   PROJECT: "projeto prático ou trabalho em grupo",
 }
 
+const SISTEMA =
+  "Você é um assistente pedagógico especializado em educação brasileira (infantil e fundamental). " +
+  "Seu papel é ajudar professores a criar lições de casa claras, engajantes e adequadas à faixa etária. " +
+  "Sempre responda em português brasileiro."
+
+// Saída estruturada: a API devolve JSON válido neste formato, sem texto em volta
+const FORMATO_DA_LICAO = {
+  type: "json_schema" as const,
+  schema: {
+    type: "object",
+    properties: {
+      title: { type: "string", description: "Título curto e claro da lição de casa, com no máximo 100 caracteres" },
+      description: {
+        type: "string",
+        description:
+          "Instruções completas para o aluno, com os exercícios ou orientações detalhadas, organizadas em linhas",
+      },
+    },
+    required: ["title", "description"],
+    additionalProperties: false,
+  },
+}
+
+let cliente: Anthropic | null = null
+
+function obterCliente(): Anthropic {
+  if (!AIService.disponivel()) {
+    console.warn("[ia] geração de lição pedida sem ANTHROPIC_API_KEY configurada")
+    throw new ApiError(503, SEM_CHAVE)
+  }
+  // Lê ANTHROPIC_API_KEY (ou ANTHROPIC_AUTH_TOKEN) do ambiente
+  cliente ??= new Anthropic()
+  return cliente
+}
+
+/** Erros da API da Anthropic viram mensagens que a professora entende. */
+function traduzirErro(erro: unknown): never {
+  if (erro instanceof ApiError) throw erro
+  if (erro instanceof Anthropic.AuthenticationError || erro instanceof Anthropic.PermissionDeniedError) {
+    console.error(`[ia] a API recusou a chave configurada (HTTP ${erro.status})`)
+    throw new ApiError(503, "A chave da IA configurada no servidor foi recusada. Avise o suporte.")
+  }
+  if (erro instanceof Anthropic.RateLimitError) {
+    throw new ApiError(429, "A IA está recebendo muitos pedidos agora. Tente de novo em alguns segundos.")
+  }
+  if (erro instanceof Anthropic.APIError) {
+    console.error(`[ia] erro da API da Anthropic (HTTP ${erro.status}): ${erro.message}`)
+    throw new ApiError(502, "A IA não respondeu agora. Tente de novo em instantes.")
+  }
+  throw erro
+}
+
 export const AIService = {
+  /** Se o servidor tem credencial para chamar a IA. A tela usa isso para avisar antes de a professora digitar o tema. */
+  disponivel(): boolean {
+    return Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN)
+  },
+
   async generateHomework(params: GenerateHomeworkParams): Promise<GenerateHomeworkResult> {
     const { subject, grade, topic, difficulty = "MEDIUM", format = "EXERCISES" } = params
 
     const difficultyDesc = DIFFICULTY_MAP[difficulty] || DIFFICULTY_MAP.MEDIUM
     const formatDesc = FORMAT_MAP[format] || FORMAT_MAP.EXERCISES
 
-    const message = await client.messages.create({
-      model: "claude-sonnet-4-20250514",
-      max_tokens: 1024,
-      messages: [
-        {
-          role: "user",
-          content: `Crie uma lição de casa para alunos do ${grade}.
+    let resposta: Anthropic.Message
+    try {
+      resposta = await obterCliente()
+        .messages.stream({
+          model: MODELO,
+          max_tokens: 16000,
+          output_config: { effort: "low", format: FORMATO_DA_LICAO },
+          system: SISTEMA,
+          messages: [
+            {
+              role: "user",
+              content: `Crie uma lição de casa para alunos do ${grade}.
 
 Disciplina: ${subject}
 Tema: ${topic}
 Dificuldade: ${difficultyDesc}
 Formato: ${formatDesc}
 
-Responda EXATAMENTE neste formato JSON, sem nenhum texto adicional:
-{
-  "title": "Título curto e claro da lição de casa (máximo 100 caracteres)",
-  "description": "Descrição completa da lição de casa com instruções claras para o aluno. Inclua os exercícios ou orientações detalhadas. Use quebras de linha para organizar."
-}
-
 Regras:
 - Use linguagem adequada para a faixa etária do ${grade}
 - Seja claro e objetivo nas instruções
 - A descrição deve ser completa o suficiente para o aluno fazer sem ajuda adicional
-- Não inclua gabarito ou respostas
-- Responda apenas o JSON, sem markdown ou texto extra`,
-        },
-      ],
-      system:
-        "Você é um assistente pedagógico especializado em educação brasileira (infantil e fundamental). Seu papel é ajudar professores a criar lições de casa claras, engajantes e adequadas à faixa etária. Sempre responda em português brasileiro. Responda APENAS com o JSON solicitado, sem texto adicional.",
-    })
-
-    const content = message.content[0]
-    if (content.type !== "text") {
-      throw new Error("Resposta inesperada da IA")
+- Não inclua gabarito nem respostas`,
+            },
+          ],
+        })
+        .finalMessage()
+    } catch (erro) {
+      traduzirErro(erro)
     }
 
+    if (resposta.stop_reason === "refusal") {
+      throw new ApiError(422, "A IA não gerou esta lição. Reformule o tema e tente de novo.")
+    }
+    if (resposta.stop_reason === "max_tokens") {
+      throw new ApiError(502, "A resposta da IA veio incompleta. Tente de novo.")
+    }
+
+    // O primeiro bloco pode ser o raciocínio do modelo: o resultado está no bloco de texto
+    const texto = resposta.content.find((bloco): bloco is Anthropic.TextBlock => bloco.type === "text")
+    if (!texto) throw new ApiError(502, "A IA não devolveu a lição. Tente de novo.")
+
+    let licao: Partial<GenerateHomeworkResult>
     try {
-      const parsed = JSON.parse(content.text) as GenerateHomeworkResult
-      return {
-        title: parsed.title,
-        description: parsed.description,
-      }
+      licao = JSON.parse(texto.text)
     } catch {
-      throw new Error("Erro ao processar resposta da IA")
+      throw new ApiError(502, "Não foi possível ler a lição gerada pela IA. Tente de novo.")
     }
+
+    const title = licao.title?.trim()
+    const description = licao.description?.trim()
+    if (!title || !description) throw new ApiError(502, "A IA devolveu uma lição incompleta. Tente de novo.")
+
+    // O formulário aceita até 200 caracteres no título
+    return { title: title.slice(0, 200), description }
   },
 }

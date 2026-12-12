@@ -1,4 +1,4 @@
-# Visão do Produto — WhatSchool
+# Visão do Produto — Whatscool
 
 ## O Problema
 
@@ -14,7 +14,7 @@ Apps escolares existentes (Agenda Edu, ClassApp, etc.) são ERPs complexos, caro
 
 ## A Solução
 
-**WhatSchool** é uma plataforma de comunicação escolar focada em:
+**Whatscool** é uma plataforma de comunicação escolar focada em:
 
 1. **Comunicados organizados:** Staff cria e envia comunicados categorizados para turmas ou alunos específicos
 2. **Entrega multicanal:** Comunicado entregue na plataforma E via WhatsApp (onde os pais já estão)
@@ -41,7 +41,7 @@ Apps escolares existentes (Agenda Edu, ClassApp, etc.) são ERPs complexos, caro
 
 ## Diferenciais
 
-| Aspecto | WhatSchool | Concorrentes |
+| Aspecto | Whatscool | Concorrentes |
 |---------|-----------|-------------|
 | Foco | Comunicação (core) | ERP completo (comunicação é feature) |
 | UX | Moderna, inspirada em SaaS (shadcn/ui) | Interfaces datadas e complexas |
@@ -52,7 +52,7 @@ Apps escolares existentes (Agenda Edu, ClassApp, etc.) são ERPs complexos, caro
 
 ## Posicionamento
 
-> **WhatSchool NÃO é um ERP escolar.** É uma plataforma de comunicação que resolve a dor #1 de escolas pequenas: a fragmentação na comunicação com responsáveis.
+> **Whatscool NÃO é um ERP escolar.** É uma plataforma de comunicação que resolve a dor #1 de escolas pequenas: a fragmentação na comunicação com responsáveis.
 
 Gestão escolar (turmas, alunos, professores) existe como **suporte à comunicação**, não como produto principal. Features de gestão são adicionadas conforme demanda validada com escolas.
 

@@ -216,7 +216,7 @@ export default function EditTeacherPage({
   }
 
   return (
-    <div className="mx-auto max-w-5xl pb-24">
+    <div className="mx-auto max-w-5xl">
       <FormPageHeader
         backPath="/secretary/teachers"
         backLabel="Voltar para professores"
