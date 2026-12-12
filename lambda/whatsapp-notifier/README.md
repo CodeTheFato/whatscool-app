@@ -51,20 +51,35 @@ Next.js App → SQS Queue → Lambda (esta) → WhatsApp Business API → Respon
 | `WHATSAPP_TOKEN` | Token de acesso da WhatsApp Business API |
 | `WHATSAPP_PHONE_NUMBER_ID` | ID do número de telefone no Meta Business |
 | `WHATSAPP_TEMPLATE_MESSAGE` | Nome do template aprovado no Meta (ex: `school_notification`) |
+| `WHATSAPP_TEMPLATE_LANGUAGE` | Idioma do template na Meta (default: `pt_BR`) |
 | `WHATSAPP_GRAPH_VERSION` | Versão da Graph API (default: `v25.0`) |
 | `WHATSAPP_TEST_TO` | Número de teste. Só substitui um `recipientPhone` ausente quando `WHATSAPP_ALLOW_TEST_FALLBACK=true` |
 | `WHATSAPP_ALLOW_TEST_FALLBACK` | `true` liga o número de teste. **Nunca em produção.** Sem ele, responsável sem telefone não recebe WhatsApp |
 
 ## Template WhatsApp
 
-Usa o template `school_notification` cadastrado no Meta Business Manager com dois parâmetros nomeados:
+Usa o template `school_notification`, cadastrado no WhatsApp Manager da conta de produção:
 
-- `{{school_name}}` — Nome da escola
-- `{{message}}` — Conteúdo da notificação
+- **Categoria:** Utilidade
+- **Idioma:** Português (Brasil), código `pt_BR`. Para outro idioma, mude `WHATSAPP_TEMPLATE_LANGUAGE`.
+- **Variáveis do tipo nome**, exatamente com estes nomes:
+  - `{{school_name}}` — nome da escola
+  - `{{message}}` — conteúdo da notificação
+
+Texto sugerido para o corpo:
+```
+Comunicado da {{school_name}}:
+
+{{message}}
+
+Para responder, acesse a plataforma Whatscool, na Central de Comunicação.
+```
+
+A Meta recusa parâmetro com quebra de linha, tabulação ou mais de 4 espaços seguidos. Por isso a lambda junta as linhas do comunicado numa só, separadas por ` · `, e corta mensagens com mais de 700 caracteres com `…`. O nome da escola é cortado em 60 caracteres.
 
 Para atividades (`WHATSAPP_ACTIVITY`), a mensagem é formatada como:
 ```
-Licao de Casa - Título da atividade - Descrição da atividade
+Lição de casa - Título da atividade - Descrição da atividade
 ```
 
 ## Estrutura de arquivos
@@ -73,18 +88,37 @@ Licao de Casa - Título da atividade - Descrição da atividade
 lambda/whatsapp-notifier/
   index.mjs                  ← Handler principal (processamento SQS)
   whatsappNotification.mjs   ← Envio WhatsApp (retry, timeout, error handling)
+  index.test.mjs             ← Testes (yarn test:lambda, rodam no CI)
   deploy.sh                  ← Script de deploy via AWS CLI
   README.md                  ← Esta documentação
 ```
 
 ## Deploy
 
-### Pré-requisitos
+Não há deploy automático: o CI só roda os testes. Uma mudança nesta pasta só chega à AWS quando alguém publica o código à mão, por um dos dois caminhos abaixo. A função, a role, a fila SQS e o gatilho foram criados à mão no console da AWS.
+
+### Antes de publicar: confira o código que está rodando
+
+Se alguém editou a função direto no console, publicar daqui apaga essa edição. No console da AWS, abra **Lambda → whatscool-whatsapp-dispatcher → Download → Download function code** e compare o `.zip` com esta pasta.
+
+### Pelo console da AWS (sem AWS CLI)
+
+1. Gere o pacote na raiz do repositório:
+   ```bash
+   zip -j whatscool-whatsapp-dispatcher.zip lambda/whatsapp-notifier/index.mjs lambda/whatsapp-notifier/whatsappNotification.mjs
+   ```
+2. No console, abra **Lambda → whatscool-whatsapp-dispatcher → Code → Upload from → .zip file** e envie o arquivo.
+3. Se mudou alguma configuração, atualize em **Configuration → Environment variables**.
+4. Apague o `.zip` local.
+
+### Pela AWS CLI (`deploy.sh`)
+
+#### Pré-requisitos
 
 - AWS CLI instalada e configurada (`aws configure`)
 - Usuário IAM com permissão `lambda:UpdateFunctionCode` na função `whatscool-whatsapp-dispatcher`
 
-### Executar deploy
+#### Executar deploy
 
 ```bash
 ./lambda/whatsapp-notifier/deploy.sh
@@ -95,7 +129,7 @@ O script:
 2. Faz upload via `aws lambda update-function-code`
 3. Remove o zip após o deploy
 
-### Configuração
+#### Configuração
 
 O nome da função e região podem ser customizados:
 

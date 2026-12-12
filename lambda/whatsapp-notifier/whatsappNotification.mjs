@@ -4,11 +4,29 @@ export function maskPhone(phone) {
   return digits.length <= 4 ? "****" : `${"*".repeat(digits.length - 4)}${digits.slice(-4)}`
 }
 
-export async function sendWhatsAppHelloWorld({ to, schoolName, message }) {
+// Limites dos parâmetros do template. O texto final do template (parte fixa + parâmetros)
+// não pode passar de 1024 caracteres, então a mensagem é cortada antes disso.
+export const MAX_SCHOOL_NAME = 60
+export const MAX_MESSAGE = 700
+
+// A Meta recusa parâmetro de template com quebra de linha, tabulação ou mais de 4 espaços
+// seguidos. Cada linha do comunicado vira um trecho separado por " · ", numa linha só.
+export function toTemplateParam(text, maxLength) {
+  const texto = String(text ?? "")
+    .split(/\r\n|\r|\n/)
+    .map((linha) => linha.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join(" · ")
+  if (texto.length <= maxLength) return texto
+  return `${texto.slice(0, maxLength - 1).trimEnd()}…`
+}
+
+export async function sendWhatsAppTemplate({ to, schoolName, message }) {
   const token = assertEnv("WHATSAPP_TOKEN")
   const phoneNumberId = assertEnv("WHATSAPP_PHONE_NUMBER_ID")
   const template = assertEnv("WHATSAPP_TEMPLATE_MESSAGE")
-  console.log("TEMPLATE: ", template)
+  // O template precisa existir na Meta neste idioma (school_notification é em português).
+  const language = process.env.WHATSAPP_TEMPLATE_LANGUAGE || "pt_BR"
   const version = process.env.WHATSAPP_GRAPH_VERSION ?? "v25.0"
 
   const url = `https://graph.facebook.com/${version}/${phoneNumberId}/messages`
@@ -19,7 +37,7 @@ export async function sendWhatsAppHelloWorld({ to, schoolName, message }) {
     type: "template",
     template: {
       name: template,
-      language: { code: "en" },
+      language: { code: language },
       components: [
         {
           type: "body",
@@ -27,12 +45,12 @@ export async function sendWhatsAppHelloWorld({ to, schoolName, message }) {
             {
               type: "text",
               parameter_name: "school_name",
-              text: schoolName,
+              text: toTemplateParam(schoolName, MAX_SCHOOL_NAME),
             },
             {
               type: "text",
               parameter_name: "message",
-              text: message,
+              text: toTemplateParam(message, MAX_MESSAGE),
             },
           ],
         },

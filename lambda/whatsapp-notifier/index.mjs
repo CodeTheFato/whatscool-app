@@ -1,9 +1,9 @@
-import { maskPhone, sendWhatsAppHelloWorld } from './whatsappNotification.mjs'
+import { maskPhone, sendWhatsAppTemplate } from './whatsappNotification.mjs'
 
 const KNOWN_TYPES = ["WHATSAPP_ANNOUNCEMENT", "WHATSAPP_ACTIVITY"]
 
 const ACTIVITY_LABELS = {
-  HOMEWORK: "Licao de Casa",
+  HOMEWORK: "Lição de casa",
   EVENT: "Evento",
 }
 
@@ -115,7 +115,7 @@ async function processRecord(record) {
     ? buildActivityMessage({ category, title, content })
     : content
 
-  await sendWhatsAppHelloWorld({ to, schoolName: safeName, message })
+  await sendWhatsAppTemplate({ to, schoolName: safeName, message })
 }
 
 // O número de teste (WHATSAPP_TEST_TO) só substitui um telefone ausente quando
