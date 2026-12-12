@@ -26,13 +26,38 @@ npx prisma migrate dev
 
 Aplica todas as migrations pendentes e regenera o client.
 
-### Ambiente de produção
+### Ambiente de produção (Supabase)
 
 ```bash
 npx prisma migrate deploy
 ```
 
 Aplica migrations pendentes sem gerar arquivos novos. Ideal para CI/CD e deploys.
+
+O banco de produção fica no Supabase, região São Paulo (`sa-east-1`). As funções da Vercel rodam em `gru1` (`vercel.json`), perto do banco. O Supabase oferece duas conexões pelo pooler, em **Connect** no painel do projeto:
+
+| Uso | Conexão | Porta |
+|-----|---------|-------|
+| Migrations e seed (na sua máquina) | Session pooler | 5432 |
+| App na Vercel (`DATABASE_URL`) | Transaction pooler | 6543 |
+
+Para aplicar as migrations e criar o admin, guarde a URL do session pooler e as credenciais do admin num arquivo `.env.producao`. O `.gitignore` ignora `.env*`, então ele não vai para o repositório. Nunca coloque a senha do banco no código nem em mensagens:
+
+```bash
+DATABASE_URL="postgresql://postgres.<ref>:<senha>@aws-0-sa-east-1.pooler.supabase.com:5432/postgres"
+SEED_ADMIN_EMAIL="<e-mail do admin da plataforma>"
+SEED_ADMIN_PASSWORD="<senha forte, 12 caracteres ou mais>"
+```
+
+```bash
+set -a; source .env.producao; set +a
+npx prisma migrate deploy
+yarn db:seed
+```
+
+Num banco que não é local, o seed se recusa a rodar sem `SEED_ADMIN_EMAIL` e `SEED_ADMIN_PASSWORD`, porque o admin padrão (`admin@whatschool.com.br` / `admin123`) está neste repositório público.
+
+**Data API do Supabase:** o app não usa a API REST do Supabase, só o Prisma. A migration `20261212200000_enable_rls` liga o Row Level Security em todas as tabelas, sem políticas: a Data API não vê nenhuma linha, e o Prisma, que conecta como dono das tabelas, continua lendo tudo. **Tabela nova em migration futura precisa de `ALTER TABLE ... ENABLE ROW LEVEL SECURITY`.** Para garantir, desligue também a Data API no painel do Supabase.
 
 ## Resetar o banco de dados
 
