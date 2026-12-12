@@ -9,7 +9,11 @@ export default defineConfig({
     path: "prisma/migrations",
     seed: "tsx prisma/seed.ts",
   },
+  // A CLI do Prisma (migrate deploy, também no build da Vercel) usa DIRECT_URL quando existe.
+  // No Supabase, as migrations travam no transaction pooler (porta 6543), que o app usa em
+  // DATABASE_URL: elas precisam de uma conexão de sessão (session pooler, porta 5432).
+  // O app em si lê DATABASE_URL em src/lib/prisma.ts.
   datasource: {
-    url: process.env["DATABASE_URL"],
+    url: process.env["DIRECT_URL"] || process.env["DATABASE_URL"],
   },
 })

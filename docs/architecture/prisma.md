@@ -36,10 +36,15 @@ Aplica migrations pendentes sem gerar arquivos novos. Ideal para CI/CD e deploys
 
 O banco de produção fica no Supabase, região São Paulo (`sa-east-1`). As funções da Vercel rodam em `gru1` (`vercel.json`), perto do banco. O Supabase oferece duas conexões pelo pooler, em **Connect** no painel do projeto:
 
-| Uso | Conexão | Porta |
-|-----|---------|-------|
-| Migrations e seed (na sua máquina) | Session pooler | 5432 |
-| App na Vercel (`DATABASE_URL`) | Transaction pooler | 6543 |
+| Uso | Variável | Conexão | Porta |
+|-----|----------|---------|-------|
+| Migrations e seed (na sua máquina) | `DATABASE_URL` | Session pooler | 5432 |
+| App na Vercel | `DATABASE_URL` | Transaction pooler | 6543 |
+| Migrations no build da Vercel | `DIRECT_URL` | Session pooler | 5432 |
+
+O `yarn build` roda `prisma migrate deploy` antes do `next build`. Pelo transaction pooler (6543) as migrations travam, porque precisam de uma conexão de sessão. Por isso a CLI do Prisma usa `DIRECT_URL` quando ela existe (`prisma.config.ts`), e o app continua em `DATABASE_URL`. Na Vercel, as duas variáveis são obrigatórias.
+
+O build de Preview (um por PR) também roda as migrations. Se as variáveis do banco valerem para Preview, a migration de um PR aberto entra no banco compartilhado antes do merge. Por isso elas ficam só em Production.
 
 Para aplicar as migrations e criar o admin, guarde a URL do session pooler e as credenciais do admin num arquivo `.env.producao`. O `.gitignore` ignora `.env*`, então ele não vai para o repositório. Nunca coloque a senha do banco no código nem em mensagens:
 
