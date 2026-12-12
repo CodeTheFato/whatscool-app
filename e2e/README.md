@@ -32,6 +32,8 @@ O relatório fica em `playwright-report/` (`yarn playwright show-report`) e a sa
 
 A suíte pode rodar várias vezes no mesmo banco: os títulos e e-mails criados levam um sufixo único.
 
+Fora do Playwright, o CI também roda `yarn test:lambda` (lambda do WhatsApp) e `yarn test:unit` (arquivos `src/**/*.test.ts`, com `node --test`). Os testes de unidade não precisam de banco nem do app rodando. O do gerador de lição monta os erros da Anthropic pelo próprio SDK, sem chamar a API.
+
 ## Organização
 
 | Arquivo | O que cobre |
