@@ -34,7 +34,7 @@ O serviço usa o tool runner do SDK da Anthropic (`client.beta.messages.toolRunn
 | Resposta máxima | 2048 tokens |
 | Chamadas por pergunta | até 6 (cada ida às ferramentas é uma chamada) |
 | Pergunta | até 1000 caracteres |
-| Histórico enviado | últimas 12 mensagens |
+| Histórico enviado | últimas 12 mensagens; respostas anteriores até 6000 caracteres (cortá-las mais curto fazia a IA "corrigir" erros que não cometeu) |
 | Resultado das ferramentas | listas cortadas (40 alunos, 30 atividades, 60 nomes) e textos resumidos |
 
 Cada pergunta registra no log `[assistente] papel=… modelo=… chamadas=… tokens_entrada=… tokens_saida=…`, para medir o custo real por conversa. Vale definir um limite de gasto mensal no Console da Anthropic.

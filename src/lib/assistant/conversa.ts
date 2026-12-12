@@ -9,7 +9,13 @@ type MensagemDaApi = Anthropic.Beta.Messages.BetaMessageParam
 export const LIMITES = {
   /** Mensagens anteriores que vão para a IA. O histórico mais antigo fica só na tela. */
   mensagensNoHistorico: 12,
+  /** Tamanho da pergunta. */
   caracteresPorMensagem: 1000,
+  /**
+   * Respostas anteriores do assistente no histórico. Bem maior que a pergunta: cortada no meio, a
+   * IA acha que errou e inventa correções (visto no teste real).
+   */
+  caracteresPorResposta: 6000,
   /** Teto da resposta final (as respostas pedidas são curtas). */
   maxTokens: 2048,
   /** Chamadas à API por pergunta, contando as idas e vindas das ferramentas. */
@@ -27,6 +33,9 @@ const PAPEL: Record<string, string> = {
   TEACHER: "professor(a)",
 }
 
+/** Marca o fim de uma resposta antiga encurtada no histórico; as instruções explicam o que é. */
+export const MARCA_DE_CORTE = "[resposta encurtada no histórico]"
+
 /**
  * O histórico que vai para a IA: as últimas mensagens, começando por uma pergunta, sem duas falas
  * seguidas do mesmo lado e com tamanho limitado. A última precisa ser do usuário.
@@ -38,7 +47,7 @@ export function prepararHistorico(mensagens: MensagemDoChat[]): MensagemDaApi[] 
   const historico: { role: "user" | "assistant"; content: string }[] = []
   for (const { papel, texto } of recentes) {
     const role = papel === "usuario" ? "user" : "assistant"
-    const conteudo = texto.trim().slice(0, LIMITES.caracteresPorMensagem)
+    const conteudo = limitar(texto.trim(), papel)
     if (!conteudo) continue
     const anterior = historico[historico.length - 1]
     if (anterior?.role === role) anterior.content = `${anterior.content}\n\n${conteudo}`
@@ -49,6 +58,12 @@ export function prepararHistorico(mensagens: MensagemDoChat[]): MensagemDaApi[] 
     throw new ApiError(400, "Envie uma pergunta para o assistente.")
   }
   return historico
+}
+
+function limitar(texto: string, papel: MensagemDoChat["papel"]): string {
+  if (papel === "usuario") return texto.slice(0, LIMITES.caracteresPorMensagem)
+  if (texto.length <= LIMITES.caracteresPorResposta) return texto
+  return `${texto.slice(0, LIMITES.caracteresPorResposta)}…\n${MARCA_DE_CORTE}`
 }
 
 export function montarSistema(dados: { nome: string; papel: string; escola: string; fuso: string; agora?: Date }): string {
@@ -68,6 +83,7 @@ Regras:
 - Se a pergunta for ambígua (por exemplo, várias turmas ou comunicados parecidos), mostre as opções e pergunte qual é.
 - Não mostre ids internos na resposta.
 - Se a pergunta não tiver relação com a escola, diga em uma frase que você ajuda com consultas do Whatscool.
+- Respostas suas muito longas podem aparecer no histórico terminando em "${MARCA_DE_CORTE}". Foi o sistema que encurtou, não um erro seu: não peça desculpas nem corrija por isso.
 
 Como responder:
 - Português do Brasil, direto e curto, como uma colega da secretaria responderia.

@@ -3,7 +3,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { ApiError } from "@/lib/api/errors"
-import { LIMITES, montarSistema, prepararHistorico } from "./conversa"
+import { LIMITES, MARCA_DE_CORTE, montarSistema, prepararHistorico } from "./conversa"
 import { contem, dataCurta, fimDoDia, fusoValido, hojeISO, inicioDoDia, normalizar, trecho } from "./formato"
 
 const SP = "America/Sao_Paulo"
@@ -67,8 +67,27 @@ test("histórico manda só as últimas mensagens, com tamanho limitado", () => {
   const historico = prepararHistorico(muitas)
   assert.ok(historico.length <= LIMITES.mensagensNoHistorico)
   assert.equal(historico[0].role, "user")
-  assert.ok(historico.every((m) => String(m.content).length <= LIMITES.caracteresPorMensagem))
+  for (const m of historico) {
+    const limite = m.role === "user" ? LIMITES.caracteresPorMensagem : LIMITES.caracteresPorResposta + MARCA_DE_CORTE.length + 2
+    assert.ok(String(m.content).length <= limite)
+  }
   assert.equal(historico.at(-1)?.content, "última")
+})
+
+test("respostas anteriores vão inteiras; só as enormes são encurtadas, com aviso", () => {
+  const media = "r".repeat(3000)
+  const enorme = "e".repeat(LIMITES.caracteresPorResposta + 500)
+  const historico = prepararHistorico([
+    { papel: "usuario", texto: "primeira" },
+    { papel: "assistente", texto: media },
+    { papel: "usuario", texto: "segunda" },
+    { papel: "assistente", texto: enorme },
+    { papel: "usuario", texto: "terceira" },
+  ])
+  assert.equal(historico[1].content, media)
+  const cortada = String(historico[3].content)
+  assert.ok(cortada.endsWith(MARCA_DE_CORTE))
+  assert.ok(cortada.length < enorme.length)
 })
 
 test("sem pergunta no fim, o pedido é recusado", () => {
