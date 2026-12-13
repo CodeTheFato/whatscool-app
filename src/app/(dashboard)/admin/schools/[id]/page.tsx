@@ -19,6 +19,7 @@ import {
   Edit
 } from "lucide-react"
 import { Skeleton } from "@/components/ui/skeleton"
+import { ConfiguracaoDaIA } from "@/components/uso-ia/ConfiguracaoDaIA"
 
 interface School {
   id: string
@@ -215,6 +216,8 @@ export default function SchoolDetailsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <ConfiguracaoDaIA schoolId={school.id} comLinkParaRelatorio />
     </main>
   )
 }

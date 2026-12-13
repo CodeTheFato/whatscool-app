@@ -17,6 +17,9 @@ model School {
   whatsappType String?  @map("whatsapp_type")
   timezone     String   @default("America/Sao_Paulo")
   logo         String?
+  // IA: ligada ou não e a cota mensal em "usos" (src/lib/uso-ia/regras.ts). O admin da plataforma muda.
+  aiEnabled      Boolean @default(true) @map("ai_enabled")
+  aiMonthlyLimit Int     @default(2000) @map("ai_monthly_limit")
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
@@ -35,6 +38,7 @@ model School {
   schedules        Schedule[]
   announcements    Announcement[]
   conversations    Conversation[]
+  aiUsages         AiUsage[]
 
   @@map("schools")
 }

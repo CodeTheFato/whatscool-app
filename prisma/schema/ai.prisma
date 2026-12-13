@@ -1,0 +1,35 @@
+// ==================== USO DE IA ====================
+// Cada pedido à IA (pergunta ao assistente, lição gerada) vira uma linha. Daqui saem o custo
+// real por escola e por pessoa e a contagem da cota mensal da escola. Só números: o texto da
+// pergunta não é guardado. Regras em src/lib/uso-ia/regras.ts.
+
+enum AiFeature {
+  ASSISTANT
+  LESSON
+}
+
+model AiUsage {
+  id               String    @id @default(uuid())
+  schoolId         String    @map("school_id")
+  userId           String?   @map("user_id")
+  feature          AiFeature
+  model            String
+  /// Chamadas à API no pedido (o assistente faz uma por ida às ferramentas)
+  calls            Int       @default(1)
+  inputTokens      Int       @default(0) @map("input_tokens")
+  outputTokens     Int       @default(0) @map("output_tokens")
+  cacheReadTokens  Int       @default(0) @map("cache_read_tokens")
+  cacheWriteTokens Int       @default(0) @map("cache_write_tokens")
+  /// Custo calculado pela tabela de preços do código, em dólar (a fatura oficial é a da Anthropic)
+  costUsd          Decimal   @default(0) @map("cost_usd") @db.Decimal(12, 6)
+  /// Usos descontados da cota da escola; 0 quando o pedido falhou
+  units            Int       @default(0)
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([schoolId, createdAt])
+  @@index([userId, createdAt])
+  @@map("ai_usages")
+}

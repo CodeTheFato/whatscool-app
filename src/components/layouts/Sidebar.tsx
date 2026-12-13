@@ -17,6 +17,7 @@ import {
   Settings,
   Calendar,
   CalendarDays,
+  Sparkles,
 } from "lucide-react"
 
 import {
@@ -51,6 +52,7 @@ const iconMap = {
   Settings,
   Calendar,
   CalendarDays,
+  Sparkles,
 }
 
 const roleColors: Record<string, string> = {

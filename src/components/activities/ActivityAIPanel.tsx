@@ -28,12 +28,18 @@ export default function ActivityAIPanel({
   const [error, setError] = useState("")
   // null enquanto confere; false quando o servidor não tem a chave da IA (item 15 do QA)
   const [disponivel, setDisponivel] = useState<boolean | null>(null)
+  // Cota de IA da escola: IA desligada, cota do mês esgotada ou limite do dia (bloqueio), ou quase no fim (aviso)
+  const [cota, setCota] = useState<{ bloqueio: string | null; aviso: string | null } | null>(null)
 
   useEffect(() => {
     let ativo = true
     fetch("/api/activities/ai/generate")
       .then((res) => (res.ok ? res.json() : { disponivel: false }))
-      .then((data) => ativo && setDisponivel(Boolean(data.disponivel)))
+      .then((data) => {
+        if (!ativo) return
+        setDisponivel(Boolean(data.disponivel))
+        if (data.cota) setCota(data.cota)
+      })
       .catch(() => ativo && setDisponivel(false))
     return () => {
       ativo = false
@@ -96,6 +102,12 @@ export default function ActivityAIPanel({
             <p>A geração de lição com IA não está configurada neste ambiente. Você pode escrever a lição normalmente abaixo.</p>
           </div>
         )}
+        {disponivel === true && cota?.bloqueio && (
+          <div role="status" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <p>{cota.bloqueio} Você pode escrever a lição normalmente abaixo.</p>
+          </div>
+        )}
         <div>
           <Label className="text-xs text-violet-600">
             Descreva o tema da lição de casa
@@ -146,7 +158,7 @@ export default function ActivityAIPanel({
 
         <Button
           onClick={handleGenerate}
-          disabled={isGenerating || !topic.trim() || disponivel !== true}
+          disabled={isGenerating || !topic.trim() || disponivel !== true || Boolean(cota?.bloqueio)}
           className="w-full gap-2 bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700"
         >
           {isGenerating ? (
@@ -161,6 +173,8 @@ export default function ActivityAIPanel({
             </>
           )}
         </Button>
+
+        {!cota?.bloqueio && cota?.aviso && <p className="text-xs text-amber-700 text-center">{cota.aviso}</p>}
 
         <p className="text-[10px] text-violet-400 text-center">
           Disciplina: {subjectName || "Não selecionada"} | Série: {gradeName || "Não selecionada"}
