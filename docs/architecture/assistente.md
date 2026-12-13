@@ -37,7 +37,7 @@ O serviço usa o tool runner do SDK da Anthropic (`client.beta.messages.toolRunn
 | Histórico enviado | últimas 12 mensagens; respostas anteriores até 6000 caracteres (cortá-las mais curto fazia a IA "corrigir" erros que não cometeu) |
 | Resultado das ferramentas | listas cortadas (40 alunos, 30 atividades, 60 nomes) e textos resumidos |
 
-Cada pergunta registra no log `[assistente] papel=… modelo=… chamadas=… tokens_entrada=… tokens_saida=…`, para medir o custo real por conversa. Vale definir um limite de gasto mensal no Console da Anthropic.
+Cada pergunta é registrada com tokens e custo, e desconta 1 uso da cota mensal da escola. Com a cota esgotada ou a IA desligada para a escola, o pedido é recusado antes de chamar a IA. Medido no teste real de 12/12/2026: cerca de US$ 0,0013 por pergunta. Regras, telas e log em `docs/architecture/uso-de-ia.md`.
 
 ## Variáveis de ambiente
 

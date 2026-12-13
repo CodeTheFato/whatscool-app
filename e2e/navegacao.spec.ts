@@ -4,7 +4,7 @@ import type { Persona } from "./support/personas"
 // Todas as telas do menu de cada persona abrem sem erro de JavaScript nem resposta 5xx
 // (o fixture `abrirComo` reprova o teste nesses casos).
 const TELAS: Partial<Record<Persona, string[]>> = {
-  admin: ["/admin", "/admin/schools", "/admin/schools/new", "/admin/users"],
+  admin: ["/admin", "/admin/schools", "/admin/schools/new", "/admin/users", "/admin/ia"],
   secretaria: [
     "/secretary",
     "/secretary/calendar",
@@ -16,6 +16,7 @@ const TELAS: Partial<Record<Persona, string[]>> = {
     "/secretary/teachers/import",
     "/secretary/classes",
     "/secretary/communication",
+    "/secretary/ia",
   ],
   professora: ["/teacher", "/teacher/activities", "/teacher/calendar", "/teacher/students", "/teacher/classes", "/teacher/communication"],
   pai: ["/parents", "/parents/activities", "/parents/calendar", "/parents/children", "/parents/messages"],

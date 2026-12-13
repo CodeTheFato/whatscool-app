@@ -28,6 +28,7 @@ model User {
   activityRecipients       ActivityRecipient[]
   accounts                 Account[]
   sessions                 Session[]
+  aiUsages                 AiUsage[]
 
   @@unique([email, schoolId])
   @@index([schoolId, email])

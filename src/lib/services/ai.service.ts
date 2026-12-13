@@ -1,5 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk"
+import type { AuthUser } from "@/lib/api/auth"
 import { ApiError } from "@/lib/api/errors"
+import { AiUsageService } from "@/lib/services/ai-usage.service"
 
 // Item 15 do QA: o modelo anterior (claude-sonnet-4-20250514) foi aposentado em 15/06/2026, e toda
 // geração falhava. O Claude Opus 5.5 sempre raciocina antes de responder; effort "low" mantém a
@@ -117,8 +119,10 @@ export const AIService = {
     return Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN)
   },
 
-  async generateHomework(params: GenerateHomeworkParams): Promise<GenerateHomeworkResult> {
+  async generateHomework(user: AuthUser, params: GenerateHomeworkParams): Promise<GenerateHomeworkResult> {
     const { subject, grade, topic, difficulty = "MEDIUM", format = "EXERCISES" } = params
+    // Cota da escola e limite do dia da pessoa: bloqueado, a IA nem é chamada
+    await AiUsageService.conferir(user, "LESSON")
 
     const difficultyDesc = DIFFICULTY_MAP[difficulty] || DIFFICULTY_MAP.MEDIUM
     const formatDesc = FORMAT_MAP[format] || FORMAT_MAP.EXERCISES
@@ -154,29 +158,41 @@ Regras:
       traduzirErro(erro)
     }
 
-    if (resposta.stop_reason === "refusal") {
-      throw new ApiError(422, "A IA não gerou esta lição. Reformule o tema e tente de novo.")
-    }
-    if (resposta.stop_reason === "max_tokens") {
-      throw new ApiError(502, "A resposta da IA veio incompleta. Tente de novo.")
-    }
-
-    // O primeiro bloco pode ser o raciocínio do modelo: o resultado está no bloco de texto
-    const texto = resposta.content.find((bloco): bloco is Anthropic.TextBlock => bloco.type === "text")
-    if (!texto) throw new ApiError(502, "A IA não devolveu a lição. Tente de novo.")
-
-    let licao: Partial<GenerateHomeworkResult>
+    // A chamada custou mesmo se a lição não vier: registra sempre, e só desconta da cota se vier
+    let deuCerto = false
     try {
-      licao = JSON.parse(texto.text)
-    } catch {
-      throw new ApiError(502, "Não foi possível ler a lição gerada pela IA. Tente de novo.")
+      const licao = lerLicao(resposta)
+      deuCerto = true
+      return licao
+    } finally {
+      await AiUsageService.registrar({ user, recurso: "LESSON", modelo: MODELO, chamadas: [resposta.usage], deuCerto })
     }
-
-    const title = licao.title?.trim()
-    const description = licao.description?.trim()
-    if (!title || !description) throw new ApiError(502, "A IA devolveu uma lição incompleta. Tente de novo.")
-
-    // O formulário aceita até 200 caracteres no título
-    return { title: title.slice(0, 200), description }
   },
+}
+
+function lerLicao(resposta: Anthropic.Message): GenerateHomeworkResult {
+  if (resposta.stop_reason === "refusal") {
+    throw new ApiError(422, "A IA não gerou esta lição. Reformule o tema e tente de novo.")
+  }
+  if (resposta.stop_reason === "max_tokens") {
+    throw new ApiError(502, "A resposta da IA veio incompleta. Tente de novo.")
+  }
+
+  // O primeiro bloco pode ser o raciocínio do modelo: o resultado está no bloco de texto
+  const texto = resposta.content.find((bloco): bloco is Anthropic.TextBlock => bloco.type === "text")
+  if (!texto) throw new ApiError(502, "A IA não devolveu a lição. Tente de novo.")
+
+  let licao: Partial<GenerateHomeworkResult>
+  try {
+    licao = JSON.parse(texto.text)
+  } catch {
+    throw new ApiError(502, "Não foi possível ler a lição gerada pela IA. Tente de novo.")
+  }
+
+  const title = licao.title?.trim()
+  const description = licao.description?.trim()
+  if (!title || !description) throw new ApiError(502, "A IA devolveu uma lição incompleta. Tente de novo.")
+
+  // O formulário aceita até 200 caracteres no título
+  return { title: title.slice(0, 200), description }
 }
