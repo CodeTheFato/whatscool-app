@@ -44,7 +44,7 @@ O banco de produção fica no Supabase, região São Paulo (`sa-east-1`). As fun
 
 O `yarn build` roda `prisma migrate deploy` antes do `next build`. Pelo transaction pooler (6543) as migrations travam, porque precisam de uma conexão de sessão. Por isso a CLI do Prisma usa `DIRECT_URL` quando ela existe (`prisma.config.ts`), e o app continua em `DATABASE_URL`. Na Vercel, as duas variáveis são obrigatórias.
 
-**Yarn na Vercel:** o projeto usa Yarn 4, fixado em `packageManager` no `package.json`. A Vercel só respeita esse campo com a variável `ENABLE_EXPERIMENTAL_COREPACK=1` (em todos os ambientes). Sem ela, a Vercel instala com o Yarn 1, que não lê o `yarn.lock` do Yarn 4 e baixa as versões mais novas das dependências: o build quebra com tipos incompatíveis entre o `pg` e o `@prisma/adapter-pg`.
+**Yarn na Vercel:** o projeto usa Yarn 4, guardado no próprio repositório em `.yarn/releases/yarn-4.12.0.cjs` e apontado pelo `yarnPath` do `.yarnrc.yml`. O `packageManager` do `package.json` diz a mesma versão para o Corepack (máquina local e CI). A Vercel instala com o Yarn 1, que lê o `yarnPath` e passa a execução para o Yarn 4, então o `yarn.lock` é respeitado sem nenhuma configuração no painel. Sem o `yarnPath`, o Yarn 1 resolve as dependências de novo, baixa versões mais novas e o build quebra com tipos incompatíveis entre o `pg` e o `@prisma/adapter-pg`. Para atualizar o Yarn, rode `yarn set version <versão> --yarn-path`, troque a versão no `packageManager` e faça commit do arquivo novo em `.yarn/releases/`.
 
 O build de Preview (um por PR) também roda as migrations. Se as variáveis do banco valerem para Preview, a migration de um PR aberto entra no banco compartilhado antes do merge. Por isso elas ficam só em Production.
 
