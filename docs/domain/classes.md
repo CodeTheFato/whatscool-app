@@ -175,6 +175,9 @@ mesmo envio num item só, com as turmas juntas ("3 turmas"). Regras em `src/lib/
 - Abrir o evento marca como lido em todos os registros do envio
 - Evento de uma turma só fica sem `group_id`
 
+**Agenda do professor:** o que ele criou e os eventos da secretaria para as turmas dele (com as turmas
+dele no item, marcado "por Secretaria"). Lições de outros professores ficam de fora.
+
 ---
 
 ## Regras de Negócio

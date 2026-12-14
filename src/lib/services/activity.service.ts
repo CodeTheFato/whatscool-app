@@ -405,8 +405,20 @@ export const ActivityService = {
       ? { dueDate: { gte: new Date(filters.startDate), lte: new Date(filters.endDate), not: null } }
       : {}
 
+    // O que o professor criou e os eventos da secretaria para as turmas dele (lições de outros
+    // professores ficam de fora)
+    const turmasDoProfessor = await prisma.classTeacher.findMany({
+      where: { teacherId, schoolId },
+      select: { classId: true },
+    })
+    const classIds = turmasDoProfessor.map((t) => t.classId)
+
     const activities = await prisma.activity.findMany({
-      where: { schoolId, teacherId, ...dateFilter },
+      where: {
+        schoolId,
+        ...dateFilter,
+        OR: [{ teacherId }, { teacherId: null, type: "EVENT", classId: { in: classIds } }],
+      },
       include: {
         class: { select: { id: true, name: true, grade: true } },
         subject: { select: { id: true, name: true } },
@@ -437,6 +449,8 @@ export const ActivityService = {
         class: classes[0] ?? a.class,
         classes,
         subject: a.subject,
+        // Só os eventos da secretaria levam autor: o resto é do próprio professor
+        teacherName: a.teacherId ? undefined : "Secretaria",
         ...leiturasDoEnvio(envio.flatMap((registro) => registro.recipients)),
       }
     })
