@@ -80,7 +80,9 @@ model AnnouncementRecipient {
   deliveredAt       DateTime?        @map("delivered_at")
   readAt            DateTime?        @map("read_at")
   confirmedAt       DateTime?        @map("confirmed_at")
-  // Campos para tracking de provedor externo (WhatsApp futuro)
+  // Campos do provedor externo (WhatsApp). A lambda reserva o envio (claimedAt) antes de chamar
+  // a Meta: uma mensagem repetida pela fila encontra a reserva e não vira um segundo WhatsApp.
+  claimedAt         DateTime?        @map("claimed_at")
   providerMessageId String?          @map("provider_message_id")
   errorCode         String?          @map("error_code")
   errorMessage      String?          @map("error_message")

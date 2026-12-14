@@ -90,14 +90,21 @@ model Activity {
 }
 
 model ActivityRecipient {
-  id         String           @id @default(uuid())
-  activityId String           @map("activity_id")
-  userId     String           @map("user_id")
-  provider   DeliveryProvider @default(PLATFORM)
-  status     DeliveryStatus   @default(PENDING)
-  readAt     DateTime?        @map("read_at")
-  createdAt  DateTime         @default(now()) @map("created_at")
-  updatedAt  DateTime         @updatedAt @map("updated_at")
+  id                String           @id @default(uuid())
+  activityId        String           @map("activity_id")
+  userId            String           @map("user_id")
+  provider          DeliveryProvider @default(PLATFORM)
+  status            DeliveryStatus   @default(PENDING)
+  readAt            DateTime?        @map("read_at")
+  // Envio pelo WhatsApp (linha WHATSAPP). A lambda reserva o envio (claimedAt) antes de chamar a
+  // Meta: uma mensagem repetida pela fila encontra a reserva e não vira um segundo WhatsApp.
+  claimedAt         DateTime?        @map("claimed_at")
+  sentAt            DateTime?        @map("sent_at")
+  providerMessageId String?          @map("provider_message_id")
+  errorCode         String?          @map("error_code")
+  errorMessage      String?          @map("error_message")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
 
   // Relations
   activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)

@@ -26,6 +26,25 @@
 
 ---
 
+## Interno (lambda do WhatsApp)
+
+| Método | Rota | Auth | Descrição |
+|--------|------|------|-----------|
+| POST | `/api/internal/whatsapp` | 🔑 | Reserva envios (`claim`) e registra o resultado (`report`) |
+
+🔑 = sem sessão, com `Authorization: Bearer <WHATSAPP_DELIVERY_SECRET>`. Só a lambda chama esta rota.
+
+```json
+{ "action": "claim", "items": [{ "type": "WHATSAPP_ACTIVITY", "entityId": "uuid", "recipientUserId": "uuid" }] }
+→ { "results": [{ "claimed": true }] }
+
+{ "action": "report", "items": [{ "type": "...", "entityId": "...", "recipientUserId": "...",
+  "outcome": "sent | failed | retry | unconfirmed", "providerMessageId": "wamid...", "errorCode": "...", "errorMessage": "..." }] }
+→ { "results": [{ "updated": true }] }
+```
+
+---
+
 ## Auth & Users
 
 | Método | Rota | Auth | Descrição |
