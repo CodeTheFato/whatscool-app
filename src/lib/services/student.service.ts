@@ -1,13 +1,66 @@
 import { prisma } from "@/lib/prisma"
-import { ApiError } from "@/lib/api"
-import { randomBytes } from "crypto"
+import type { Prisma } from "@prisma/client"
+import { ApiError } from "@/lib/api/errors"
 import { unmask, normalizePhoneToInternational } from "@/lib/utils/masks"
+import { normalizarEmail } from "@/lib/acesso/destino"
+import { ConviteService } from "./convite.service"
+import { CelularService } from "./celular.service"
+import { ImplantacaoService } from "./implantacao.service"
 import { getSchoolStudents, getTeacherStudents } from "@/lib/queries/students"
 import type { z } from "zod"
 import type { studentFormSchema, studentUpdateSchema } from "@/lib/validations/student"
 
 type StudentCreateData = z.infer<typeof studentFormSchema>
 type StudentUpdateData = z.infer<typeof studentUpdateSchema>
+type DadosDoResponsavel = StudentCreateData["guardian1"]
+
+// Liga o responsável ao aluno. Um irmão reaproveita o responsável já cadastrado na escola:
+// mesmo celular e mesmo nome, ou mesmo e-mail. O e-mail é opcional (o responsável entra pelo celular).
+async function vincularResponsavel(
+  tx: Prisma.TransactionClient,
+  schoolId: string,
+  studentId: string,
+  responsavel: DadosDoResponsavel,
+  ordem: 1 | 2,
+): Promise<{ userId: string; nome: string; email: string | null; novo: boolean }> {
+  const phone = normalizePhoneToInternational(responsavel.phone)
+  const email = responsavel.email ? normalizarEmail(responsavel.email) : null
+  const nome = responsavel.name.trim()
+
+  const existente = await tx.user.findFirst({
+    where: {
+      schoolId,
+      role: "PARENT",
+      OR: [
+        { phone, name: { equals: nome, mode: "insensitive" } },
+        ...(email ? [{ email: { equals: email, mode: "insensitive" as const } }] : []),
+      ],
+    },
+    include: { parent: true },
+  })
+  if (existente?.parent) {
+    await tx.studentParent.create({
+      data: { studentId, parentId: existente.parent.id, kinship: responsavel.kinship, isPrimary: ordem === 1 },
+    })
+    return { userId: existente.id, nome: existente.name, email: existente.email, novo: false }
+  }
+
+  if (email) {
+    const outro = await tx.user.findFirst({ where: { email: { equals: email, mode: "insensitive" }, schoolId } })
+    if (outro) throw new ApiError(409, `Email do responsável ${ordem} já cadastrado nesta escola`)
+  }
+
+  const usuario = await tx.user.create({
+    data: { name: nome, email, password: "", role: "PARENT", phone, schoolId, isActive: false },
+  })
+  const parent = await tx.parent.create({
+    data: { userId: usuario.id, schoolId, cpf: responsavel.cpf ? unmask(responsavel.cpf) : null },
+  })
+  await tx.studentParent.create({
+    data: { studentId, parentId: parent.id, kinship: responsavel.kinship, isPrimary: ordem === 1 },
+  })
+  return { userId: usuario.id, nome: usuario.name, email: usuario.email, novo: true }
+}
 
 export const StudentService = {
   async list(schoolId: string) {
@@ -76,7 +129,7 @@ export const StudentService = {
     }
   },
 
-  async create(schoolId: string, raw: Record<string, unknown>, data: StudentCreateData) {
+  async create(schoolId: string, raw: Record<string, unknown>, data: StudentCreateData, autorId: string | null = null) {
     // Check email uniqueness (only if email provided)
     if (data.email) {
       const existingStudentUser = await prisma.user.findFirst({
@@ -84,22 +137,6 @@ export const StudentService = {
       })
       if (existingStudentUser) {
         throw new ApiError(409, "Email do aluno já cadastrado nesta escola")
-      }
-    }
-
-    const existingGuardian1 = await prisma.user.findFirst({
-      where: { email: data.guardian1.email, schoolId },
-    })
-    if (existingGuardian1) {
-      throw new ApiError(409, "Email do responsável 1 já cadastrado nesta escola")
-    }
-
-    if (data.guardian2) {
-      const existingGuardian2 = await prisma.user.findFirst({
-        where: { email: data.guardian2.email, schoolId },
-      })
-      if (existingGuardian2) {
-        throw new ApiError(409, "Email do responsável 2 já cadastrado nesta escola")
       }
     }
 
@@ -122,12 +159,6 @@ export const StudentService = {
         throw new ApiError(404, "Turma não encontrada")
       }
     }
-
-    // Generate activation tokens
-    const guardian1Token = randomBytes(32).toString("hex")
-    const guardian2Token = data.guardian2 ? randomBytes(32).toString("hex") : null
-    const tokenExpiry = new Date()
-    tokenExpiry.setHours(tokenExpiry.getHours() + 48)
 
     // Create in transaction
     const result = await prisma.$transaction(async (tx) => {
@@ -160,92 +191,20 @@ export const StudentService = {
         },
       })
 
-      // Create Guardian 1
-      const guardian1User = await tx.user.create({
-        data: {
-          name: data.guardian1.name,
-          email: data.guardian1.email,
-          password: "",
-          role: "PARENT",
-          phone: normalizePhoneToInternational(data.guardian1.phone),
-          schoolId,
-          isActive: false,
-        },
-      })
-
-      const parent1 = await tx.parent.create({
-        data: {
-          userId: guardian1User.id,
-          schoolId,
-          cpf: data.guardian1.cpf || null,
-        },
-      })
-
-      await tx.studentParent.create({
-        data: {
-          studentId: newStudent.id,
-          parentId: parent1.id,
-          kinship: data.guardian1.kinship,
-          isPrimary: true,
-        },
-      })
-
-      await tx.verificationToken.create({
-        data: {
-          identifier: data.guardian1.email,
-          token: guardian1Token,
-          expires: tokenExpiry,
-        },
-      })
-
-      // Create Guardian 2 (optional)
-      let guardian2User = null
-      if (data.guardian2) {
-        guardian2User = await tx.user.create({
-          data: {
-            name: data.guardian2.name,
-            email: data.guardian2.email,
-            password: "",
-            role: "PARENT",
-            phone: normalizePhoneToInternational(data.guardian2.phone),
-            schoolId,
-            isActive: false,
-          },
-        })
-
-        const parent2 = await tx.parent.create({
-          data: {
-            userId: guardian2User.id,
-            schoolId,
-            cpf: data.guardian2.cpf || null,
-          },
-        })
-
-        await tx.studentParent.create({
-          data: {
-            studentId: newStudent.id,
-            parentId: parent2.id,
-            kinship: data.guardian2.kinship,
-            isPrimary: false,
-          },
-        })
-
-        if (guardian2Token) {
-          await tx.verificationToken.create({
-            data: {
-              identifier: data.guardian2.email,
-              token: guardian2Token,
-              expires: tokenExpiry,
-            },
-          })
-        }
-      }
+      const guardian1User = await vincularResponsavel(tx, schoolId, newStudent.id, data.guardian1, 1)
+      const guardian2User = data.guardian2 ? await vincularResponsavel(tx, schoolId, newStudent.id, data.guardian2, 2) : null
 
       return { studentUser, student: newStudent, guardian1User, guardian2User }
     })
 
     // Sem token, nome ou e-mail no log: em produção ele vai para a hospedagem (item 3 do QA).
-    console.info(`[convite] Aluno cadastrado. studentId=${result.student.id} convitesPendentes=${result.guardian2User ? 2 : 1}`)
+    console.info(`[cadastro] Aluno cadastrado. studentId=${result.student.id} responsaveis=${result.guardian2User ? 2 : 1}`)
+
+    // Depois da implantação, os responsáveis novos recebem o convite na hora
+    const novos = [result.guardian1User, result.guardian2User].filter((g): g is NonNullable<typeof g> => Boolean(g?.novo))
+    const convites = (await ImplantacaoService.escolaImplantada(schoolId))
+      ? await Promise.all(novos.map((g) => ConviteService.enviarSemFalhar(g.userId, autorId)))
+      : []
 
     return {
       student: {
@@ -256,18 +215,21 @@ export const StudentService = {
       },
       guardians: {
         guardian1: {
-          name: result.guardian1User.name,
+          name: result.guardian1User.nome,
           email: result.guardian1User.email,
         },
         guardian2: result.guardian2User
-          ? { name: result.guardian2User.name, email: result.guardian2User.email }
+          ? { name: result.guardian2User.nome, email: result.guardian2User.email }
           : null,
       },
-      message: "Aluno e responsáveis cadastrados com sucesso. Emails de ativação enviados aos responsáveis.",
+      convitesEnviados: convites.filter((c) => c.enviado).length,
+      message: convites.length > 0
+        ? "Aluno cadastrado. Os responsáveis receberam o convite pelo WhatsApp."
+        : "Aluno e responsáveis cadastrados com sucesso.",
     }
   },
 
-  async update(schoolId: string, id: string, data: StudentUpdateData) {
+  async update(schoolId: string, id: string, data: StudentUpdateData, autorId: string | null = null) {
     const student = await prisma.student.findFirst({
       where: { id, schoolId },
       include: {
@@ -314,8 +276,6 @@ export const StudentService = {
 
     const cleanPhone = data.phone ? normalizePhoneToInternational(data.phone) : null
     const cleanCpf = data.cpf ? unmask(data.cpf) : null
-    const cleanG1Phone = normalizePhoneToInternational(data.guardian1.phone)
-    const cleanG1Cpf = data.guardian1.cpf ? unmask(data.guardian1.cpf) : null
 
     const result = await prisma.$transaction(async (tx) => {
       await tx.user.update({
@@ -335,101 +295,53 @@ export const StudentService = {
         },
       })
 
-      // Update Parent 1
-      const existingSP1 = student.studentParents[0]
-      if (existingSP1) {
-        if (data.guardian1.email !== existingSP1.parent.user.email) {
+      // Celular trocado pela escola: registrado depois da transação (avisa o número antigo e reenvia o convite)
+      const trocas: { userId: string; antigo: string | null; novo: string | null }[] = []
+
+      const atualizarResponsavel = async (
+        sp: (typeof student.studentParents)[number],
+        dados: NonNullable<StudentUpdateData["guardian2"]>,
+        ordem: 1 | 2,
+      ) => {
+        const email = dados.email ? normalizarEmail(dados.email) : null
+        const telefone = normalizePhoneToInternational(dados.phone)
+        if (email && email !== (sp.parent.user.email ?? "").toLowerCase()) {
           const dup = await tx.user.findFirst({
-            where: { email: data.guardian1.email, schoolId, id: { not: existingSP1.parent.userId } },
+            where: { email: { equals: email, mode: "insensitive" }, schoolId, id: { not: sp.parent.userId } },
           })
-          if (dup) throw new Error("Email do responsável 1 já cadastrado nesta escola")
+          if (dup) throw new ApiError(409, `Email do responsável ${ordem} já cadastrado nesta escola`)
         }
-
         await tx.user.update({
-          where: { id: existingSP1.parent.userId },
-          data: { name: data.guardian1.name, email: data.guardian1.email, phone: cleanG1Phone },
+          where: { id: sp.parent.userId },
+          data: { name: dados.name, email, phone: telefone },
         })
-
         await tx.parent.update({
-          where: { id: existingSP1.parent.id },
-          data: { cpf: cleanG1Cpf },
+          where: { id: sp.parent.id },
+          data: { cpf: dados.cpf ? unmask(dados.cpf) : null },
         })
-
-        await tx.studentParent.update({
-          where: { id: existingSP1.id },
-          data: { kinship: data.guardian1.kinship },
-        })
+        await tx.studentParent.update({ where: { id: sp.id }, data: { kinship: dados.kinship } })
+        if (telefone !== sp.parent.user.phone) {
+          trocas.push({ userId: sp.parent.userId, antigo: sp.parent.user.phone, novo: telefone })
+        }
       }
 
-      // Update / Create / Remove Parent 2
+      const existingSP1 = student.studentParents[0]
+      if (existingSP1) await atualizarResponsavel(existingSP1, data.guardian1, 1)
+
+      // Responsável 2: atualiza, cria (ou reaproveita o de um irmão) ou remove o vínculo
       const existingSP2 = student.studentParents[1]
+      let novoResponsavel: { userId: string; novo: boolean } | null = null
 
       if (data.guardian2) {
-        const cleanG2Phone = normalizePhoneToInternational(data.guardian2.phone)
-        const cleanG2Cpf = data.guardian2.cpf ? unmask(data.guardian2.cpf) : null
-
         if (existingSP2) {
-          if (data.guardian2.email !== existingSP2.parent.user.email) {
-            const dup = await tx.user.findFirst({
-              where: { email: data.guardian2.email, schoolId, id: { not: existingSP2.parent.userId } },
-            })
-            if (dup) throw new Error("Email do responsável 2 já cadastrado nesta escola")
-          }
-
-          await tx.user.update({
-            where: { id: existingSP2.parent.userId },
-            data: { name: data.guardian2.name, email: data.guardian2.email, phone: cleanG2Phone },
-          })
-
-          await tx.parent.update({
-            where: { id: existingSP2.parent.id },
-            data: { cpf: cleanG2Cpf },
-          })
-
-          await tx.studentParent.update({
-            where: { id: existingSP2.id },
-            data: { kinship: data.guardian2.kinship },
-          })
+          await atualizarResponsavel(existingSP2, data.guardian2, 2)
         } else {
-          const dupEmail = await tx.user.findFirst({
-            where: { email: data.guardian2.email, schoolId },
-          })
-          if (dupEmail) throw new Error("Email do responsável 2 já cadastrado nesta escola")
-
-          const newUser = await tx.user.create({
-            data: {
-              name: data.guardian2.name,
-              email: data.guardian2.email,
-              password: "",
-              role: "PARENT",
-              phone: cleanG2Phone,
-              schoolId,
-              isActive: false,
-            },
-          })
-
-          const newParent = await tx.parent.create({
-            data: {
-              userId: newUser.id,
-              schoolId,
-              cpf: cleanG2Cpf,
-            },
-          })
-
-          await tx.studentParent.create({
-            data: {
-              studentId: id,
-              parentId: newParent.id,
-              kinship: data.guardian2.kinship,
-              isPrimary: false,
-            },
-          })
+          novoResponsavel = await vincularResponsavel(tx, schoolId, id, { ...data.guardian2, email: data.guardian2.email ?? "" }, 2)
         }
       } else if (existingSP2) {
-        // Remove Parent 2 junction
         await tx.studentParent.delete({ where: { id: existingSP2.id } })
 
-        // Check if parent has other student links
+        // Sem outro filho na escola, a conta do responsável sai junto
         const otherLinks = await tx.studentParent.findMany({
           where: { parentId: existingSP2.parent.id },
         })
@@ -439,9 +351,16 @@ export const StudentService = {
         }
       }
 
-      return updatedStudent
+      return { updatedStudent, trocas, novoResponsavel }
     })
 
-    return { message: "Aluno atualizado com sucesso", studentId: result.id }
+    for (const troca of result.trocas) {
+      await CelularService.registrarTrocaPelaEscola({ ...troca, autorId, schoolId })
+    }
+    if (result.novoResponsavel?.novo && (await ImplantacaoService.escolaImplantada(schoolId))) {
+      await ConviteService.enviarSemFalhar(result.novoResponsavel.userId, autorId)
+    }
+
+    return { message: "Aluno atualizado com sucesso", studentId: result.updatedStudent.id }
   },
 }

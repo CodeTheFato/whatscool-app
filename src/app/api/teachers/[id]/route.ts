@@ -26,7 +26,7 @@ export async function PUT(
     const user = await requireRole(["ADMIN", "SECRETARY"])
     const { id } = await params
     const data = validateBody(teacherUpdateSchema, await request.json())
-    const result = await TeacherService.update(user.schoolId, id, data)
+    const result = await TeacherService.update(user.schoolId, id, data, user.id)
     return success(result)
   } catch (error) {
     return handleApiError(error, "Erro ao atualizar professor")

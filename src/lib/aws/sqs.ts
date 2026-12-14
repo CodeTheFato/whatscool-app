@@ -21,8 +21,21 @@ export function getSqsClient(): SQSClient {
 }
 
 // Responsável sem telefone recebe só na plataforma: não ganha linha de WhatsApp nem mensagem na fila.
-export function recipientsWithPhone(recipientUserIds: string[], phoneByUserId: Map<string, string | null>): string[] {
-  return recipientUserIds.filter((id) => Boolean(phoneByUserId.get(id)))
+// Cada aviso sai uma vez só por número: pai e mãe com o mesmo celular recebem uma mensagem.
+// `celularesJaAvisados` acumula entre chamadas (o evento de várias turmas avisa cada número uma vez).
+export function recipientsWithPhone(
+  recipientUserIds: string[],
+  phoneByUserId: Map<string, string | null>,
+  celularesJaAvisados: Set<string> = new Set(),
+): string[] {
+  const escolhidos: string[] = []
+  for (const id of recipientUserIds) {
+    const celular = phoneByUserId.get(id)
+    if (!celular || celularesJaAvisados.has(celular)) continue
+    celularesJaAvisados.add(celular)
+    escolhidos.push(id)
+  }
+  return escolhidos
 }
 
 // ==================== TYPES ====================

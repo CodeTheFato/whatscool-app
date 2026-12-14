@@ -2,16 +2,18 @@ import * as z from "zod"
 
 const parentSchema = z.object({
   name: z.string().min(3, "Nome do responsável é obrigatório"),
-  email: z.string().email("Email inválido"),
-  phone: z.string().min(1, "Telefone é obrigatório"),
+  // Opcional: o responsável entra pelo celular (docs/domain/acesso.md)
+  email: z.string().email("Email inválido").optional().or(z.literal("")),
+  phone: z.string().refine((v) => v.replace(/\D/g, "").length >= 10, "Informe o celular com DDD"),
   cpf: z.string().optional(),
   kinship: z.string().min(1, "Parentesco é obrigatório"),
 })
 
 const optionalParentSchema = z.object({
   name: z.string().min(3, "Nome do responsável é obrigatório"),
-  email: z.string().email("Email inválido"),
-  phone: z.string().min(1, "Telefone é obrigatório"),
+  // Opcional: o responsável entra pelo celular (docs/domain/acesso.md)
+  email: z.string().email("Email inválido").optional().or(z.literal("")),
+  phone: z.string().refine((v) => v.replace(/\D/g, "").length >= 10, "Informe o celular com DDD"),
   cpf: z.string().optional(),
   kinship: z.string().min(1, "Parentesco é obrigatório"),
 }).optional().nullable()
@@ -22,15 +24,14 @@ export const studentFormSchema = z.object({
   email: z.string().email("Email inválido").optional().or(z.literal("")),
   phone: z.string().optional(),
   registrationId: z.string().optional(),
-  dateOfBirth: z.string()
-    .optional()
+  // Obrigatória: num aparelho novo, o responsável confirma a data de nascimento de um filho
+  dateOfBirth: z.string({ error: "Data de nascimento é obrigatória" })
+    .min(1, "Data de nascimento é obrigatória")
     .refine((date) => {
-      if (!date) return true
       const parsedDate = new Date(date)
       return !isNaN(parsedDate.getTime())
     }, "Data de nascimento inválida")
     .refine((date) => {
-      if (!date) return true
       const parsedDate = new Date(date)
       const today = new Date()
       const minDate = new Date(1900, 0, 1)
@@ -62,8 +63,9 @@ export type StudentFormValues = z.infer<typeof studentFormSchema>
 const updateParentSchema = z.object({
   id: z.string().optional(), // existing parent ID
   name: z.string().min(3, "Nome do responsável é obrigatório"),
-  email: z.string().email("Email inválido"),
-  phone: z.string().min(1, "Telefone é obrigatório"),
+  // Opcional: o responsável entra pelo celular (docs/domain/acesso.md)
+  email: z.string().email("Email inválido").optional().or(z.literal("")),
+  phone: z.string().refine((v) => v.replace(/\D/g, "").length >= 10, "Informe o celular com DDD"),
   cpf: z.string().optional(),
   kinship: z.string().min(1, "Parentesco é obrigatório"),
 })

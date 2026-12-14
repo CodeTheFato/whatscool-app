@@ -51,3 +51,4 @@ next-env.d.ts
 # pacote da lambda gerado para deploy pelo console
 /whatscool-whatsapp-dispatcher.zip
 lambda/whatsapp-notifier/function.zip
+/e2e/.caixa-de-saida/

@@ -56,7 +56,8 @@ async function main() {
 
   await prisma.school.update({
     where: { id: SCHOOL_ID },
-    data: { name: "Escola Modelo Ipê", studentCount: "100-200", schoolType: "Particular" },
+    // A demonstração já começa com a implantação concluída
+    data: { name: "Escola Modelo Ipê", studentCount: "100-200", schoolType: "Particular", onboardedAt: school.onboardedAt ?? new Date() },
   })
 
   const year = await prisma.academicYear.upsert({

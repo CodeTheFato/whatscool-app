@@ -84,9 +84,15 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: AddUserModalPr
         throw new Error(error.error || "Erro ao criar usuário")
       }
 
-      toast.success("Conta criada", {
-        description: "Ela fica aguardando ativação até a pessoa definir a senha em /activate.",
-      })
+      const criado = await response.json().catch(() => null)
+      const convite = criado?.data?.convite ?? criado?.convite
+      if (convite?.enviado) {
+        toast.success("Conta criada", { description: "O convite para criar a senha foi enviado por e-mail." })
+      } else {
+        toast.warning("Conta criada, mas o convite não saiu", {
+          description: convite?.erro ?? "Reenvie o convite pela lista de usuários.",
+        })
+      }
 
       reset()
       onUserAdded()
@@ -210,8 +216,8 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: AddUserModalPr
           {/* Info */}
           <div className="bg-blue-50 dark:bg-blue-950 p-3 rounded-lg">
             <p className="text-sm text-blue-900 dark:text-blue-200">
-              <strong>Nota:</strong> a conta fica aguardando ativação até a pessoa definir a senha em /activate com o
-              e-mail cadastrado.
+              <strong>Nota:</strong> a pessoa recebe um convite por e-mail (e pelo WhatsApp, se tiver celular) para
+              criar a senha. O link vale por 7 dias.
             </p>
           </div>
 

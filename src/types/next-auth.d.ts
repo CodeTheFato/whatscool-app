@@ -10,6 +10,7 @@ declare module "next-auth" {
     schoolId: string
     schoolName: string
     avatar: string | null
+    sessionVersion: number
   }
 
   interface Session {
@@ -32,5 +33,10 @@ declare module "next-auth/jwt" {
     schoolId: string
     schoolName: string
     avatar: string | null
+    // Valor de users.session_version no login; se o banco mudar, a sessão cai (src/lib/auth.ts)
+    sessionVersion?: number
+    // Segundos desde 1970 no momento do login
+    loginAt?: number
+    invalida?: boolean
   }
 }

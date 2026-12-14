@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma"
 import { ApiError } from "@/lib/api"
+import { escolaImplantada } from "@/lib/acesso/implantacao"
 import { recipientsWithPhone, sendWhatsappJobsBatch, type WhatsappJob } from "@/lib/aws/sqs"
 import type { AuthUser } from "@/lib/api/auth"
 import type { AnnouncementCategory, AnnouncementAudienceType, Prisma } from "@prisma/client"
@@ -232,11 +233,14 @@ export const AnnouncementService = {
   /** Quantos responsáveis recebem o comunicado e quantas mensagens de WhatsApp sairiam (item 13 do QA). */
   async previewRecipients(user: AuthUser, publico: Publico) {
     const { recipientUserIds, recipientPhoneMap } = await resolverPublico(user, publico)
-    const mensagensWhatsapp = recipientsWithPhone(recipientUserIds, recipientPhoneMap).length
+    const implantada = await escolaImplantada(user.schoolId)
+    const mensagensWhatsapp = implantada ? recipientsWithPhone(recipientUserIds, recipientPhoneMap).length : 0
     return {
       responsaveis: recipientUserIds.length,
       mensagensWhatsapp,
-      semTelefone: recipientUserIds.length - mensagensWhatsapp,
+      semTelefone: recipientUserIds.filter((id) => !recipientPhoneMap.get(id)).length,
+      // Escola em implantação: nenhum WhatsApp sai até a secretaria enviar os convites
+      emImplantacao: !implantada,
     }
   },
 
@@ -277,7 +281,9 @@ export const AnnouncementService = {
       throw new ApiError(422, "Nenhum responsável encontrado para os destinatários selecionados")
     }
 
-    const whatsappRecipientIds = notifyViaWhatsapp ? recipientsWithPhone(recipientUserIds, recipientPhoneMap) : []
+    // Escola em implantação: o comunicado fica na plataforma, sem WhatsApp
+    const implantada = notifyViaWhatsapp ? await escolaImplantada(user.schoolId) : false
+    const whatsappRecipientIds = notifyViaWhatsapp && implantada ? recipientsWithPhone(recipientUserIds, recipientPhoneMap) : []
 
     // Persist in transaction
     const now = new Date()

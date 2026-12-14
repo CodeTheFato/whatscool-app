@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test"
 import { LOG_DO_SERVIDOR } from "./e2e/support/servidor"
+import { CAIXA_DE_SAIDA } from "./e2e/support/caixa-de-saida"
 
 // A suíte cria comunicados, alunos e contas: só pode rodar contra um banco local.
 // - Sem E2E_BASE_URL, o Playwright sobe o app sozinho com E2E_DATABASE_URL.
@@ -62,6 +63,10 @@ export default defineConfig({
           AWS_ACCESS_KEY_ID: "",
           AWS_SECRET_ACCESS_KEY: "",
           ANTHROPIC_API_KEY: "",
+          // Sem Resend e sem Meta: convites e códigos vão para arquivos que os testes leem
+          RESEND_API_KEY: "",
+          WHATSAPP_TOKEN: "",
+          AUTH_OUTBOX_DIR: CAIXA_DE_SAIDA,
         },
       },
 })

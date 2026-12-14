@@ -18,6 +18,8 @@ import {
   Calendar,
   CalendarDays,
   Sparkles,
+  Send,
+  UserCog,
 } from "lucide-react"
 
 import {
@@ -53,6 +55,8 @@ const iconMap = {
   Calendar,
   CalendarDays,
   Sparkles,
+  Send,
+  UserCog,
 }
 
 const roleColors: Record<string, string> = {

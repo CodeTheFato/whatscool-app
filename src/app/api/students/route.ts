@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
         kinship: raw.parent1Kinship,
         cpf: raw.parent1Cpf,
       },
-      guardian2: raw.guardian2 ?? (raw.parent2Name && raw.parent2Email
+      guardian2: raw.guardian2 ?? (raw.parent2Name && raw.parent2Phone
         ? {
           name: raw.parent2Name,
           email: raw.parent2Email,
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
     }
 
     const data = validateBody(studentFormSchema, body)
-    const result = await StudentService.create(user.schoolId, raw, data)
+    const result = await StudentService.create(user.schoolId, raw, data, user.id)
     return created(result)
   } catch (error) {
     return handleApiError(error, "Erro ao cadastrar aluno")

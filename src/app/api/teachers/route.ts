@@ -7,7 +7,7 @@ export async function POST(request: NextRequest) {
   try {
     const user = await requireRole(["ADMIN", "SECRETARY"])
     const data = validateBody(teacherFormSchema, await request.json())
-    const result = await TeacherService.create(user.schoolId, data)
+    const result = await TeacherService.create(user.schoolId, data, user.id)
     return created(result)
   } catch (error) {
     return handleApiError(error, "Erro ao cadastrar professor")
