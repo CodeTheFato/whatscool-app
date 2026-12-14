@@ -6,12 +6,33 @@ Lambda responsável por enviar notificações via WhatsApp para os responsáveis
 
 ```
 Next.js App → SQS Queue → Lambda (esta) → WhatsApp Business API → Responsável
+                              ↕
+                  App: /api/internal/whatsapp (reserva e resultado)
 ```
 
-1. A aplicação (AnnouncementService / AgendaService) publica jobs na fila SQS
-2. A Lambda é acionada automaticamente pelo trigger SQS
-3. Para cada mensagem, envia uma notificação usando um template do WhatsApp
-4. Mensagens com falha são retornadas para reprocessamento (partial batch failure)
+1. A aplicação (AnnouncementService / ActivityService) cria uma linha WHATSAPP pendente por responsável e publica um job por responsável na fila SQS
+2. A Lambda é acionada pelo gatilho da fila, em lotes de até 10 mensagens
+3. A Lambda **reserva** no app o envio de cada responsável do lote (`claim`). Quem já foi reservado ou encerrado não é enviado de novo
+4. Envia os reservados pela Meta, em paralelo, com o template do WhatsApp
+5. **Registra** no app o resultado de cada um (`report`): enviado (com o id da mensagem na Meta), falhou, tentar de novo ou não confirmado
+6. Só voltam para a fila as mensagens que a Meta com certeza não recebeu (partial batch failure)
+
+### Envio único
+
+A fila SQS Standard pode entregar a mesma mensagem mais de uma vez: quando a lambda cai ou passa do tempo, a mensagem volta depois do visibility timeout. Antes da reserva, isso virava um segundo WhatsApp para o mesmo pai (e a Meta cobra cada um).
+
+Agora a reserva é uma operação só no banco (de pendente para reservado). A segunda entrega encontra a reserva e sai da fila sem enviar.
+
+Quando não dá para saber se a Meta recebeu (tempo esgotado ou conexão caída no meio), o envio fica reservado e **não** é repetido: é melhor um pai sem a mensagem, visível no banco como não confirmado, do que duas mensagens no celular dele.
+
+| Resultado | Quando | No banco | Na fila |
+|-----------|--------|----------|---------|
+| `sent` | A Meta aceitou | `SENT`, `sent_at`, `provider_message_id` | Sai |
+| `failed` | Erro definitivo (número inválido, template recusado, sem telefone) | `FAILED`, `error_code`, `error_message` | Sai |
+| `retry` | 429, 5xx, limite de envio, token vencido, sem conexão antes de enviar, sem tempo na execução | Reserva desfeita, continua `PENDING`, com o erro | Volta (depois de 3 entregas, vai para a DLQ) |
+| `unconfirmed` | A Meta não respondeu em 10 s, ou a conexão caiu no meio | Continua reservado e `PENDING`, `error_code` `TIMEOUT` ou `NETWORK` | Sai |
+
+Se o app estiver fora do ar na reserva, nada é enviado e o lote volta para a fila.
 
 ## Tipos de notificação
 
@@ -55,6 +76,21 @@ Next.js App → SQS Queue → Lambda (esta) → WhatsApp Business API → Respon
 | `WHATSAPP_GRAPH_VERSION` | Versão da Graph API (default: `v25.0`) |
 | `WHATSAPP_TEST_TO` | Número de teste. Só substitui um `recipientPhone` ausente quando `WHATSAPP_ALLOW_TEST_FALLBACK=true` |
 | `WHATSAPP_ALLOW_TEST_FALLBACK` | `true` liga o número de teste. **Nunca em produção.** Sem ele, responsável sem telefone não recebe WhatsApp |
+| `WHATSAPP_DELIVERY_URL` | Rota de reserva e resultado no app: `https://<domínio do app>/api/internal/whatsapp` |
+| `WHATSAPP_DELIVERY_SECRET` | Chave da rota (32 caracteres ou mais, `openssl rand -hex 32`). A mesma vai na Vercel, com o mesmo nome |
+
+Sem `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_MESSAGE`, `WHATSAPP_DELIVERY_URL` ou `WHATSAPP_DELIVERY_SECRET`, a lambda não envia nada e devolve o lote para a fila (o log diz qual falta).
+
+## Configuração na AWS
+
+| Onde | Valor | Por quê |
+|------|-------|---------|
+| Lambda: Timeout | 60 s | A lambda guarda 25 s para registrar os resultados; com menos de 35 s, não envia nada |
+| Lambda: Memory | 256 MB | |
+| Fila `messagesQueue`: Visibility timeout | 6 min | Pelo menos 6 vezes o timeout da lambda (recomendação da AWS) |
+| Fila `messagesQueue`: Dead-letter queue | `messagesQueue-dlq`, Maximum receives 3 | Uma mensagem que falha 3 vezes para de voltar |
+| Fila `messagesQueue-dlq` | Standard, retenção de 14 dias | Para ver o que falhou e reenviar (Start DLQ redrive) |
+| Gatilho SQS: Report batch item failures | Ligado | Sem ele, a resposta da lambda é ignorada e a fila apaga o lote inteiro |
 
 ## Template WhatsApp
 
@@ -83,8 +119,9 @@ A Meta recusa parâmetro com quebra de linha, tabulação ou mais de 4 espaços 
 
 ```
 lambda/whatsapp-notifier/
-  index.mjs                  ← Handler principal (processamento SQS)
-  whatsappNotification.mjs   ← Envio WhatsApp (retry, timeout, error handling)
+  index.mjs                  ← Handler principal (lote SQS: reserva, envio, resultado)
+  whatsappNotification.mjs   ← Envio WhatsApp (tentativas, timeout, classificação dos erros)
+  entregas.mjs               ← Chamadas ao app (/api/internal/whatsapp)
   index.test.mjs             ← Testes (yarn test:lambda, rodam no CI)
   deploy.sh                  ← Script de deploy via AWS CLI
   README.md                  ← Esta documentação
@@ -102,7 +139,7 @@ Se alguém editou a função direto no console, publicar daqui apaga essa ediç�
 
 1. Gere o pacote na raiz do repositório:
    ```bash
-   zip -j whatscool-whatsapp-dispatcher.zip lambda/whatsapp-notifier/index.mjs lambda/whatsapp-notifier/whatsappNotification.mjs
+   zip -j whatscool-whatsapp-dispatcher.zip lambda/whatsapp-notifier/index.mjs lambda/whatsapp-notifier/whatsappNotification.mjs lambda/whatsapp-notifier/entregas.mjs
    ```
 2. No console, abra **Lambda → whatscool-whatsapp-dispatcher → Code → Upload from → .zip file** e envie o arquivo.
 3. Se mudou alguma configuração, atualize em **Configuration → Environment variables**.
@@ -122,7 +159,7 @@ Se alguém editou a função direto no console, publicar daqui apaga essa ediç�
 ```
 
 O script:
-1. Zipa `index.mjs` e `whatsappNotification.mjs`
+1. Zipa `index.mjs`, `whatsappNotification.mjs` e `entregas.mjs`
 2. Faz upload via `aws lambda update-function-code`
 3. Remove o zip após o deploy
 
@@ -140,10 +177,15 @@ Valores padrão:
 
 ## Tratamento de erros
 
-- **Retry automático**: chamadas à API do WhatsApp têm até 3 tentativas com backoff (500ms, 1s, 1.5s)
-- **Timeout**: cada chamada tem timeout de 10 segundos
-- **Partial batch failure**: mensagens que falham são retornadas para a fila SQS reprocessar
+- **Tentativas na hora**: só para 429, 5xx e falha de conexão antes de a requisição sair. Até 3 tentativas, com espera de 0,5 s e 1 s
+- **Timeout**: cada chamada à Meta tem 10 s. Tempo esgotado não é repetido (a Meta pode ter recebido)
+- **Partial batch failure**: só as mensagens com resultado `retry` (e as inválidas) voltam para a fila
+- **Registro do resultado**: duas tentativas no app. Se as duas falharem, o log `[ENTREGA] Resultado não registrado no app` traz o id da mensagem na Meta de cada envio
 - **notifyViaWhatsapp=false**: mensagem é ignorada silenciosamente (não é retentada)
+
+### Ordem de publicação
+
+O app precisa estar com a rota no ar (deploy da Vercel com `WHATSAPP_DELIVERY_SECRET`) antes de a lambda nova subir. Se a lambda subir antes, a reserva falha, nada é enviado e as mensagens acabam na DLQ (dá para reenviar com Start DLQ redrive).
 
 ## Infra AWS
 

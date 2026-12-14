@@ -12,7 +12,7 @@ cd "$SCRIPT_DIR"
 # ==================== BUILD ====================
 echo "📦 Zipping lambda code..."
 rm -f "$ZIP_FILE"
-zip -j "$ZIP_FILE" index.mjs whatsappNotification.mjs
+zip -j "$ZIP_FILE" index.mjs whatsappNotification.mjs entregas.mjs
 
 echo "📤 Deploying to Lambda: $FUNCTION_NAME ($REGION)..."
 aws lambda update-function-code \

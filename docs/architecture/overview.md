@@ -112,8 +112,13 @@ POST /api/announcements (notifyViaWhatsapp: true)
     → sendWhatsappJobsBatch(queueUrl, jobs)
       → SQS SendMessageBatch
         → Lambda consumer
-          → WhatsApp Cloud API
+          → POST /api/internal/whatsapp (claim: reserva o envio de cada responsável)
+          → WhatsApp Cloud API (só os reservados)
+          → POST /api/internal/whatsapp (report: enviado, falhou, tentar de novo ou não confirmado)
 ```
+
+O envio é único: uma mensagem que a fila entregar de novo encontra a reserva e não vira um segundo
+WhatsApp. Detalhes em `lambda/whatsapp-notifier/README.md`.
 
 ## Multi-tenant
 

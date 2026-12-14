@@ -66,13 +66,19 @@ Uma entrada por destinatário **por provedor**. Se `notifyViaWhatsapp=true`, o m
 | delivered_at | DateTime? | Confirmação de entrega |
 | read_at | DateTime? | Quando foi lido |
 | confirmed_at | DateTime? | Quando confirmou leitura (se requiresConfirmation) |
-| provider_message_id | String? | ID no provedor externo |
-| error_code | String? | Código de erro |
+| claimed_at | DateTime? | Quando a lambda reservou o envio pelo WhatsApp (envio único) |
+| provider_message_id | String? | ID da mensagem na Meta (`wamid...`) |
+| error_code | String? | Código de erro (da Meta, ou `NO_PHONE`, `TIMEOUT`, `UNCONFIRMED`) |
 | error_message | String? | Mensagem de erro |
 
 **Unique:** `(announcement_id, user_id, provider)` — um registro por provedor por destinatário.
 
 **DeliveryStatus flow:** `PENDING → SENT → DELIVERED → READ → CONFIRMED` (ou `FAILED`)
+
+**Linha WHATSAPP (comunicados e atividades):** a lambda reserva o envio (`claimed_at`) antes de chamar a
+Meta e registra o resultado depois. `PENDING` com `claimed_at` e `error_code` `TIMEOUT`, `NETWORK` ou
+`UNCONFIRMED` quer dizer "não confirmado": a Meta pode ter recebido, e o envio não é repetido para o
+responsável não receber duas mensagens. `activity_recipients` tem os mesmos campos de envio.
 
 > `CONFIRMED` só é usado quando `requiresConfirmation=true`. Ver [view-tracking.md](./view-tracking.md) para detalhes.
 
