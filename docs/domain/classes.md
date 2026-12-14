@@ -165,6 +165,19 @@ Chamada digital por turma/disciplina. Status: PRESENT, ABSENT, LATE, EXCUSED.
 ### `Activity` (Atividades)
 Professor cria atividades com prazo para turma/disciplina. Sem submissions no MVP.
 
+**Evento da escola para várias turmas:** a secretaria cria um evento e escolhe as turmas. Fica um
+registro por turma (cada turma continua dona do seu, para professor e responsável verem só o que é
+deles), todos com o mesmo `group_id`. Calendários, listas, detalhe e painéis juntam os registros do
+mesmo envio num item só, com as turmas juntas ("3 turmas"). Regras em `src/lib/activities/envio.ts`:
+
+- O responsável com filhos em mais de uma turma vê o evento uma vez (para os filhos dele) e recebe um WhatsApp só
+- Na contagem de leituras, cada responsável conta uma vez
+- Abrir o evento marca como lido em todos os registros do envio
+- Evento de uma turma só fica sem `group_id`
+
+**Agenda do professor:** o que ele criou e os eventos da secretaria para as turmas dele (com as turmas
+dele no item, marcado "por Secretaria"). Lições de outros professores ficam de fora.
+
 ---
 
 ## Regras de Negócio

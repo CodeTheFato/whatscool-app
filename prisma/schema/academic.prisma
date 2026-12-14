@@ -72,6 +72,9 @@ model Activity {
   notifyWhatsapp Boolean      @default(false) @map("notify_whatsapp")
   aiGenerated    Boolean      @default(false) @map("ai_generated")
   publishedAt    DateTime?    @map("published_at")
+  // Evento da escola para várias turmas: um registro por turma, todos com o mesmo groupId.
+  // As telas juntam os registros do mesmo envio num item só (src/lib/activities/envio.ts).
+  groupId        String?      @map("group_id")
   createdAt      DateTime     @default(now()) @map("created_at")
   updatedAt      DateTime     @updatedAt @map("updated_at")
 
@@ -86,6 +89,7 @@ model Activity {
   @@index([schoolId, dueDate])
   @@index([schoolId, type])
   @@index([schoolId, classId])
+  @@index([schoolId, groupId])
   @@map("activities")
 }
 

@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
       return success(data)
     }
 
-    // Professor vê apenas suas atividades
+    // Professor vê as atividades dele e os eventos da secretaria para as turmas dele
     const { prisma } = await import("@/lib/prisma")
     const teacher = await prisma.teacher.findFirst({
       where: { userId: user.id, schoolId: user.schoolId },

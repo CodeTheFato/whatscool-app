@@ -13,6 +13,7 @@ import {
   UserRound,
 } from "lucide-react"
 import { getActivityTypeConfig, type ActivityType } from "./activity-types"
+import { nomeDasTurmas, todasAsTurmas } from "@/lib/activities/envio"
 
 export interface ActivityItem {
   id: string
@@ -27,6 +28,8 @@ export interface ActivityItem {
   publishedAt: string | null
   createdAt: string
   class?: { id: string; name: string; grade: string } | null
+  /** Evento para várias turmas: todas elas (a lista mostra o evento uma vez) */
+  classes?: { id: string; name: string; grade: string }[]
   subject?: { id: string; name: string } | null
   teacherName?: string
   totalRecipients?: number
@@ -52,6 +55,8 @@ export default function ActivityCard({ item, showStats, isSelected, onClick }: A
 
   const isOverdue =
     item.type === "HOMEWORK" && item.dueDate && new Date(item.dueDate) < new Date()
+
+  const turmas = item.classes?.length ? item.classes : item.class ? [item.class] : []
 
   return (
     <Card
@@ -147,10 +152,10 @@ export default function ActivityCard({ item, showStats, isSelected, onClick }: A
                 </span>
               )}
 
-              {item.class && (
-                <span className="flex items-center gap-1.5">
+              {turmas.length > 0 && (
+                <span className="flex items-center gap-1.5" title={todasAsTurmas(turmas)}>
                   <Users className="h-3.5 w-3.5" />
-                  {item.class.name}
+                  {nomeDasTurmas(turmas)}
                 </span>
               )}
 

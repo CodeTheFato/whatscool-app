@@ -1,5 +1,7 @@
+import { randomUUID } from "node:crypto"
 import { prisma } from "@/lib/prisma"
-import { ApiError } from "@/lib/api"
+import { ApiError } from "@/lib/api/errors"
+import { agruparPorEnvio, leiturasDoEnvio, primeiraLeitura, turmasDoEnvio } from "@/lib/activities/envio"
 import { recipientsWithPhone, sendWhatsappJobsBatch, type WhatsappJob } from "@/lib/aws/sqs"
 import type { ActivityFormValues } from "@/lib/validations/activity"
 import type { ActivityType } from "@prisma/client"
@@ -226,6 +228,10 @@ export const ActivityService = {
 
     const now = new Date()
     const createdActivities: { id: string; classId: string }[] = []
+    // Um registro por turma, todos do mesmo envio: as telas mostram o evento uma vez só
+    const groupId = targetClassIds.length > 1 ? randomUUID() : null
+    // Quem tem filhos em mais de uma turma recebe um WhatsApp só por evento
+    const avisadosPeloWhatsapp = new Set<string>()
 
     for (const classId of targetClassIds) {
       // Resolver pais da turma
@@ -258,8 +264,10 @@ export const ActivityService = {
         recipientUserIds = Array.from(parentIds)
       }
 
-      const whatsappRecipientIds =
+      const whatsappRecipientIds = (
         sendToParents && notifyWhatsapp ? recipientsWithPhone(recipientUserIds, recipientPhoneMap) : []
+      ).filter((id) => !avisadosPeloWhatsapp.has(id))
+      for (const id of whatsappRecipientIds) avisadosPeloWhatsapp.add(id)
 
       const result = await prisma.$transaction(async (tx) => {
         const activity = await tx.activity.create({
@@ -267,6 +275,7 @@ export const ActivityService = {
             schoolId,
             teacherId: null,
             classId,
+            groupId,
             title: title.trim(),
             description: description.trim(),
             type: "EVENT" as ActivityType,
@@ -359,15 +368,16 @@ export const ActivityService = {
         subject: { select: { id: true, name: true } },
         recipients: {
           where: { provider: "PLATFORM" },
-          select: { readAt: true },
+          select: { userId: true, readAt: true },
         },
       },
       orderBy: { createdAt: "desc" },
     })
 
-    return activities.map((a) => {
-      const totalRecipients = a.recipients.length
-      const readCount = a.recipients.filter((r) => r.readAt !== null).length
+    // Evento para várias turmas aparece uma vez, com as turmas juntas
+    return agruparPorEnvio(activities).map((envio) => {
+      const a = envio[0]
+      const classes = turmasDoEnvio(envio)
 
       return {
         id: a.id,
@@ -381,11 +391,11 @@ export const ActivityService = {
         aiGenerated: a.aiGenerated,
         publishedAt: a.publishedAt,
         createdAt: a.createdAt,
-        class: a.class,
+        class: classes[0] ?? a.class,
+        classes,
         subject: a.subject,
         teacherName: a.teacher?.user?.name ?? "Secretaria",
-        totalRecipients,
-        readCount,
+        ...leiturasDoEnvio(envio.flatMap((registro) => registro.recipients)),
       }
     })
   },
@@ -395,22 +405,34 @@ export const ActivityService = {
       ? { dueDate: { gte: new Date(filters.startDate), lte: new Date(filters.endDate), not: null } }
       : {}
 
+    // O que o professor criou e os eventos da secretaria para as turmas dele (lições de outros
+    // professores ficam de fora)
+    const turmasDoProfessor = await prisma.classTeacher.findMany({
+      where: { teacherId, schoolId },
+      select: { classId: true },
+    })
+    const classIds = turmasDoProfessor.map((t) => t.classId)
+
     const activities = await prisma.activity.findMany({
-      where: { schoolId, teacherId, ...dateFilter },
+      where: {
+        schoolId,
+        ...dateFilter,
+        OR: [{ teacherId }, { teacherId: null, type: "EVENT", classId: { in: classIds } }],
+      },
       include: {
         class: { select: { id: true, name: true, grade: true } },
         subject: { select: { id: true, name: true } },
         recipients: {
           where: { provider: "PLATFORM" },
-          select: { readAt: true },
+          select: { userId: true, readAt: true },
         },
       },
       orderBy: { createdAt: "desc" },
     })
 
-    return activities.map((a) => {
-      const totalRecipients = a.recipients.length
-      const readCount = a.recipients.filter((r) => r.readAt !== null).length
+    return agruparPorEnvio(activities).map((envio) => {
+      const a = envio[0]
+      const classes = turmasDoEnvio(envio)
 
       return {
         id: a.id,
@@ -424,10 +446,12 @@ export const ActivityService = {
         aiGenerated: a.aiGenerated,
         publishedAt: a.publishedAt,
         createdAt: a.createdAt,
-        class: a.class,
+        class: classes[0] ?? a.class,
+        classes,
         subject: a.subject,
-        totalRecipients,
-        readCount,
+        // Só os eventos da secretaria levam autor: o resto é do próprio professor
+        teacherName: a.teacherId ? undefined : "Secretaria",
+        ...leiturasDoEnvio(envio.flatMap((registro) => registro.recipients)),
       }
     })
   },
@@ -441,6 +465,18 @@ export const ActivityService = {
         },
         class: { select: { id: true, name: true, grade: true } },
         subject: { select: { id: true, name: true } },
+      },
+    })
+
+    if (!activity) {
+      throw new ApiError(404, "Atividade não encontrada")
+    }
+
+    // Evento para várias turmas: o detalhe mostra todas as turmas e cada responsável uma vez
+    const envio = await prisma.activity.findMany({
+      where: activity.groupId ? { schoolId, groupId: activity.groupId } : { id: activity.id },
+      select: {
+        class: { select: { id: true, name: true, grade: true } },
         recipients: {
           where: { provider: "PLATFORM" },
           include: {
@@ -451,9 +487,12 @@ export const ActivityService = {
       },
     })
 
-    if (!activity) {
-      throw new ApiError(404, "Atividade não encontrada")
+    const porResponsavel = new Map<string, (typeof envio)[number]["recipients"][number]>()
+    for (const r of envio.flatMap((registro) => registro.recipients)) {
+      const anterior = porResponsavel.get(r.userId)
+      if (!anterior || (!anterior.readAt && r.readAt)) porResponsavel.set(r.userId, r)
     }
+    const classes = turmasDoEnvio(envio)
 
     return {
       id: activity.id,
@@ -470,9 +509,10 @@ export const ActivityService = {
       teacher: activity.teacher?.user
         ? { id: activity.teacher.user.id, name: activity.teacher.user.name }
         : null,
-      class: activity.class,
+      class: classes[0] ?? activity.class,
+      classes,
       subject: activity.subject,
-      recipients: activity.recipients.map((r) => ({
+      recipients: [...porResponsavel.values()].map((r) => ({
         id: r.id,
         user: r.user,
         status: r.status,
@@ -542,26 +582,39 @@ export const ActivityService = {
       orderBy: { createdAt: "desc" },
     })
 
-    return activities.map((a) => ({
-      id: a.id,
-      title: a.title,
-      description: a.description,
-      type: a.type,
-      dueDate: a.dueDate,
-      publishedAt: a.publishedAt,
-      createdAt: a.createdAt,
-      teacherName: a.teacher?.user?.name ?? "Secretaria",
-      class: a.class,
-      subject: a.subject,
-      readAt: a.recipients[0]?.readAt ?? null,
-      unread: !a.recipients[0]?.readAt,
-      studentNames: filhosPorTurma.get(a.classId) ?? [],
-    }))
+    // Filhos em mais de uma turma do mesmo evento: o evento aparece uma vez, para todos eles
+    return agruparPorEnvio(activities).map((envio) => {
+      const a = envio[0]
+      const classes = turmasDoEnvio(envio)
+      const readAt = primeiraLeitura(envio.map((registro) => registro.recipients[0]?.readAt))
+      const studentNames = [...new Set(envio.flatMap((registro) => filhosPorTurma.get(registro.classId) ?? []))]
+
+      return {
+        id: a.id,
+        title: a.title,
+        description: a.description,
+        type: a.type,
+        dueDate: a.dueDate,
+        publishedAt: a.publishedAt,
+        createdAt: a.createdAt,
+        teacherName: a.teacher?.user?.name ?? "Secretaria",
+        class: classes[0] ?? a.class,
+        classes,
+        subject: a.subject,
+        readAt,
+        unread: !readAt,
+        studentNames,
+      }
+    })
   },
 
   async markRead(activityId: string, userId: string) {
+    // Evento para várias turmas: abrir uma vez marca como lido em todos os registros do envio
+    const activity = await prisma.activity.findUnique({ where: { id: activityId }, select: { groupId: true } })
+    const doEnvio = activity?.groupId ? { activity: { groupId: activity.groupId } } : { activityId }
+
     const updated = await prisma.activityRecipient.updateMany({
-      where: { activityId, userId, provider: "PLATFORM", readAt: null },
+      where: { ...doEnvio, userId, provider: "PLATFORM", readAt: null },
       data: { readAt: new Date(), status: "READ" },
     })
 

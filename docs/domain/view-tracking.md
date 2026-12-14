@@ -149,6 +149,10 @@ Criar atividade (sendToParents=true por padrão)
     → Envia jobs para SQS
 ```
 
+Evento da escola para várias turmas: um registro por turma, com o mesmo `group_id`. O responsável
+tem uma linha PLATFORM em cada registro das turmas dos filhos, mas uma linha WHATSAPP só (no primeiro).
+A contagem de leituras junta as linhas pelo responsável, e abrir o evento marca todas como lidas.
+
 ### 2.3 Fluxo — Visualização automática
 
 ```
