@@ -20,6 +20,8 @@ model School {
   // IA: ligada ou não e a cota mensal em "usos" (src/lib/uso-ia/regras.ts). O admin da plataforma muda.
   aiEnabled      Boolean @default(true) @map("ai_enabled")
   aiMonthlyLimit Int     @default(2000) @map("ai_monthly_limit")
+  // Fim da implantação: até aqui nenhum aviso vai para os pais pelo WhatsApp e nenhum convite sai sozinho
+  onboardedAt    DateTime? @map("onboarded_at")
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 

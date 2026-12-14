@@ -39,6 +39,7 @@ export const sidebarMenus: Record<UserRole, MenuItem[]> = {
     { label: 'Professores', href: '/secretary/teachers', icon: 'GraduationCap' },
     { label: 'Turmas', href: '/secretary/classes', icon: 'School' },
     { label: 'Comunicação', href: '/secretary/communication', icon: 'MessageSquare' },
+    { label: 'Convites', href: '/secretary/convites', icon: 'Send' },
     { label: 'Uso de IA', href: '/secretary/ia', icon: 'Sparkles' },
   ],
   teacher: [
@@ -55,5 +56,6 @@ export const sidebarMenus: Record<UserRole, MenuItem[]> = {
     { label: 'Calendário', href: '/parents/calendar', icon: 'CalendarDays' },
     { label: 'Filhos', href: '/parents/children', icon: 'Users' },
     { label: 'Comunicação', href: '/parents/messages', icon: 'MessageSquare' },
+    { label: 'Minha conta', href: '/parents/conta', icon: 'UserCog' },
   ],
 }

@@ -1,10 +1,10 @@
 import { prisma } from "@/lib/prisma"
-import { ApiError } from "@/lib/api"
-import { randomBytes } from "crypto"
-import { hash } from "bcryptjs"
+import { ApiError } from "@/lib/api/errors"
+import { normalizarEmail } from "@/lib/acesso/destino"
+import { ConviteService } from "./convite.service"
 import { normalizePhoneToInternational } from "@/lib/utils/masks"
 import type { UserRole } from "@prisma/client"
-import type { AuthUser } from "@/lib/api"
+import type { AuthUser } from "@/lib/api/auth"
 
 // Contas que o admin da plataforma cria pela tela de usuários (decisão do item 11 do QA).
 // Professores, alunos e responsáveis entram pelos cadastros da secretaria.
@@ -52,26 +52,26 @@ export const UserService = {
     if (!school) {
       throw new ApiError(404, "Escola não encontrada")
     }
-    return UserService.create(schoolId, body)
+    const resultado = await UserService.create(schoolId, body)
+    // A secretaria precisa entrar para implantar a escola: o convite sai na hora
+    const convite = await ConviteService.enviarSemFalhar(resultado.user.id, admin.id)
+    return { ...resultado, convite }
   },
 
   async create(schoolId: string, body: { name: string; email: string; role: string; phone?: string }) {
-    const { name, email, role, phone } = body
+    const { name, role, phone } = body
+    const email = body.email ? normalizarEmail(body.email) : ""
 
     if (!name || !email || !role) {
       throw new ApiError(400, "Campos obrigatórios faltando")
     }
 
     const existing = await prisma.user.findFirst({
-      where: { email, schoolId },
+      where: { email: { equals: email, mode: "insensitive" }, schoolId },
     })
     if (existing) {
       throw new ApiError(409, "Email já cadastrado nesta escola")
     }
-
-    const activationToken = randomBytes(32).toString("hex")
-    const tokenExpiry = new Date()
-    tokenExpiry.setHours(tokenExpiry.getHours() + 48)
 
     const newUser = await prisma.user.create({
       data: {
@@ -85,16 +85,6 @@ export const UserService = {
       },
     })
 
-    await prisma.verificationToken.create({
-      data: {
-        identifier: email,
-        token: activationToken,
-        expires: tokenExpiry,
-      },
-    })
-
-    console.info(`[convite] Convite de ativação gerado. userId=${newUser.id}`)
-
     return {
       user: {
         id: newUser.id,
@@ -104,147 +94,5 @@ export const UserService = {
       },
       message: "Usuário criado. A conta fica aguardando ativação.",
     }
-  },
-
-  async activate(body: { token: string; email: string; password: string }) {
-    const { token, email, password } = body
-
-    if (!token || !email || !password) {
-      throw new ApiError(400, "Token, email e senha são obrigatórios")
-    }
-    if (password.length < 6) {
-      throw new ApiError(400, "A senha deve ter no mínimo 6 caracteres")
-    }
-
-    const user = await prisma.user.findFirst({
-      where: { email, isActive: false },
-    })
-    if (!user) {
-      throw new ApiError(404, "Usuário não encontrado ou já ativado")
-    }
-
-    // Validate token (mock 123456 or real)
-    if (token !== "123456") {
-      const verificationToken = await prisma.verificationToken.findUnique({
-        where: { identifier_token: { identifier: email, token } },
-      })
-
-      if (!verificationToken || verificationToken.expires < new Date()) {
-        throw new ApiError(400, "Token inválido ou expirado")
-      }
-
-      await prisma.verificationToken.delete({
-        where: { identifier_token: { identifier: email, token } },
-      })
-    }
-
-    const hashedPassword = await hash(password, 10)
-
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { password: hashedPassword, isActive: true },
-    })
-
-    return {
-      success: true,
-      message: "Conta ativada com sucesso!",
-      user: { id: user.id, name: user.name, email: user.email, role: user.role },
-    }
-  },
-
-  async validateToken(body: { token: string; email: string }) {
-    const { token, email } = body
-
-    if (!token || !email) {
-      throw new ApiError(400, "Token e email são obrigatórios")
-    }
-
-    // Mock token for dev
-    if (token === "123456") {
-      const user = await prisma.user.findFirst({
-        where: { email, isActive: false },
-        include: { school: true },
-      })
-      if (!user) {
-        throw new ApiError(404, "Usuário não encontrado ou já ativado")
-      }
-      return {
-        valid: true,
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          schoolId: user.schoolId,
-          schoolName: user.school.name,
-        },
-      }
-    }
-
-    const verificationToken = await prisma.verificationToken.findUnique({
-      where: { identifier_token: { identifier: email, token } },
-    })
-    if (!verificationToken) {
-      throw new ApiError(400, "Token inválido ou expirado")
-    }
-    if (verificationToken.expires < new Date()) {
-      throw new ApiError(400, "Token expirado. Solicite um novo código.")
-    }
-
-    const user = await prisma.user.findFirst({
-      where: { email, isActive: false },
-      include: { school: true },
-    })
-    if (!user) {
-      throw new ApiError(404, "Usuário não encontrado ou já ativado")
-    }
-
-    return {
-      valid: true,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        schoolId: user.schoolId,
-        schoolName: user.school.name,
-      },
-    }
-  },
-
-  async resendActivation(email: string) {
-    if (!email) {
-      throw new ApiError(400, "Email é obrigatório")
-    }
-
-    const user = await prisma.user.findFirst({
-      where: { email, isActive: false },
-      include: { school: true },
-    })
-
-    if (!user) {
-      // Security: don't reveal if email exists
-      return { message: "Se o email existir, um novo código será enviado." }
-    }
-
-    await prisma.verificationToken.deleteMany({
-      where: { identifier: email },
-    })
-
-    const activationToken = randomBytes(32).toString("hex")
-    const tokenExpiry = new Date()
-    tokenExpiry.setHours(tokenExpiry.getHours() + 48)
-
-    await prisma.verificationToken.create({
-      data: {
-        identifier: email,
-        token: activationToken,
-        expires: tokenExpiry,
-      },
-    })
-
-    console.info(`[convite] Convite de ativação reenviado. userId=${user.id}`)
-
-    return { message: "Código de ativação reenviado com sucesso." }
   },
 }

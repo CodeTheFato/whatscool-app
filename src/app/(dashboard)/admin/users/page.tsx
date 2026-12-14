@@ -1,7 +1,8 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Search, Plus, Trash2, Edit, Eye, Filter } from "lucide-react"
+import { Search, Plus, Trash2, Edit, Eye, Filter, Send } from "lucide-react"
+import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -26,7 +27,19 @@ interface User {
 function statusDaConta(user: User) {
   if (user.role === "STUDENT") return { label: "Sem acesso", className: "bg-gray-100 text-gray-600" }
   if (user.isActive) return { label: "Ativo", className: "bg-green-100 text-green-700" }
-  return { label: "Aguardando ativação", className: "bg-amber-100 text-amber-800" }
+  return { label: "Não entrou ainda", className: "bg-amber-100 text-amber-800" }
+}
+
+// O administrador reenvia o convite só para a secretaria (as outras pessoas são da escola)
+const PAPEIS_QUE_O_ADMIN_CONVIDA = ["SECRETARY", "ADMIN"]
+
+async function reenviarConvite(user: User) {
+  const resposta = await fetch(`/api/convites/${user.id}`, { method: "POST" })
+  const dados = await resposta.json().catch(() => ({}))
+  if (!resposta.ok) return toast.error(dados.error || "Não foi possível reenviar o convite")
+  const resultado = dados.data ?? dados
+  if (resultado.enviado) toast.success(`Convite reenviado para ${user.name.split(" ")[0]}.`)
+  else toast.error(resultado.erro || "O convite não saiu. Confira o e-mail.")
 }
 
 export default function AdminUsersPage() {
@@ -245,6 +258,16 @@ export default function AdminUsersPage() {
                     </td>
                     <td className="p-4">
                       <div className="flex items-center gap-2">
+                        {!user.isActive && PAPEIS_QUE_O_ADMIN_CONVIDA.includes(user.role) && (
+                          <button
+                            className="p-1.5 hover:bg-accent rounded transition-colors text-green-700"
+                            title="Reenviar convite"
+                            aria-label={`Reenviar convite para ${user.name}`}
+                            onClick={() => reenviarConvite(user)}
+                          >
+                            <Send className="w-4 h-4" />
+                          </button>
+                        )}
                         <button className="p-1.5 hover:bg-accent rounded transition-colors text-blue-600">
                           <Eye className="w-4 h-4" />
                         </button>

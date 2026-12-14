@@ -114,7 +114,7 @@ export default function NovoAlunoPage() {
         healthInfo: form.healthInfo || undefined,
       }
 
-      if (showParent2 && form.parent2Name && form.parent2Email) {
+      if (showParent2 && form.parent2Name && form.parent2Phone) {
         body.parent2Name = form.parent2Name
         body.parent2Email = form.parent2Email
         body.parent2Phone = form.parent2Phone

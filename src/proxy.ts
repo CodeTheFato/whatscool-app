@@ -26,8 +26,8 @@ export async function proxy(req: NextRequest) {
 
   if (!isProtected) return NextResponse.next()
 
-  // Não autenticado → login
-  if (!token) {
+  // Não autenticado, ou sessão derrubada (senha nova, celular trocado pela escola) → login
+  if (!token || token.invalida) {
     const loginUrl = new URL("/login", req.url)
     loginUrl.searchParams.set("callbackUrl", pathname)
     return NextResponse.redirect(loginUrl)

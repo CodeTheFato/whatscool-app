@@ -112,14 +112,18 @@ export function StudentForm({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="dateOfBirth">Data de nascimento</Label>
+              <Label htmlFor="dateOfBirth">
+                Data de nascimento <span className="text-destructive">*</span>
+              </Label>
               <Input
                 id="dateOfBirth"
                 type="date"
                 value={form.dateOfBirth}
                 onChange={(e) => onUpdate("dateOfBirth", e.target.value)}
                 disabled={disabled}
+                {...invalidProps("dateOfBirth", errors.dateOfBirth)}
               />
+              <FieldError id="dateOfBirth-erro" message={errors.dateOfBirth} />
             </div>
 
             <div className="space-y-2">

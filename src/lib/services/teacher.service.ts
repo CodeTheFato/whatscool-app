@@ -1,5 +1,11 @@
 import { prisma } from "@/lib/prisma"
-import { ApiError } from "@/lib/api"
+import { createElement } from "react"
+import { ApiError } from "@/lib/api/errors"
+import { normalizarEmail } from "@/lib/acesso/destino"
+import { enviarEmail } from "@/lib/email"
+import { AvisoTrocaDeEmail } from "@/emails/AvisoTrocaDeEmail"
+import { ConviteService } from "./convite.service"
+import { ImplantacaoService } from "./implantacao.service"
 import { unmask, normalizePhoneToInternational } from "@/lib/utils/masks"
 import { getSchoolTeachers } from "@/lib/queries/teachers"
 import type { z } from "zod"
@@ -88,13 +94,14 @@ export const TeacherService = {
     }
   },
 
-  async create(schoolId: string, data: TeacherCreateData) {
+  async create(schoolId: string, data: TeacherCreateData, autorId: string | null = null) {
+    data = { ...data, email: normalizarEmail(data.email) }
     const cleanPhone = data.phone ? normalizePhoneToInternational(data.phone) : null
     const cleanCpf = data.cpf ? unmask(data.cpf) : null
 
     // Check email uniqueness
     const existingUser = await prisma.user.findFirst({
-      where: { email: data.email, schoolId },
+      where: { email: { equals: data.email, mode: "insensitive" }, schoolId },
     })
     if (existingUser) {
       throw new ApiError(409, "Email já cadastrado nesta escola")
@@ -171,6 +178,11 @@ export const TeacherService = {
 
     console.info(`[cadastro] Professor cadastrado. teacherId=${result.teacher.id} vinculos=${data.assignments?.length ?? 0}`)
 
+    // Depois da implantação, o convite sai na hora; durante a implantação, a secretaria envia em lote
+    const convite = (await ImplantacaoService.escolaImplantada(schoolId))
+      ? await ConviteService.enviarSemFalhar(result.teacherUser.id, autorId)
+      : null
+
     return {
       teacher: {
         id: result.teacher.id,
@@ -178,11 +190,13 @@ export const TeacherService = {
         email: result.teacherUser.email,
         registrationId: result.teacher.registrationId,
       },
+      convite,
       message: "Professor cadastrado com sucesso!",
     }
   },
 
-  async update(schoolId: string, id: string, data: TeacherUpdateData) {
+  async update(schoolId: string, id: string, data: TeacherUpdateData, autorId: string | null = null) {
+    data = { ...data, email: normalizarEmail(data.email) }
     const cleanPhone = data.phone ? normalizePhoneToInternational(data.phone) : null
     const cleanCpf = data.cpf ? unmask(data.cpf) : null
 
@@ -195,9 +209,10 @@ export const TeacherService = {
     }
 
     // Check email uniqueness
+    const emailMudou = Boolean(teacher.user?.email) && normalizarEmail(teacher.user!.email!) !== data.email
     if (teacher.user && data.email !== teacher.user.email) {
       const dup = await prisma.user.findFirst({
-        where: { email: data.email, schoolId, id: { not: teacher.userId! } },
+        where: { email: { equals: data.email, mode: "insensitive" }, schoolId, id: { not: teacher.userId! } },
       })
       if (dup) {
         throw new ApiError(409, "Email já cadastrado nesta escola")
@@ -236,7 +251,13 @@ export const TeacherService = {
       if (teacher.userId) {
         await tx.user.update({
           where: { id: teacher.userId },
-          data: { name: data.name, email: data.email, phone: cleanPhone },
+          data: {
+            name: data.name,
+            email: data.email,
+            phone: cleanPhone,
+            // E-mail novo: a sessão aberta com o antigo cai
+            ...(emailMudou ? { sessionVersion: { increment: 1 }, emailBouncedAt: null } : {}),
+          },
         })
       }
 
@@ -272,6 +293,20 @@ export const TeacherService = {
 
       return updatedTeacher
     })
+
+    // Troca de e-mail: aviso para o endereço antigo e, se a pessoa ainda não entrou, convite no novo
+    if (emailMudou && teacher.user) {
+      const escola = await prisma.school.findUnique({ where: { id: schoolId }, select: { name: true } })
+      await enviarEmail({
+        para: teacher.user.email!,
+        assunto: "O e-mail da sua conta no Whatscool foi trocado",
+        react: createElement(AvisoTrocaDeEmail, { nome: teacher.user.name, escola: escola?.name ?? "A escola" }),
+        registro: { tipo: "aviso-troca-de-email" },
+      })
+      if (!teacher.user.isActive && (await ImplantacaoService.escolaImplantada(schoolId))) {
+        await ConviteService.enviarSemFalhar(teacher.user.id, autorId)
+      }
+    }
 
     return { message: "Professor atualizado com sucesso", teacherId: result.id }
   },
