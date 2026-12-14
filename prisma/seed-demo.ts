@@ -5,8 +5,11 @@
  *   DATABASE_URL=<banco local> npx tsx prisma/seed.ts
  *   DATABASE_URL=<banco local> npx tsx prisma/seed-demo.ts
  *
- * NUNCA rode contra um banco de produção. Telefones ficam nulos de propósito,
- * para nenhum envio de WhatsApp sair com esses dados.
+ * Num banco remoto (o Supabase de testes), as contas precisam de uma senha própria, porque
+ * a senha local (demo123) e os e-mails estão neste repositório público:
+ *   SEED_DEMO_PASSWORD=<senha com 12 ou mais caracteres> npx tsx prisma/seed-demo.ts
+ *
+ * Telefones ficam nulos de propósito, para nenhum envio de WhatsApp sair com esses dados.
  */
 import "dotenv/config"
 import { PrismaPg } from "@prisma/adapter-pg"
@@ -14,15 +17,19 @@ import { PrismaClient, type ClassTeacherRole } from "@prisma/client"
 import bcrypt from "bcryptjs"
 
 const connectionString = `${process.env.DATABASE_URL}`
-if (!/localhost|127\.0\.0\.1/.test(connectionString)) {
-  console.error("❌ seed-demo só roda em banco local (DATABASE_URL precisa apontar para localhost).")
+const BANCO_LOCAL = /@(localhost|127\.0\.0\.1)(:\d+)?\//.test(connectionString)
+const SENHA_REMOTA = process.env.SEED_DEMO_PASSWORD
+if (!BANCO_LOCAL && (!SENHA_REMOTA || SENHA_REMOTA.length < 12 || SENHA_REMOTA === "demo123")) {
+  console.error(
+    "❌ Banco remoto: defina SEED_DEMO_PASSWORD com pelo menos 12 caracteres. A senha local (demo123) é pública.",
+  )
   process.exit(1)
 }
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) })
 
 const SCHOOL_ID = "seed-school-1"
-const DEMO_PASSWORD = "demo123"
+const DEMO_PASSWORD = BANCO_LOCAL ? "demo123" : (SENHA_REMOTA as string)
 
 const daysAgo = (d: number, hour = 9) => {
   const date = new Date()
@@ -490,8 +497,12 @@ async function main() {
   })
 
   console.log("✅ Dados de demonstração criados.\n")
-  console.log(`📝 Acessos (senha de todos: ${DEMO_PASSWORD}; admin usa admin123):`)
-  console.log("   Admin:       admin@whatschool.com.br")
+  if (BANCO_LOCAL) {
+    console.log(`📝 Acessos (senha de todos: ${DEMO_PASSWORD}; admin usa admin123):`)
+    console.log("   Admin:       admin@whatschool.com.br")
+  } else {
+    console.log("📝 Acessos (senha de todos: a de SEED_DEMO_PASSWORD):")
+  }
   console.log("   Secretaria:  secretaria@demo.whatschool.com")
   console.log("   Professora:  professora@demo.whatschool.com")
   console.log("   Responsável: pai@demo.whatschool.com")
