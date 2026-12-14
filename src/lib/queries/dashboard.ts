@@ -2,6 +2,7 @@
 import type { ActivityType, AnnouncementAudienceType, Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { getTeacherClassIds } from "@/lib/queries/classes"
+import { agruparPorEnvio, nomeDasTurmas, turmasDoEnvio } from "@/lib/activities/envio"
 
 const FUSO = "America/Sao_Paulo"
 
@@ -33,13 +34,26 @@ export interface ComunicadoResumo {
 }
 
 async function proximasAtividades(where: Prisma.ActivityWhereInput, limite = 5): Promise<ProximaAtividade[]> {
+  // Evento para várias turmas tem um registro por turma: busca a mais e junta antes de cortar
   const atividades = await prisma.activity.findMany({
     where: { ...where, dueDate: { gte: inicioDeHoje() } },
-    orderBy: { dueDate: "asc" },
-    take: limite,
-    select: { id: true, title: true, type: true, dueDate: true, class: { select: { name: true } } },
+    orderBy: [{ dueDate: "asc" }, { createdAt: "asc" }],
+    take: limite * 10,
+    select: {
+      id: true,
+      title: true,
+      type: true,
+      dueDate: true,
+      groupId: true,
+      class: { select: { id: true, name: true, grade: true } },
+    },
   })
-  return atividades.map((a) => ({ id: a.id, title: a.title, type: a.type, dueDate: a.dueDate!, className: a.class.name }))
+  return agruparPorEnvio(atividades)
+    .slice(0, limite)
+    .map((envio) => {
+      const a = envio[0]
+      return { id: a.id, title: a.title, type: a.type, dueDate: a.dueDate!, className: nomeDasTurmas(turmasDoEnvio(envio)) }
+    })
 }
 
 async function comunicadosRecentes(where: Prisma.AnnouncementWhereInput, limite = 5): Promise<ComunicadoResumo[]> {

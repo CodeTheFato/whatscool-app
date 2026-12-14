@@ -23,6 +23,7 @@ import {
   Monitor,
 } from "lucide-react"
 import { getActivityTypeConfig, type ActivityType } from "./activity-types"
+import { todasAsTurmas } from "@/lib/activities/envio"
 
 interface Recipient {
   id: string
@@ -45,6 +46,8 @@ interface ActivityDetail {
   createdAt: string
   teacher: { id: string; name: string } | null
   class: { id: string; name: string; grade: string } | null
+  /** Evento para várias turmas: todas elas */
+  classes?: { id: string; name: string; grade: string }[]
   subject: { id: string; name: string } | null
   recipients: Recipient[]
 }
@@ -82,6 +85,7 @@ export default function ActivityDetailDrawer({ activityId, onClose }: ActivityDe
 
   const config = getActivityTypeConfig(activity?.type ?? "HOMEWORK")
   const TypeIcon = config.icon
+  const turmas = activity?.classes?.length ? activity.classes : activity?.class ? [activity.class] : []
   const readCount = activity?.recipients?.filter((r) => r.readAt).length ?? 0
   const totalRecipients = activity?.recipients?.length ?? 0
 
@@ -163,16 +167,18 @@ export default function ActivityDetailDrawer({ activityId, onClose }: ActivityDe
             {/* Info cards */}
             <div className="px-6 py-4">
               <div className="grid grid-cols-2 gap-3">
-                {activity.class && (
-                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-gray-50">
+                {turmas.length > 0 && (
+                  <div
+                    className={`flex items-center gap-2.5 p-3 rounded-xl bg-gray-50 ${
+                      turmas.length > 1 ? "col-span-2" : ""
+                    }`}
+                  >
                     <Users className="h-4 w-4 text-gray-400" />
                     <div>
                       <p className="text-[10px] uppercase tracking-wider text-gray-400 font-medium">
-                        Turma
+                        {turmas.length > 1 ? `${turmas.length} turmas` : "Turma"}
                       </p>
-                      <p className="text-sm font-semibold text-gray-700">
-                        {activity.class.name}
-                      </p>
+                      <p className="text-sm font-semibold text-gray-700">{todasAsTurmas(turmas)}</p>
                     </div>
                   </div>
                 )}
