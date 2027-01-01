@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { prisma } from "@/lib/prisma"
 import { ApiError } from "@/lib/api/errors"
 import { agruparPorEnvio, leiturasDoEnvio, primeiraLeitura, turmasDoEnvio } from "@/lib/activities/envio"
+import { escolaImplantada } from "@/lib/acesso/implantacao"
 import { recipientsWithPhone, sendWhatsappJobsBatch, type WhatsappJob } from "@/lib/aws/sqs"
 import type { ActivityFormValues } from "@/lib/validations/activity"
 import type { ActivityType } from "@prisma/client"
@@ -78,8 +79,10 @@ export const ActivityService = {
       }
     }
 
+    // Escola em implantação: o registro fica na plataforma, sem WhatsApp
+    const implantada = sendToParents && notifyWhatsapp ? await escolaImplantada(schoolId) : false
     const whatsappRecipientIds =
-      sendToParents && notifyWhatsapp ? recipientsWithPhone(recipientUserIds, recipientPhoneMap) : []
+      sendToParents && notifyWhatsapp && implantada ? recipientsWithPhone(recipientUserIds, recipientPhoneMap) : []
 
     // Persistir em transação
     const now = new Date()
@@ -231,7 +234,9 @@ export const ActivityService = {
     // Um registro por turma, todos do mesmo envio: as telas mostram o evento uma vez só
     const groupId = targetClassIds.length > 1 ? randomUUID() : null
     // Quem tem filhos em mais de uma turma recebe um WhatsApp só por evento
-    const avisadosPeloWhatsapp = new Set<string>()
+    // Cada celular recebe um WhatsApp por evento, mesmo com filhos em várias turmas
+    const celularesAvisados = new Set<string>()
+    const implantada = await escolaImplantada(schoolId)
 
     for (const classId of targetClassIds) {
       // Resolver pais da turma
@@ -264,10 +269,10 @@ export const ActivityService = {
         recipientUserIds = Array.from(parentIds)
       }
 
-      const whatsappRecipientIds = (
-        sendToParents && notifyWhatsapp ? recipientsWithPhone(recipientUserIds, recipientPhoneMap) : []
-      ).filter((id) => !avisadosPeloWhatsapp.has(id))
-      for (const id of whatsappRecipientIds) avisadosPeloWhatsapp.add(id)
+      const whatsappRecipientIds =
+        sendToParents && notifyWhatsapp && implantada
+          ? recipientsWithPhone(recipientUserIds, recipientPhoneMap, celularesAvisados)
+          : []
 
       const result = await prisma.$transaction(async (tx) => {
         const activity = await tx.activity.create({

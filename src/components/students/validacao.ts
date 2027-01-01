@@ -10,6 +10,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const ORDEM: (keyof StudentFormState)[] = [
   "studentName",
   "studentEmail",
+  "dateOfBirth",
   "registrationId",
   "parent1Name",
   "parent1Email",
@@ -27,9 +28,9 @@ function validarResponsavel(form: StudentFormState, prefixo: "parent1" | "parent
   const digitos = form[`${prefixo}Phone`].replace(/\D/g, "")
 
   if (nome.length < 3) erros[`${prefixo}Name`] = "Informe o nome completo do responsável."
-  if (!email) erros[`${prefixo}Email`] = "Informe o e-mail do responsável."
-  else if (!EMAIL.test(email)) erros[`${prefixo}Email`] = "E-mail inválido."
-  if (!digitos) erros[`${prefixo}Phone`] = "Informe o WhatsApp ou telefone do responsável."
+  // E-mail é opcional: o responsável entra pelo celular
+  if (email && !EMAIL.test(email)) erros[`${prefixo}Email`] = "E-mail inválido."
+  if (!digitos) erros[`${prefixo}Phone`] = "Informe o celular (WhatsApp) do responsável."
   else if (digitos.length < 10) erros[`${prefixo}Phone`] = "Telefone incompleto: informe o DDD e o número."
   if (!form[`${prefixo}Kinship`]) erros[`${prefixo}Kinship`] = "Selecione o parentesco."
 }
@@ -39,6 +40,8 @@ export function validarAluno(form: StudentFormState, comSegundoResponsavel: bool
 
   if (form.studentName.trim().length < 3) erros.studentName = "Informe o nome completo do aluno."
   if (form.studentEmail.trim() && !EMAIL.test(form.studentEmail.trim())) erros.studentEmail = "E-mail inválido."
+  // O responsável confirma esta data ao entrar num aparelho novo
+  if (!form.dateOfBirth) erros.dateOfBirth = "Informe a data de nascimento do aluno."
 
   validarResponsavel(form, "parent1", erros)
 

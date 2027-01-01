@@ -1,0 +1,121 @@
+// ==================== CADASTRO E PRIMEIRO ACESSO ====================
+// Convites, códigos de acesso dos responsáveis, consentimento e trocas de celular (docs/domain/acesso.md).
+// Tokens e códigos ficam só como hash: quem lê o banco não consegue entrar com eles.
+
+enum AuthTokenPurpose {
+  INVITE
+  PASSWORD_RESET
+}
+
+enum AuthChannel {
+  EMAIL
+  WHATSAPP
+}
+
+// Link de uso único: convite (7 dias) ou redefinição de senha (1 hora).
+model AuthToken {
+  id          String           @id @default(uuid())
+  userId      String           @map("user_id")
+  purpose     AuthTokenPurpose
+  tokenHash   String           @unique @map("token_hash")
+  expiresAt   DateTime         @map("expires_at")
+  // Canais em que o link saiu e o erro do último envio, para o painel "Quem já entrou"
+  sentVia     AuthChannel[]    @map("sent_via")
+  sentAt      DateTime?        @map("sent_at")
+  sendError   String?          @map("send_error")
+  usedAt      DateTime?        @map("used_at")
+  createdById String?          @map("created_by_id")
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@map("auth_tokens")
+}
+
+enum LoginCodePurpose {
+  LOGIN
+  PHONE_CHANGE
+}
+
+// Código de 6 dígitos enviado para um celular (WhatsApp) ou e-mail.
+// Depois de conferido, vira um "ticket" de 15 minutos que conclui a entrada (escolha da conta,
+// data de nascimento num aparelho novo e aceite dos termos).
+model LoginCode {
+  id             String           @id @default(uuid())
+  purpose        LoginCodePurpose
+  channel        AuthChannel
+  // Celular no formato +55 ou e-mail em minúsculas
+  destination    String
+  // Na troca de celular: quem pediu
+  userId         String?          @map("user_id")
+  codeHash       String           @map("code_hash")
+  attempts       Int              @default(0)
+  expiresAt      DateTime         @map("expires_at")
+  verifiedAt     DateTime?        @map("verified_at")
+  ticketHash     String?          @unique @map("ticket_hash")
+  ticketAttempts Int              @default(0) @map("ticket_attempts")
+  usedAt         DateTime?        @map("used_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  @@index([destination, createdAt])
+  @@map("login_codes")
+}
+
+// Aceite dos termos e do recebimento pelo WhatsApp (LGPD): quando, por onde e qual versão.
+model Consent {
+  id            String    @id @default(uuid())
+  userId        String    @map("user_id")
+  termsVersion  String    @map("terms_version")
+  channel       String
+  whatsappOptIn Boolean   @map("whatsapp_opt_in")
+  acceptedAt    DateTime  @default(now()) @map("accepted_at")
+  revokedAt     DateTime? @map("revoked_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("consents")
+}
+
+// Aparelho em que o responsável já confirmou a data de nascimento de um filho.
+// O cookie guarda um valor aleatório; aqui fica só o hash.
+model KnownDevice {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  deviceHash String   @map("device_hash")
+  createdAt  DateTime @default(now()) @map("created_at")
+  lastSeenAt DateTime @default(now()) @map("last_seen_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, deviceHash])
+  @@map("known_devices")
+}
+
+// Histórico das trocas de celular: pelo próprio responsável (SELF) ou pela escola (SCHOOL).
+model PhoneChange {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  oldPhone    String?  @map("old_phone")
+  newPhone    String?  @map("new_phone")
+  source      String
+  changedById String?  @map("changed_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user      User  @relation("PhoneChangeUser", fields: [userId], references: [id], onDelete: Cascade)
+  changedBy User? @relation("PhoneChangeAuthor", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("phone_changes")
+}
+
+// Tentativas de entrada e pedidos de código, para o limite por e-mail, celular e IP.
+model LoginAttempt {
+  id        String   @id @default(uuid())
+  key       String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([key, createdAt])
+  @@map("login_attempts")
+}

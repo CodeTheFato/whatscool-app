@@ -65,7 +65,7 @@ export function ParentFields({
 
       <div className="space-y-2">
         <Label htmlFor={f("email")}>
-          Email {required && <span className="text-destructive">*</span>}
+          Email <span className="text-xs font-normal text-muted-foreground">(opcional)</span>
         </Label>
         <Input
           id={f("email")}
@@ -81,7 +81,7 @@ export function ParentFields({
 
       <div className="space-y-2">
         <Label htmlFor={f("phone")}>
-          WhatsApp / Telefone {required && <span className="text-destructive">*</span>}
+          Celular (WhatsApp) {required && <span className="text-destructive">*</span>}
         </Label>
         <Input
           id={f("phone")}
@@ -92,6 +92,9 @@ export function ParentFields({
           {...invalidProps(f("phone"), erro("phone"))}
         />
         <FieldError id={`${f("phone")}-erro`} message={erro("phone")} />
+        {!erro("phone") && (
+          <p className="text-xs text-muted-foreground">O convite e o código de acesso chegam por aqui.</p>
+        )}
       </div>
 
       <div className="space-y-2">

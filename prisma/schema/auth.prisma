@@ -11,6 +11,13 @@ model User {
   avatar    String?
   phone     String?
   isActive  Boolean  @default(true) @map("is_active")
+  // Cadastro e primeiro acesso (docs/domain/acesso.md)
+  phoneVerifiedAt DateTime? @map("phone_verified_at")
+  lastLoginAt     DateTime? @map("last_login_at")
+  // Sobe ao trocar a senha ou o celular e derruba as sessões abertas (o JWT guarda o valor do login)
+  sessionVersion  Int       @default(0) @map("session_version")
+  // O e-mail voltou (endereço inexistente) ou foi marcado como spam: aviso para a secretaria
+  emailBouncedAt  DateTime? @map("email_bounced_at")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -29,6 +36,11 @@ model User {
   accounts                 Account[]
   sessions                 Session[]
   aiUsages                 AiUsage[]
+  authTokens               AuthToken[]
+  consents                 Consent[]
+  knownDevices             KnownDevice[]
+  phoneChanges             PhoneChange[]             @relation("PhoneChangeUser")
+  phoneChangesMade         PhoneChange[]             @relation("PhoneChangeAuthor")
 
   @@unique([email, schoolId])
   @@index([schoolId, email])

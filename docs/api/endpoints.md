@@ -47,14 +47,26 @@
 
 ## Auth & Users
 
+Fluxos completos em [docs/domain/acesso.md](../domain/acesso.md).
+
 | Método | Rota | Auth | Descrição |
 |--------|------|------|-----------|
-| POST | `/api/auth/[...nextauth]` | 🔓 | NextAuth handler (login via credentials) |
+| POST | `/api/auth/[...nextauth]` | 🔓 | NextAuth: provider `credentials` (equipe) e `codigo` (responsáveis) |
 | GET | `/api/users` | 🔒 | Lista usuários da escola |
-| POST | `/api/users` | 👔 | Cria usuário (gera token de ativação) |
-| POST | `/api/users/validate-token` | 🔓 | Valida token de ativação (sem ativar) |
-| POST | `/api/users/activate` | 🔓 | Ativa conta (define senha) |
-| POST | `/api/users/resend-activation` | 🔓 | Reenvia token de ativação |
+| POST | `/api/users` | 👔 | Cria a conta e envia o convite |
+| POST | `/api/acesso/codigo` | 🔓 | Pede o código de entrada do responsável |
+| POST | `/api/acesso/codigo/verificar` | 🔓 | Confere o código e devolve o ticket e as contas |
+| POST | `/api/acesso/convite` | 🔓 | Equipe cria a senha pelo convite |
+| POST | `/api/acesso/senha/esqueci` | 🔓 | Envia o link de senha nova |
+| POST | `/api/acesso/senha/redefinir` | 🔓 | Grava a senha nova |
+| POST | `/api/acesso/celular` | 👪 | Responsável pede código para trocar o celular |
+| POST | `/api/acesso/celular/confirmar` | 👪 | Confirma a troca de celular |
+| GET | `/api/convites` | 🏫 | Painel de convites da escola |
+| POST | `/api/convites` | 🏫 | Envia os convites pendentes (escola toda ou turma) |
+| POST | `/api/convites/[userId]` | 🏫 / 🛡️ | Reenvia o convite de uma pessoa |
+| POST | `/api/webhooks/email` | assinatura | Resend: e-mail que volta ou vira reclamação |
+
+🏫 secretaria da escola · 👪 responsável · 🛡️ admin (só para contas da secretaria)
 
 ### `POST /api/users`
 ```json
@@ -62,34 +74,62 @@
 { "name": "string", "email": "string", "role": "ADMIN|SECRETARY|TEACHER|PARENT", "phone?": "string" }
 
 // Response 201
-{ "user": { "id", "name", "email", "role" }, "message": "string" }
+{ "user": { "id", "name", "email", "role" }, "convite": { "enviado": true, "canais": ["EMAIL"], "erro": null } }
 ```
 
-### `POST /api/users/validate-token`
+### `POST /api/acesso/codigo`
+```json
+// Request: o contato digitado ou o token do convite
+{ "entrada": "(11) 98765-4321 | email" }  ou  { "convite": "token" }
+
+// Response 200 (igual para contato sem conta, sem enviar nada)
+{ "pedidoId": "string", "contato": "(11) •••••-4321", "canal": "WHATSAPP|EMAIL" }
+// 429: limite de pedidos · 502: a mensagem não saiu
+```
+
+### `POST /api/acesso/codigo/verificar`
 ```json
 // Request
-{ "token": "string", "email": "string" }
+{ "pedidoId": "string", "codigo": "123456" }
 
 // Response 200
-{ "valid": true, "user": { "id", "name", "email", "role", "schoolId", "schoolName" } }
+{ "ticket": "string", "contas": [{ "userId", "nome", "escola", "filhos": ["Lucas"], "primeiroAcesso": true, "precisaNascimento": true }] }
 ```
 
-### `POST /api/users/activate`
+Depois, a tela chama `signIn("codigo", { ticket, userId, nascimento: "YYYY-MM-DD", aceitouTermos: "true" })`.
+
+### `POST /api/acesso/convite` e `POST /api/acesso/senha/redefinir`
 ```json
 // Request
-{ "token": "string", "email": "string", "password": "string" }
+{ "token": "string", "senha": "string", "aceitouTermos": true }   // aceitouTermos só no convite
 
-// Response 200
-{ "success": true, "message": "string", "user": { "id", "name", "email", "role" } }
+// Response 200 (para a tela entrar sozinha)
+{ "email": "string", "schoolId": "string" }
 ```
 
-### `POST /api/users/resend-activation`
+### `POST /api/acesso/senha/esqueci`
 ```json
 // Request
 { "email": "string" }
 
+// Response 200 (sempre a mesma, exista a conta ou não)
+{ "mensagem": "string" }
+```
+
+### `POST /api/acesso/celular` e `/confirmar`
+```json
+// Request
+{ "celular": "(11) 98765-4321" }               → { "pedidoId", "contato" }
+{ "pedidoId": "string", "codigo": "123456" }   → { "celular": "(11) •••••-4321", "contasAtualizadas": 1 }
+```
+
+### `POST /api/convites`
+```json
+// Request: sem classId, é a escola toda (e conclui a implantação)
+{ "classId?": "string" }
+
 // Response 200
-{ "message": "string" }
+{ "enviados": 120, "falharam": 2, "implantadaAgora": true }
 ```
 
 ---

@@ -2,7 +2,7 @@
 
 ## Visão Geral
 
-O sistema de autenticação usa **NextAuth v4** com strategy **JWT** e provider **Credentials** (email + senha). Todo usuário pertence a exatamente uma escola (`schoolId`).
+O sistema de autenticação usa **NextAuth v4** com strategy **JWT** e dois providers: `credentials` (equipe: e-mail e senha) e `codigo` (responsáveis: código de 6 dígitos pelo WhatsApp ou e-mail, sem senha). Todo usuário pertence a exatamente uma escola (`schoolId`). O cadastro e o primeiro acesso estão em [acesso.md](acesso.md).
 
 ---
 
@@ -63,7 +63,7 @@ Tabela padrão do NextAuth para OAuth providers. No Whatscool, usa apenas Creden
 Tabela de sessões. Com strategy JWT, sessões são armazenadas no token, não no banco. Existe para compatibilidade.
 
 ### `verification_tokens`
-Usada para **tokens de ativação de conta**. Quando um usuário é criado, um token é gerado e armazenado aqui.
+Tabela do NextAuth que não é mais usada. Os convites e links de senha nova ficam em `auth_tokens` ([acesso.md](acesso.md)).
 
 | Campo | Tipo | Descrição |
 |-------|------|-----------|
@@ -77,67 +77,42 @@ Usada para **tokens de ativação de conta**. Quando um usuário é criado, um t
 
 ## Fluxo de Autenticação
 
-### 1. Criação de Conta (Staff cria usuário)
+### 1. Convite e primeiro acesso
+
+O fluxo completo (convite, código para responsáveis, termos, troca de celular, implantação) está em
+[acesso.md](acesso.md). Resumo:
 
 ```
-Admin/Secretary cria usuário via API
-  → UserService.create()
-    → Cria User com password="" e isActive=false
-    → Gera token aleatório (randomBytes 32)
-    → Salva em VerificationToken (expira em 48h)
-    → Loga link de ativação no console (email transacional pendente)
+Admin/Secretaria cria a conta (password="", isActive=false)
+  → ConviteService.enviar(): token de 7 dias (só o sha256 vai para auth_tokens)
+  → Equipe: e-mail (e WhatsApp) com /convite/<token> → cria a senha → entra
+  → Responsável: WhatsApp (ou e-mail) com /convite/<token> → código de 6 dígitos → entra sem senha
 ```
 
-### 2. Ativação de Conta
+### 2. Login
 
 ```
-Usuário acessa /activate?token=...
-  → Frontend chama POST /api/users/validate-token
-    → UserService.validateToken() → valida token + retorna dados do user
-  → Usuário preenche nome e senha
-  → Frontend chama POST /api/users/activate
-    → UserService.activate()
-      → Valida token (ou mock "123456" em dev)
-      → Hash da senha (bcrypt, 10 rounds)
-      → Update: password=hash, isActive=true
-      → Deleta VerificationToken
-```
+Equipe: POST /api/auth/callback/credentials
+  → e-mail (sem diferenciar maiúsculas) + senha (bcrypt) + escola, se o e-mail está em mais de uma
+  → limite: 10 erros por e-mail e 50 por IP em 15 minutos
 
-### 3. Login
-
-```
-POST /api/auth/callback/credentials
-  → NextAuth CredentialsProvider.authorize()
-    → Busca user por email + isActive=true
-    → Compara senha com bcrypt
-    → Retorna dados para JWT: { id, email, name, role, schoolId, schoolName, avatar }
+Responsável: POST /api/auth/callback/codigo
+  → ticket do código conferido + conta escolhida + data de nascimento (aparelho novo) + termos (primeiro acesso)
 ```
 
 **Contas de demonstração.** Para testes rápidos, a tela de login lista as contas criadas por `yarn db:seed` e `yarn db:seed:demo`, e um clique entra com a conta escolhida. A lista fica em `src/config/demo-accounts.ts` e só aparece em `next dev` ou com a variável `DEMO_LOGIN=true` (em ambiente de teste). Num build de produção sem essa variável, a lista não aparece e nenhuma senha vai para o navegador. `DEMO_LOGIN=false` esconde a lista também em desenvolvimento.
 
-### 4. Session (JWT)
+### 3. Session (JWT)
 
 ```
 Token JWT contém:
-  - id, email, name
-  - role (UserRole)
-  - schoolId, schoolName
-  - avatar
+  - id, email, name, role, schoolId, schoolName, avatar
+  - sessionVersion e loginAt
 
-Expiração: 30 dias
+Expiração: 90 dias para responsáveis, 30 para a equipe
+A cada requisição: a conta precisa existir, estar ativa e ter a mesma session_version
+(senha nova ou celular trocado pela escola derrubam as outras sessões)
 Custom pages: signIn → /login
-```
-
-### 5. Reenvio de Token
-
-```
-POST /api/users/resend-activation
-  → UserService.resendActivation()
-    → Busca user inativo por email
-    → Deleta tokens anteriores
-    → Gera novo token (48h)
-    → Loga no console
-    → Retorna mensagem genérica (segurança: não revela se email existe)
 ```
 
 ---
@@ -200,17 +175,13 @@ const user = await requireRole(["ADMIN", "SECRETARY"])
 | Método | Descrição |
 |--------|-----------|
 | `list(schoolId)` | Lista todos os usuários da escola |
-| `create(schoolId, { name, email, role, phone? })` | Cria usuário inativo + token de ativação |
-| `activate({ token, email, password })` | Ativa conta: valida token, hash senha, isActive=true |
-| `validateToken({ token, email })` | Valida token sem ativar (para preencher form) |
-| `resendActivation(email)` | Reenvio de token de ativação |
+| `create(schoolId, { name, email, role, phone? })` | Cria usuário inativo, sem senha |
+| `createAccount(admin, dados)` | Admin cria a conta e envia o convite (`ConviteService`) |
 
 ### Regras de Negócio
 
-- Email único por escola (permite mesmo email em escolas diferentes)
-- Senha mínima: 6 caracteres
-- Token expira em 48 horas
-- Token mock `"123456"` aceito em desenvolvimento
-- `resendActivation` não revela se email existe (segurança)
-- Conta criada com `isActive: false` e `password: ""` (vazio)
+- Email único por escola, sem diferenciar maiúsculas (permite o mesmo email em escolas diferentes)
+- Senha mínima: 8 caracteres
+- Convite vale 7 dias e só funciona uma vez; link de senha nova vale 1 hora
+- Conta criada com `isActive: false` e `password: ""` (vazio); fica ativa no primeiro acesso
 - Só contas com `isActive: true` conseguem fazer login

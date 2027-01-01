@@ -11,3 +11,13 @@ export async function lerLogDoServidor(): Promise<string | null> {
   await new Promise((resolve) => setTimeout(resolve, 500))
   return readFile(LOG_DO_SERVIDOR, "utf8")
 }
+
+// Só o que o app escreve: sem as linhas de acesso do `next dev` ("GET /convite/<token> 200 in 30ms").
+// O caminho do link aparece nelas como apareceria no log de requisições da hospedagem; o que o
+// item 3 do QA proíbe é o app escrever token, código ou contato no log.
+export function semLinhasDeAcesso(log: string): string {
+  return log
+    .split("\n")
+    .filter((linha) => !/^\s*(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) \//.test(linha))
+    .join("\n")
+}

@@ -172,7 +172,7 @@ export default function EditStudentPage({ params }: { params: Promise<{ id: stri
         },
       }
 
-      if (showParent2 && form.parent2Name && form.parent2Email && form.parent2Phone && form.parent2Kinship) {
+      if (showParent2 && form.parent2Name && form.parent2Phone && form.parent2Kinship) {
         body.guardian2 = {
           id: form.parent2Id || undefined,
           name: form.parent2Name,

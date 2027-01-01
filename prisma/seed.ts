@@ -39,6 +39,8 @@ async function main() {
       phone: "(11) 0000-0000",
       email: "admin@whatschool.com.br",
       timezone: "America/Sao_Paulo",
+      // Escola da plataforma: sem implantação (os avisos já podem sair pelo WhatsApp)
+      onboardedAt: new Date(),
     },
   })
 

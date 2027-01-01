@@ -96,14 +96,18 @@ POST /api/students
   → StudentService.create(schoolId, data)
     → prisma.$transaction:
       1. Cria User (role=STUDENT, isActive=false, password="")
-      2. Cria VerificationToken (ativação 48h)
-      3. Cria Student (vinculado ao User)
-      4. Cria User para Guardian1 (role=PARENT, se email novo)
-         ou busca User existente (se email já cadastrado)
-      5. Cria Parent (vinculado ao User do responsável)
-      6. Cria StudentParent (kinship, isPrimary=true)
-      7. Repete 4-6 para Guardian2 (se informado, isPrimary=false)
+      2. Cria Student (vinculado ao User; data de nascimento obrigatória)
+      3. Guardian1: reaproveita o responsável da escola com o mesmo celular e o mesmo nome,
+         ou com o mesmo e-mail (irmãos); se não houver, cria User (role=PARENT) e Parent
+      4. Cria StudentParent (kinship, isPrimary=true)
+      5. Repete 3-4 para Guardian2 (se informado, isPrimary=false)
+    → Depois da transação, se a escola já terminou a implantação, os responsáveis novos
+      recebem o convite pelo WhatsApp (docs/domain/acesso.md)
 ```
+
+O e-mail do responsável é opcional: ele entra pelo celular. A data de nascimento do aluno é obrigatória,
+porque o responsável a confirma ao entrar num aparelho novo. Na edição, trocar o celular de um responsável
+fica registrado em `phone_changes`, derruba as sessões dele e avisa o número antigo.
 
 ### Dados do formulário
 
