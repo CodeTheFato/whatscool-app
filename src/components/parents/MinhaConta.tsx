@@ -1,5 +1,6 @@
 "use client"
 
+import { formatarData } from "@/lib/utils/datas"
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -170,7 +171,7 @@ export function MinhaConta({ nome, escola, celular, email, aceiteEm }: Props) {
         <CardHeader>
           <CardTitle className="text-base">Privacidade</CardTitle>
           <CardDescription>
-            {aceiteEm ? `Você aceitou os termos em ${new Date(aceiteEm).toLocaleDateString("pt-BR")}.` : "Termos ainda não aceitos."}{" "}
+            {aceiteEm ? `Você aceitou os termos em ${formatarData(aceiteEm)}.` : "Termos ainda não aceitos."}{" "}
             <Link href="/termos" className="text-primary underline">Termos de uso</Link> ·{" "}
             <Link href="/privacidade" className="text-primary underline">Política de privacidade</Link>
           </CardDescription>

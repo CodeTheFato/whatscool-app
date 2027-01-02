@@ -1,3 +1,4 @@
+import { formatarData } from "@/lib/utils/datas"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CheckCheck, Clock, Eye, Loader2, SmilePlus, Users } from "lucide-react"
@@ -65,7 +66,7 @@ export default function AnnouncementRecipientsPanel({
             </CardTitle>
             <CardDescription className="text-xs">
               {announcement.creator?.name} &bull;{" "}
-              {new Date(announcement.publishedAt || announcement.createdAt).toLocaleDateString("pt-BR")}
+              {formatarData(announcement.publishedAt || announcement.createdAt)}
             </CardDescription>
           </div>
         </div>

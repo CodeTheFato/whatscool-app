@@ -32,13 +32,21 @@ const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) })
 const SCHOOL_ID = "seed-school-1"
 const DEMO_PASSWORD = BANCO_LOCAL ? "demo123" : (SENHA_REMOTA as string)
 
-const daysAgo = (d: number, hour = 9) => {
+const noDia = (d: number, hour: number) => {
   const date = new Date()
-  date.setDate(date.getDate() - d)
+  date.setDate(date.getDate() + d)
   date.setHours(hour, 0, 0, 0)
   return date
 }
-const daysAhead = (d: number, hour = 9) => daysAgo(-d, hour)
+// Passado de verdade: "hoje às 12h" rodado de madrugada (no CI o fuso é UTC) cairia no futuro e o
+// post ficaria acima dos publicados depois, no topo do feed. Se o último horário de hoje usado aqui
+// (12h) ainda não passou, todo o passado recua um dia: a ordem entre os itens continua a mesma.
+const RECUO = noDia(0, 12).getTime() > Date.now() - 60_000 ? 1 : 0
+const daysAgo = (d: number, hour = 9) => {
+  const date = noDia(-d - RECUO, hour)
+  return date.getTime() > Date.now() ? noDia(-d - RECUO - 1, hour) : date
+}
+const daysAhead = (d: number, hour = 9) => noDia(d, hour)
 
 async function main() {
   const school = await prisma.school.findUnique({ where: { id: SCHOOL_ID } })

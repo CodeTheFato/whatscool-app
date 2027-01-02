@@ -1,4 +1,5 @@
 "use client"
+import { formatarData } from "@/lib/utils/datas"
 import { NOME_DO_PRODUTO } from "@/lib/marca"
 
 import { useMemo, useState } from "react"
@@ -272,7 +273,7 @@ export function PainelDeConvites({ painel }: { painel: Painel }) {
                     {p.status === "FALHOU" && p.erro && <p className="text-xs text-danger-700">{p.erro}</p>}
                     {p.status === "CONVIDADO" && p.convidadoEm && (
                       <p className="text-xs text-muted-foreground">
-                        Convidado em {new Date(p.convidadoEm).toLocaleDateString("pt-BR")}
+                        Convidado em {formatarData(p.convidadoEm)}
                         {p.canais.length > 0 && ` por ${p.canais.map((c) => (c === "WHATSAPP" ? "WhatsApp" : "e-mail")).join(" e ")}`}
                       </p>
                     )}

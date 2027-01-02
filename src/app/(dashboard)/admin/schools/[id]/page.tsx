@@ -1,5 +1,6 @@
 "use client"
 
+import { formatarData } from "@/lib/utils/datas"
 import { useState, useEffect } from "react"
 import { useParams, useRouter } from "next/navigation"
 import Link from "next/link"
@@ -211,7 +212,7 @@ export default function SchoolDetailsPage() {
             <div className="flex items-center gap-2 text-sm">
               <Calendar className="h-4 w-4 text-muted-foreground" />
               <span className="text-muted-foreground">Cadastrada em:</span>
-              <span className="font-medium">{new Date(school.createdAt).toLocaleDateString('pt-BR')}</span>
+              <span className="font-medium">{formatarData(school.createdAt)}</span>
             </div>
           </CardContent>
         </Card>
