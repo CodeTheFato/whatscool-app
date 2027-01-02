@@ -2,7 +2,7 @@
 import { NOME_DO_PRODUTO } from "@/lib/marca"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { signIn } from "next-auth/react"
 import { Input } from "@/components/ui/input"
@@ -13,6 +13,7 @@ import { Mail, Lock, LogIn, CheckCircle2, ShieldCheck, Zap, FlaskConical, Loader
 import { toast } from "sonner"
 import { AuthBrandingPanel } from "@/components/auth/AuthBrandingPanel"
 import { EntradaPorCodigo } from "@/components/auth/EntradaPorCodigo"
+import { destinoDepoisDoLogin } from "@/components/auth/destino"
 import type { ContaDeDemonstracao } from "@/config/demo-accounts"
 
 const BRANDING_FEATURES = [
@@ -38,6 +39,8 @@ interface LoginFormProps {
 
 export function LoginForm({ contasDemo }: LoginFormProps) {
   const router = useRouter()
+  // Link aberto sem login (o post do WhatsApp): depois de entrar, a pessoa volta para ele
+  const callbackUrl = useSearchParams().get("callbackUrl")
   const [isLoading, setIsLoading] = useState(false)
   const [contaEntrando, setContaEntrando] = useState<string | null>(null)
   const [email, setEmail] = useState("")
@@ -95,7 +98,7 @@ export function LoginForm({ contasDemo }: LoginFormProps) {
           STUDENT: "/student",
         }
 
-        const redirectPath = roleRoutes[session.user.role] || "/secretary"
+        const redirectPath = destinoDepoisDoLogin(roleRoutes[session.user.role] || "/secretary", callbackUrl)
         toast.success("Login realizado com sucesso!")
         router.push(redirectPath)
         router.refresh()
@@ -207,7 +210,7 @@ export function LoginForm({ contasDemo }: LoginFormProps) {
             </TabsContent>
 
             <TabsContent value="responsavel">
-              <EntradaPorCodigo />
+              <EntradaPorCodigo destinoAposEntrar={destinoDepoisDoLogin("/parents", callbackUrl)} />
             </TabsContent>
           </Tabs>
         </div>
