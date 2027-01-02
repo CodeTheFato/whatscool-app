@@ -64,7 +64,7 @@ yarn db:seed
 
 Num banco que não é local, o seed se recusa a rodar sem `SEED_ADMIN_EMAIL` e `SEED_ADMIN_PASSWORD`, porque o admin padrão (`admin@whatschool.com.br` / `admin123`) está neste repositório público.
 
-**Data API do Supabase:** o app não usa a API REST do Supabase, só o Prisma. A migration `20261212200000_enable_rls` liga o Row Level Security em todas as tabelas, sem políticas: a Data API não vê nenhuma linha, e o Prisma, que conecta como dono das tabelas, continua lendo tudo. **Tabela nova em migration futura precisa de `ALTER TABLE ... ENABLE ROW LEVEL SECURITY`.** Para garantir, desligue também a Data API no painel do Supabase.
+**Data API do Supabase:** o app não usa a API REST do Supabase, só o Prisma. A migration `20261212200000_enable_rls` liga o Row Level Security em todas as tabelas, sem políticas: a Data API não vê nenhuma linha, e o Prisma, que conecta como dono das tabelas, continua lendo tudo. **Tabela nova em migration futura precisa de `ALTER TABLE ... ENABLE ROW LEVEL SECURITY`.** O teste `src/lib/rls-das-migrations.test.ts` (em `yarn test:unit`) reprova a migration que criar tabela sem isso. Para garantir, desligue também a Data API no painel do Supabase.
 
 ## Resetar o banco de dados
 
