@@ -113,6 +113,11 @@ export function faixaDoDia(agora: Date, deslocamento: number): { inicio: Date; f
   return { inicio: inicioDoDia(dia, FUSO_DO_FEED), fim: inicioDoDia(somarDias(dia, 1), FUSO_DO_FEED) }
 }
 
+/** Último instante (23:59:59.999) do dia AAAA-MM-DD no horário de Brasília. */
+export function fimDoDiaEmSaoPaulo(dia: string): Date {
+  return new Date(inicioDoDia(somarDias(dia, 1), FUSO_DO_FEED).getTime() - 1)
+}
+
 export function dentroDaFaixa(instante: Date | null, faixa: { inicio: Date; fim: Date }): boolean {
   return instante !== null && instante >= faixa.inicio && instante < faixa.fim
 }
@@ -123,14 +128,17 @@ export function dentroDaFaixa(instante: Date | null, faixa: { inicio: Date; fim:
 
 export const PESSOAS_MAXIMO = 10
 
-/** Até quando dá para responder: o prazo do post ou, num evento sem prazo próprio, a data do evento. */
+/**
+ * Até quando dá para responder: o prazo do post ou, num evento sem prazo próprio, o dia do evento
+ * inteiro (até 23:59:59 daquele dia em Brasília, não a véspera).
+ */
 export function prazoDaPresenca(post: {
   rsvpDeadline: Date | null
   tipoDaAtividade?: TipoDeAtividade | null
   dueDate?: Date | null
 }): Date | null {
   if (post.rsvpDeadline) return post.rsvpDeadline
-  if (post.tipoDaAtividade === "EVENT" && post.dueDate) return post.dueDate
+  if (post.tipoDaAtividade === "EVENT" && post.dueDate) return fimDoDiaEmSaoPaulo(diaEmSaoPaulo(post.dueDate))
   return null
 }
 
@@ -155,9 +163,7 @@ export function lerPrazoDaPresenca(valor: unknown, agora: Date): { prazo: Date |
   if (valor === undefined || valor === null || (typeof valor === "string" && !valor.trim())) return { prazo: null }
   if (typeof valor !== "string") return { erro: "Prazo da presença inválido" }
   const texto = valor.trim()
-  const prazo = SO_DATA.test(texto)
-    ? new Date(inicioDoDia(somarDias(texto, 1), FUSO_DO_FEED).getTime() - 1)
-    : new Date(texto)
+  const prazo = SO_DATA.test(texto) ? fimDoDiaEmSaoPaulo(texto) : new Date(texto)
   if (Number.isNaN(prazo.getTime())) return { erro: "Prazo da presença inválido" }
   if (prazo.getTime() <= agora.getTime()) return { erro: "O prazo da presença já passou" }
   return { prazo }

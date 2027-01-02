@@ -10,6 +10,7 @@ const {
   dentroDaFaixa,
   diaEmSaoPaulo,
   faixaDoDia,
+  fimDoDiaEmSaoPaulo,
   lerChave,
   lerLimite,
   lerOrigem,
@@ -128,14 +129,49 @@ test("logo depois da meia-noite de Brasília, hoje já é o dia novo", () => {
 // Prazo da presença
 // ---------------------------------------------------------------------------
 
-test("prazo: o do post; sem ele, a data do evento; lição e comunicado sem prazo ficam abertos", () => {
+test("prazo: o do post; sem ele, o dia do evento inteiro; lição e comunicado sem prazo ficam abertos", () => {
   const prazo = new Date("2027-01-10T21:00:00.000Z")
+  // Evento do dia 12 (só a data, gravada ao meio-dia UTC): a presença vai até 23:59:59 do dia 12 em Brasília
   const evento = new Date("2027-01-12T12:00:00.000Z")
   assert.equal(prazoDaPresenca({ rsvpDeadline: prazo, tipoDaAtividade: "EVENT", dueDate: evento }), prazo)
-  assert.equal(prazoDaPresenca({ rsvpDeadline: null, tipoDaAtividade: "EVENT", dueDate: evento }), evento)
+  assert.equal(
+    prazoDaPresenca({ rsvpDeadline: null, tipoDaAtividade: "EVENT", dueDate: evento })?.toISOString(),
+    "2027-01-13T02:59:59.999Z",
+  )
   assert.equal(prazoDaPresenca({ rsvpDeadline: null, tipoDaAtividade: "EVENT", dueDate: null }), null)
   assert.equal(prazoDaPresenca({ rsvpDeadline: null, tipoDaAtividade: "HOMEWORK", dueDate: evento }), null)
   assert.equal(prazoDaPresenca({ rsvpDeadline: null }), null)
+})
+
+test("evento sem prazo próprio fecha no fim do dia dele em Brasília, não na véspera", () => {
+  const prazo = prazoDaPresenca({ rsvpDeadline: null, tipoDaAtividade: "EVENT", dueDate: new Date("2027-01-12T12:00:00.000Z") })
+  assert.equal(presencaEncerrada(prazo, new Date("2027-01-12T02:59:59.999Z")), false, "véspera às 23:59: aberta")
+  assert.equal(presencaEncerrada(prazo, new Date("2027-01-12T15:00:00.000Z")), false, "no dia do evento, ao meio-dia: aberta")
+  assert.equal(presencaEncerrada(prazo, new Date("2027-01-13T02:59:59.999Z")), false, "dia do evento às 23:59:59: aberta")
+  assert.equal(presencaEncerrada(prazo, new Date("2027-01-13T03:00:00.000Z")), true, "dia seguinte à 00:00: encerrada")
+  // Evento com hora (criado pela API) também vale até o fim do dia dele
+  const comHora = prazoDaPresenca({ rsvpDeadline: null, tipoDaAtividade: "EVENT", dueDate: new Date("2027-01-12T22:30:00.000Z") })
+  assert.equal(comHora?.toISOString(), "2027-01-13T02:59:59.999Z")
+  // Às 00:30 UTC do dia 13 ainda é dia 12 em Brasília
+  const tarde = prazoDaPresenca({ rsvpDeadline: null, tipoDaAtividade: "EVENT", dueDate: new Date("2027-01-13T00:30:00.000Z") })
+  assert.equal(tarde?.toISOString(), "2027-01-13T02:59:59.999Z")
+})
+
+test("fim do dia em Brasília", () => {
+  assert.equal(fimDoDiaEmSaoPaulo("2027-01-12").toISOString(), "2027-01-13T02:59:59.999Z")
+  assert.equal(fimDoDiaEmSaoPaulo("2026-12-31").toISOString(), "2027-01-01T02:59:59.999Z")
+})
+
+test("lição para amanhã e evento de hoje pela data do calendário (gravada ao meio-dia UTC)", () => {
+  // 31/12 às 23:30 em Brasília
+  const agora = new Date("2027-01-01T02:30:00.000Z")
+  assert.equal(dentroDaFaixa(new Date("2027-01-01T12:00:00.000Z"), faixaDoDia(agora, 1)), true, "lição do dia 1º é de amanhã")
+  assert.equal(dentroDaFaixa(new Date("2026-12-31T12:00:00.000Z"), faixaDoDia(agora, 0)), true, "evento do dia 31 é de hoje")
+  assert.equal(dentroDaFaixa(new Date("2026-12-31T12:00:00.000Z"), faixaDoDia(agora, 1)), false)
+  // 1º/01 às 00:00 em Brasília: o dia 1º virou hoje
+  const meiaNoite = new Date("2027-01-01T03:00:00.000Z")
+  assert.equal(dentroDaFaixa(new Date("2027-01-01T12:00:00.000Z"), faixaDoDia(meiaNoite, 0)), true)
+  assert.equal(dentroDaFaixa(new Date("2027-01-02T12:00:00.000Z"), faixaDoDia(meiaNoite, 1)), true)
 })
 
 test("encerrada só depois do prazo", () => {

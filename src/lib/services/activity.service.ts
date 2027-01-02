@@ -5,8 +5,17 @@ import { agruparPorEnvio, leiturasDoEnvio, primeiraLeitura, turmasDoEnvio } from
 import { escolaImplantada } from "@/lib/acesso/implantacao"
 import { recipientsWithPhone, sendWhatsappJobsBatch, type WhatsappJob } from "@/lib/aws/sqs"
 import { opcoesParaGravar } from "@/lib/feed/opcoes"
+import { lerDataDaAtividade } from "@/lib/utils/datas"
 import type { ActivityFormValues } from "@/lib/validations/activity"
 import type { ActivityType } from "@prisma/client"
+
+// Só a data ("2027-01-10", do campo de data) vira 12:00 UTC daquele dia (src/lib/utils/datas.ts)
+function dataOuNulo(valor: string | null | undefined): Date | null {
+  if (!valor || !valor.trim()) return null
+  const data = lerDataDaAtividade(valor)
+  if (Number.isNaN(data.getTime())) throw new ApiError(400, "Data inválida")
+  return data
+}
 
 export const ActivityService = {
   async create(schoolId: string, teacherId: string, userId: string, data: ActivityFormValues) {
@@ -24,6 +33,7 @@ export const ActivityService = {
     } = data
     const opcoes = opcoesParaGravar(data)
     if ("erro" in opcoes) throw new ApiError(400, opcoes.erro)
+    const dataDaAtividade = dataOuNulo(dueDate)
 
     // Validar que o professor pertence à turma
     const classTeacher = await prisma.classTeacher.findFirst({
@@ -99,7 +109,7 @@ export const ActivityService = {
           title: title.trim(),
           description: description.trim(),
           type: type as ActivityType,
-          dueDate: dueDate ? new Date(dueDate) : null,
+          dueDate: dataDaAtividade,
           maxScore: maxScore ?? null,
           sendToParents,
           notifyWhatsapp: sendToParents && notifyWhatsapp,
@@ -221,6 +231,7 @@ export const ActivityService = {
     // Os registros do envio levam as mesmas opções; reações e presença ficam no de menor id
     const opcoes = opcoesParaGravar(data)
     if ("erro" in opcoes) throw new ApiError(400, opcoes.erro)
+    const dataDoEvento = dataOuNulo(dueDate)
 
     const school = await prisma.school.findUnique({
       where: { id: schoolId },
@@ -298,7 +309,7 @@ export const ActivityService = {
             title: title.trim(),
             description: description.trim(),
             type: "EVENT" as ActivityType,
-            dueDate: dueDate ? new Date(dueDate) : null,
+            dueDate: dataDoEvento,
             sendToParents,
             notifyWhatsapp: sendToParents && notifyWhatsapp,
             aiGenerated: false,

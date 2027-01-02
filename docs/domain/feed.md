@@ -38,6 +38,14 @@ reações e as respostas de presença ficam nele; qualquer id do envio abre o me
 `turma` no item: comunicado para a turma → a turma; para um aluno → a turma do aluno; para a escola
 toda → `null`; atividade → a turma do registro (`null` no evento para várias turmas).
 
+**Data da atividade.** O campo de data das telas manda só a data (`AAAA-MM-DD`). Ela é gravada como
+**12:00 UTC** daquele dia (09:00 em Brasília, `lerDataDaAtividade` em `src/lib/utils/datas.ts`), para o
+horário de Brasília (cartões, painel, feed) e a data UTC (grade do calendário) mostrarem o mesmo dia.
+Antes era gravada à meia-noite UTC, que é 21:00 da véspera em Brasília; a migration
+`20270102100000_datas_das_atividades_ao_meio_dia` passou as datas já gravadas à meia-noite UTC para o
+meio-dia. Data e hora ISO (pela API) ficam como vieram. Nas regras do feed, a data de uma atividade vale
+pelo **dia do calendário em Brasília** em que ela cai.
+
 ---
 
 ## Quem vê cada post
@@ -104,9 +112,10 @@ Reaproveitam o que já existe:
   vê quem respondeu.
 - O aluno precisa ser filho de quem responde e destinatário do post; senão `403`.
 - `VOU` leva de 1 a 10 pessoas, contando o aluno; `NAO_VOU` grava 0.
-- **Prazo:** `rsvp_deadline` do post; sem ele, num evento, a data do evento (`due_date`); sem os dois,
-  não encerra. Depois do prazo a presença fica `encerrada` e respostas e lembretes recebem `409`
-  ("O prazo para confirmar a presença terminou em 10/01/2027 às 18:00", horário de Brasília).
+- **Prazo:** `rsvp_deadline` do post; sem ele, num evento, o **dia do evento inteiro**: até 23:59:59 do
+  dia de `due_date` em Brasília (não a véspera); sem os dois, não encerra. Depois do prazo a presença
+  fica `encerrada` e respostas e lembretes recebem `409` ("O prazo para confirmar a presença terminou
+  em 10/01/2027 às 23:59", horário de Brasília).
 - Ao publicar, `prazoDaPresenca` aceita data e hora ISO ou só a data (`AAAA-MM-DD`, vale até 23:59 desse
   dia em Brasília). Vazio: sem prazo próprio. Prazo no passado ou inválido: `400`.
 
@@ -129,7 +138,8 @@ O bloco no topo do feed do responsável (`GET /api/feed/precisa-de-voce`):
 | `autorizacoesPendentes` | Autorizações `PENDING` dos filhos |
 
 "Hoje" e "amanhã" são dias do horário de Brasília (00:00 a 23:59 de São Paulo), não do servidor nem
-UTC. `total` é a soma das cinco listas.
+UTC, e a lição ou o evento entra pelo dia do calendário da data dele (gravada ao meio-dia UTC, cai no
+mesmo dia em Brasília). `total` é a soma das cinco listas.
 
 ---
 
@@ -173,7 +183,7 @@ Comunicados e atividades ganharam as opções escolhidas ao publicar:
 |---|---|---|
 | `allow_reactions` | Boolean | Aceita reações (padrão `true`) |
 | `requests_rsvp` | Boolean | Pede confirmação de presença (padrão `false`) |
-| `rsvp_deadline` | DateTime? | Prazo da presença; vazio = data do evento (atividade) ou sem prazo |
+| `rsvp_deadline` | DateTime? | Prazo da presença; vazio = fim do dia do evento (atividade) ou sem prazo |
 
 Índice novo: `activities (school_id, published_at)`.
 

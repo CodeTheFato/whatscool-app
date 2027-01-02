@@ -245,7 +245,8 @@ export const FeedDoResponsavel = {
                     { rsvpDeadline: { gt: agora } },
                     { rsvpDeadline: null, type: { not: "EVENT" } },
                     { rsvpDeadline: null, dueDate: null },
-                    { rsvpDeadline: null, dueDate: { gt: agora } },
+                    // Sem prazo próprio, a presença do evento vale até o fim do dia dele (Brasília)
+                    { rsvpDeadline: null, dueDate: { gte: hoje.inicio } },
                   ],
                 },
               ],
