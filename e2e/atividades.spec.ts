@@ -1,6 +1,6 @@
 import { test, expect, marca, esperarEnvio, visitar } from "./support/test"
 
-test("professora cria lição pelo calendário e o responsável vê na agenda", async ({ abrirComo }) => {
+test("professora cria lição pelo calendário e o responsável vê no feed", async ({ abrirComo }) => {
   const titulo = `E2E lição ${marca()}`
 
   const professora = await abrirComo("professora")
@@ -19,22 +19,28 @@ test("professora cria lição pelo calendário e o responsável vê na agenda", 
   expect(resposta.status(), await resposta.text()).toBe(201)
 
   const pai = await abrirComo("pai")
-  await visitar(pai, "/parents/activities")
-  await expect(pai.getByText(titulo)).toBeVisible()
+  await visitar(pai, "/parents?tipo=LICAO")
+  const cartao = pai.getByRole("article", { name: titulo })
+  await expect(cartao).toBeVisible()
+  await expect(cartao).toContainText("Ler as páginas 10 a 12 do livro.")
   // Item 18 do QA: o Marcos tem dois filhos; a lição do 1º ano A é do Lucas
-  await expect(pai.locator("[data-slot=card]").filter({ hasText: titulo })).toContainText("Para Lucas")
+  await expect(cartao).toContainText("1º ano A")
+  await expect(cartao).toContainText("Lucas")
+  await expect(cartao).not.toContainText("Sofia")
 })
 
-// Item 18 do QA: a agenda do responsável dizia "Entrega:" também em evento
-test("na agenda do responsável, evento mostra a data e não a entrega", async ({ abrirComo }) => {
+// Item 18 do QA: a agenda do responsável dizia "Entrega:" também em evento. No feed, o evento mostra o dia dele.
+test("no feed do responsável, evento mostra a data e não a entrega", async ({ abrirComo }) => {
   const pai = await abrirComo("pai")
-  await visitar(pai, "/parents/activities")
-  await pai.getByRole("tab", { name: "Eventos" }).click()
-  // O conteúdo da página, sem o cabeçalho e o menu (que ficam fora do <main> do layout)
-  const agenda = pai.getByRole("main").first()
-  await expect(agenda.getByText(/^Data:/).first()).toBeVisible()
-  await expect(agenda.getByText(/Entrega:/)).toHaveCount(0)
-  await expect(agenda.getByText(/^Para (Lucas|Sofia)$/).first()).toBeVisible()
+  await visitar(pai, "/parents?tipo=EVENTO")
+  const eventos = pai.getByRole("article")
+  await expect(eventos.first()).toBeVisible()
+  for (const texto of await eventos.allInnerTexts()) {
+    expect(texto).toContain("Evento")
+    expect(texto).not.toMatch(/Entrega/)
+    expect(texto).toMatch(/Lucas|Sofia/)
+  }
+  await expect(eventos.first().locator("time").nth(1)).toHaveText(/hoje|amanhã|ontem|\d{2}\/\d{2}/)
 })
 
 // Item 7 do QA: um item do tipo NOTE derrubava a agenda e o detalhe da atividade.
