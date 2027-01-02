@@ -88,6 +88,67 @@ test("painel da secretaria conta o que existe na escola", async ({ abrirComo }) 
   }
 })
 
+// Contadores do menu: só números reais (GET /api/menu/contadores usa as mesmas consultas do sino e dos convites)
+test("os contadores do menu batem com os não lidos e os convites de verdade", async ({ abrirComo }) => {
+  const pai = await abrirComo("pai")
+  await visitar(pai, "/parents")
+  const naoLidos = await (await pai.request.get("/api/chat/conversations/badges")).json()
+  const menuDoPai = pai.getByRole("navigation", { name: "Menu principal" })
+  const mensagens = naoLidos.chatUnreadCount + naoLidos.announcementUnreadCount
+  await expect(menuDoPai.getByRole("link", { name: /^Comunicação/ })).toHaveAccessibleName(
+    mensagens > 0 ? `Comunicação, ${mensagens} ${mensagens === 1 ? "não lida" : "não lidas"}` : "Comunicação",
+  )
+  const atividades = naoLidos.activityUnreadCount
+  await expect(menuDoPai.getByRole("link", { name: /^Agenda/ })).toHaveAccessibleName(
+    atividades > 0 ? `Agenda, ${atividades} ${atividades === 1 ? "nova" : "novas"}` : "Agenda",
+  )
+
+  // Convites: o mesmo número do cartão "Aguardando envio" do painel de convites
+  const secretaria = await abrirComo("secretaria")
+  await visitar(secretaria, "/secretary")
+  const { resumo } = await (await secretaria.request.get("/api/convites")).json()
+  const convites = secretaria.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: /^Convites/ })
+  const aguardando = resumo.aguardandoEnvio
+  await expect(convites).toHaveAccessibleName(
+    aguardando > 0
+      ? `Convites, ${aguardando} ${aguardando === 1 ? "pessoa aguardando convite" : "pessoas aguardando convite"}`
+      : "Convites",
+  )
+
+  // O admin da plataforma não tem contadores de escola
+  const admin = await abrirComo("admin")
+  const doAdmin = await (await admin.request.get("/api/menu/contadores")).json()
+  expect(doAdmin).toEqual({ mensagens: 0, atividades: 0, convites: 0, notificacoes: 0 })
+})
+
+test("o menu lateral recolhe para os ícones, lembra a escolha e expande de novo", async ({ abrirComo }) => {
+  const secretaria = await abrirComo("secretaria")
+  await visitar(secretaria, "/secretary/students")
+  const menu = secretaria.locator("[data-slot=sidebar]")
+  const trilho = secretaria.locator("[data-slot=sidebar-container]")
+  const alunos = secretaria.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Alunos" })
+  await expect(menu).toHaveAttribute("data-state", "expanded")
+  await expect(alunos).toHaveAttribute("aria-current", "page")
+  await expect(secretaria.locator("[aria-current=page]")).toHaveCount(1)
+
+  await secretaria.locator("header").getByRole("button", { name: "Recolher menu" }).click()
+  await expect(menu).toHaveAttribute("data-state", "collapsed")
+  await expect.poll(async () => (await trilho.boundingBox())?.width).toBeLessThan(64)
+  // Recolhido, cada item continua clicável pelo ícone e com o nome acessível
+  await alunos.hover()
+  await expect(secretaria.getByRole("tooltip", { name: "Alunos" })).toBeVisible()
+
+  // A escolha fica gravada: abrindo outra tela do zero, o menu já vem recolhido do servidor
+  await visitar(secretaria, "/secretary/classes")
+  await expect(menu).toHaveAttribute("data-state", "collapsed")
+  await secretaria.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Professores" }).click()
+  await expect(secretaria).toHaveURL(/\/secretary\/teachers$/)
+
+  await secretaria.locator("header").getByRole("button", { name: "Expandir menu" }).click()
+  await expect(menu).toHaveAttribute("data-state", "expanded")
+  await expect.poll(async () => (await trilho.boundingBox())?.width).toBeGreaterThan(200)
+})
+
 test.describe("no celular", () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
@@ -98,8 +159,8 @@ test.describe("no celular", () => {
     await expect(pai.getByPlaceholder("Digite sua resposta...")).toBeVisible()
 
     await visitar(pai, "/parents/messages")
-    await pai.getByRole("button", { name: "Toggle Sidebar" }).first().click()
-    await pai.getByRole("link", { name: "Agenda" }).click()
+    await pai.locator("header").getByRole("button", { name: "Abrir menu" }).click()
+    await pai.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: /^Agenda/ }).click()
     await expect(pai).toHaveURL(/\/parents\/activities$/)
   })
 })
