@@ -199,7 +199,7 @@ export function EntradaPorCodigo({ convite, contatoDoConvite, destinoAposEntrar 
         }}
       >
         <p className="flex items-start gap-2 text-sm text-muted-foreground">
-          <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
+          <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-success-600" />
           <span>
             Enviamos um código {canal === "WHATSAPP" ? "pelo WhatsApp" : "por e-mail"} para <strong>{contato}</strong>. Ele vale por 10 minutos.
           </span>

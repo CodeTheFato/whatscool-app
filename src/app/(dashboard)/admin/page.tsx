@@ -11,9 +11,9 @@ export default async function AdminDashboard() {
   const { escolas, totais } = await getPainelDaPlataforma()
 
   const stats: StatCard[] = [
-    { title: "Escolas", value: totais.escolas, description: "Cadastradas na plataforma", icon: Building2, color: "text-blue-600 bg-blue-100", href: "/admin/schools" },
-    { title: "Alunos", value: totais.alunos, description: "Somando todas as escolas", icon: GraduationCap, color: "text-green-600 bg-green-100" },
-    { title: "Professores", value: totais.professores, description: "Somando todas as escolas", icon: Users, color: "text-purple-600 bg-purple-100" },
+    { title: "Escolas", value: totais.escolas, description: "Cadastradas na plataforma", icon: Building2, color: "text-brand-600 bg-brand-100", href: "/admin/schools" },
+    { title: "Alunos", value: totais.alunos, description: "Somando todas as escolas", icon: GraduationCap, color: "text-success-600 bg-success-100" },
+    { title: "Professores", value: totais.professores, description: "Somando todas as escolas", icon: Users, color: "text-highlight-600 bg-highlight-100" },
     { title: "Turmas", value: totais.turmas, description: "Somando todas as escolas", icon: TrendingUp, color: "text-orange-600 bg-orange-100" },
   ]
 

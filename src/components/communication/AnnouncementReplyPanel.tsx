@@ -57,7 +57,7 @@ export default function AnnouncementReplyPanel({
         {announcement.requiresConfirmation && !announcement.confirmedAt && (
           <div className="mb-4">
             <Button
-              className="w-full bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 shadow-lg shadow-green-500/20"
+              className="w-full bg-gradient-to-r from-success-500 to-success-600 hover:from-success-600 hover:to-success-700 shadow-lg shadow-success-500/20"
               onClick={onConfirm}
               disabled={isConfirming}
             >
@@ -77,13 +77,13 @@ export default function AnnouncementReplyPanel({
         )}
 
         {announcement.requiresConfirmation && announcement.confirmedAt && (
-          <div className="mb-4 flex items-center gap-3 p-4 rounded-xl bg-green-50 border-2 border-green-200">
-            <div className="h-10 w-10 rounded-lg bg-green-100 flex items-center justify-center flex-shrink-0">
-              <CheckCheck className="h-5 w-5 text-green-600" />
+          <div className="mb-4 flex items-center gap-3 p-4 rounded-xl bg-success-50 border-2 border-success-200">
+            <div className="h-10 w-10 rounded-lg bg-success-100 flex items-center justify-center flex-shrink-0">
+              <CheckCheck className="h-5 w-5 text-success-600" />
             </div>
             <div>
-              <p className="text-sm font-semibold text-green-700">Leitura confirmada</p>
-              <p className="text-xs text-green-600">
+              <p className="text-sm font-semibold text-success-700">Leitura confirmada</p>
+              <p className="text-xs text-success-600">
                 {new Date(announcement.confirmedAt).toLocaleDateString("pt-BR", {
                   day: "2-digit",
                   month: "short",
@@ -103,7 +103,7 @@ export default function AnnouncementReplyPanel({
               <p className="text-sm font-medium text-gray-700">Responder ao comunicado</p>
               <Textarea
                 placeholder="Digite sua resposta..."
-                className="min-h-[100px] resize-none border-2 focus:border-purple-400 transition-colors"
+                className="min-h-[100px] resize-none border-2 focus:border-highlight-400 transition-colors"
                 value={replyText}
                 onChange={(e) => onReplyTextChange(e.target.value)}
                 onKeyDown={(e) => {
@@ -115,7 +115,7 @@ export default function AnnouncementReplyPanel({
                 disabled={isSending}
               />
               <Button
-                className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 shadow-lg shadow-purple-500/20"
+                className="w-full bg-gradient-to-r from-highlight-600 to-pink-600 hover:from-highlight-700 hover:to-pink-700 shadow-lg shadow-highlight-500/20"
                 onClick={onSendReply}
                 disabled={!replyText.trim() || isSending}
               >

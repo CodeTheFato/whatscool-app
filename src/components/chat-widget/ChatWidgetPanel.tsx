@@ -83,7 +83,7 @@ export default function ChatWidgetPanel() {
       className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-[calc(100vw-2rem)] max-w-[380px] h-[min(520px,calc(100dvh-2rem))] bg-white rounded-2xl shadow-2xl border flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 fade-in duration-200"
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b bg-gradient-to-r from-blue-600 to-purple-600 text-white">
+      <div className="flex items-center justify-between px-4 py-3 border-b bg-gradient-to-r from-brand-600 to-highlight-600 text-white">
         {showChat ? (
           <button
             onClick={() => {
@@ -142,7 +142,7 @@ export default function ChatWidgetPanel() {
           <div className="flex-1 overflow-y-auto px-3 py-2">
             {isLoadingActiveConversation ? (
               <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-6 w-6 animate-spin text-blue-500" />
+                <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
               </div>
             ) : (
               <div className="space-y-2">
@@ -172,7 +172,7 @@ export default function ChatWidgetPanel() {
             />
             <Button
               size="icon"
-              className="h-9 w-9 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+              className="h-9 w-9 bg-gradient-to-r from-brand-600 to-highlight-600 hover:from-brand-700 hover:to-highlight-700"
               onClick={() => handleSendReply().then(() => inputRef.current?.focus())}
               disabled={!replyText.trim() || isSendingReply}
               aria-label="Enviar mensagem"
@@ -197,7 +197,7 @@ export default function ChatWidgetPanel() {
                 onClick={() => setUnreadOnly(false)}
                 className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                   !unreadOnly
-                    ? "bg-blue-100 text-blue-700"
+                    ? "bg-brand-100 text-brand-700"
                     : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                 }`}
               >
@@ -207,7 +207,7 @@ export default function ChatWidgetPanel() {
                 onClick={() => setUnreadOnly(true)}
                 className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                   unreadOnly
-                    ? "bg-blue-100 text-blue-700"
+                    ? "bg-brand-100 text-brand-700"
                     : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                 }`}
               >
@@ -220,7 +220,7 @@ export default function ChatWidgetPanel() {
           <ScrollArea className="flex-1">
             {isLoadingConversations ? (
               <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-6 w-6 animate-spin text-blue-500" />
+                <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
               </div>
             ) : conversations.length === 0 ? (
               <div className="text-center py-12 px-4">
@@ -235,7 +235,7 @@ export default function ChatWidgetPanel() {
                     className="w-full flex items-center gap-3 p-3 rounded-xl text-left hover:bg-gray-50 transition-colors"
                   >
                     <Avatar className="h-10 w-10 flex-shrink-0">
-                      <AvatarFallback className="bg-gradient-to-br from-blue-600 to-purple-600 text-white text-sm font-bold">
+                      <AvatarFallback className="bg-gradient-to-br from-brand-600 to-highlight-600 text-white text-sm font-bold">
                         {conv.displayName.charAt(0)}
                       </AvatarFallback>
                     </Avatar>
@@ -262,7 +262,7 @@ export default function ChatWidgetPanel() {
                       )}
                     </div>
                     {conv.unread && (
-                      <div className="h-2.5 w-2.5 rounded-full bg-blue-600 flex-shrink-0" />
+                      <div className="h-2.5 w-2.5 rounded-full bg-brand-600 flex-shrink-0" />
                     )}
                   </button>
                 ))}

@@ -112,28 +112,28 @@ export function AddClassModal({ open, onOpenChange, onClassAdded }: AddClassModa
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="name">
-                Nome da Turma <span className="text-red-500">*</span>
+                Nome da Turma <span className="text-danger-500">*</span>
               </Label>
               <Input
                 id="name"
                 placeholder="Ex: 1ª Série A"
                 {...register("name")}
                 disabled={isLoading}
-                className={errors.name ? "border-red-500" : ""}
+                className={errors.name ? "border-danger-500" : ""}
               />
-              {errors.name && <p className="text-sm text-red-500">{errors.name.message}</p>}
+              {errors.name && <p className="text-sm text-danger-500">{errors.name.message}</p>}
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="grade">
-                Série <span className="text-red-500">*</span>
+                Série <span className="text-danger-500">*</span>
               </Label>
               <Select
                 value={watch("grade") || ""}
                 onValueChange={(value) => setValue("grade", value)}
                 disabled={isLoading}
               >
-                <SelectTrigger className={errors.grade ? "border-red-500" : ""}>
+                <SelectTrigger className={errors.grade ? "border-danger-500" : ""}>
                   <SelectValue placeholder="Selecione a série" />
                 </SelectTrigger>
                 <SelectContent>
@@ -144,21 +144,21 @@ export function AddClassModal({ open, onOpenChange, onClassAdded }: AddClassModa
                   ))}
                 </SelectContent>
               </Select>
-              {errors.grade && <p className="text-sm text-red-500">{errors.grade.message}</p>}
+              {errors.grade && <p className="text-sm text-danger-500">{errors.grade.message}</p>}
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="shift">
-                Turno <span className="text-red-500">*</span>
+                Turno <span className="text-danger-500">*</span>
               </Label>
               <Select
                 value={shift || ""}
                 onValueChange={(value) => setValue("shift", value as ClassFormValues["shift"])}
                 disabled={isLoading}
               >
-                <SelectTrigger className={errors.shift ? "border-red-500" : ""}>
+                <SelectTrigger className={errors.shift ? "border-danger-500" : ""}>
                   <SelectValue placeholder="Selecione o turno" />
                 </SelectTrigger>
                 <SelectContent>
@@ -169,12 +169,12 @@ export function AddClassModal({ open, onOpenChange, onClassAdded }: AddClassModa
                   ))}
                 </SelectContent>
               </Select>
-              {errors.shift && <p className="text-sm text-red-500">{errors.shift.message}</p>}
+              {errors.shift && <p className="text-sm text-danger-500">{errors.shift.message}</p>}
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="academicYear">
-                Ano Letivo <span className="text-red-500">*</span>
+                Ano Letivo <span className="text-danger-500">*</span>
               </Label>
               <Input
                 id="academicYear"
@@ -182,17 +182,17 @@ export function AddClassModal({ open, onOpenChange, onClassAdded }: AddClassModa
                 placeholder={new Date().getFullYear().toString()}
                 {...register("academicYear", { valueAsNumber: true })}
                 disabled={isLoading}
-                className={errors.academicYear ? "border-red-500" : ""}
+                className={errors.academicYear ? "border-danger-500" : ""}
               />
               {errors.academicYear && (
-                <p className="text-sm text-red-500">{errors.academicYear.message}</p>
+                <p className="text-sm text-danger-500">{errors.academicYear.message}</p>
               )}
             </div>
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="maxStudents">
-              Máximo de Alunos <span className="text-red-500">*</span>
+              Máximo de Alunos <span className="text-danger-500">*</span>
             </Label>
             <Input
               id="maxStudents"
@@ -200,9 +200,9 @@ export function AddClassModal({ open, onOpenChange, onClassAdded }: AddClassModa
               placeholder="30"
               {...register("maxStudents", { valueAsNumber: true })}
               disabled={isLoading}
-              className={errors.maxStudents ? "border-red-500" : ""}
+              className={errors.maxStudents ? "border-danger-500" : ""}
             />
-            {errors.maxStudents && <p className="text-sm text-red-500">{errors.maxStudents.message}</p>}
+            {errors.maxStudents && <p className="text-sm text-danger-500">{errors.maxStudents.message}</p>}
           </div>
 
           <div className="flex justify-end gap-3 pt-4">

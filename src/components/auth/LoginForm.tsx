@@ -215,18 +215,18 @@ export function LoginForm({ contasDemo }: LoginFormProps) {
       {contasDemo && contasDemo.length > 0 && (
         <section
           aria-labelledby="titulo-contas-demo"
-          className="rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/80 p-6"
+          className="rounded-2xl border-2 border-dashed border-warning-300 bg-warning-50/80 p-6"
         >
           <div className="mb-4 flex flex-wrap items-center gap-2">
-            <FlaskConical className="h-5 w-5 text-amber-700" />
-            <h2 id="titulo-contas-demo" className="text-lg font-semibold text-amber-950">
+            <FlaskConical className="h-5 w-5 text-warning-700" />
+            <h2 id="titulo-contas-demo" className="text-lg font-semibold text-warning-950">
               Contas de demonstração
             </h2>
-            <span className="rounded-full bg-amber-200 px-2 py-0.5 text-xs font-medium text-amber-900">
+            <span className="rounded-full bg-warning-200 px-2 py-0.5 text-xs font-medium text-warning-900">
               só para testes
             </span>
           </div>
-          <p className="mb-5 text-sm text-amber-900">
+          <p className="mb-5 text-sm text-warning-900">
             Um clique entra com a conta. Elas vêm dos seeds (<code>yarn db:seed</code> e <code>yarn db:seed:demo</code>)
             {senhaDaEscola && (
               <>
@@ -238,7 +238,7 @@ export function LoginForm({ contasDemo }: LoginFormProps) {
           <div className="grid gap-5 md:grid-cols-3">
             {GRUPOS_DEMO.map((grupo) => (
               <div key={grupo} className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-amber-800">{grupo}</h3>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-warning-800">{grupo}</h3>
                 {contasDemo
                   .filter((conta) => conta.grupo === grupo)
                   .map((conta) => (
@@ -247,7 +247,7 @@ export function LoginForm({ contasDemo }: LoginFormProps) {
                       type="button"
                       onClick={() => entrarComConta(conta)}
                       disabled={isLoading}
-                      className="flex w-full items-center justify-between gap-3 rounded-lg border border-amber-200 bg-white px-3 py-2 text-left transition hover:border-amber-400 hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
+                      className="flex w-full items-center justify-between gap-3 rounded-lg border border-warning-200 bg-white px-3 py-2 text-left transition hover:border-warning-400 hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <span className="min-w-0">
                         <span className="block text-sm font-medium">{conta.nome}</span>
@@ -256,9 +256,9 @@ export function LoginForm({ contasDemo }: LoginFormProps) {
                         </span>
                       </span>
                       {contaEntrando === conta.email ? (
-                        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-amber-700" />
+                        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-warning-700" />
                       ) : (
-                        <LogIn className="h-4 w-4 shrink-0 text-amber-700" />
+                        <LogIn className="h-4 w-4 shrink-0 text-warning-700" />
                       )}
                     </button>
                   ))}

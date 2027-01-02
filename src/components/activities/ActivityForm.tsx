@@ -212,8 +212,8 @@ export default function ActivityForm({ open, onClose, onSuccess, initialDate, ev
           <div className="flex items-center gap-3">
             <div className={`h-10 w-10 rounded-xl flex items-center justify-center shadow-md ${
               eventOnly
-                ? "bg-gradient-to-br from-purple-500 to-pink-500"
-                : "bg-gradient-to-br from-amber-500 to-orange-500"
+                ? "bg-gradient-to-br from-highlight-500 to-pink-500"
+                : "bg-gradient-to-br from-warning-500 to-orange-500"
             }`}>
               {eventOnly ? <CalendarDays className="h-5 w-5 text-white" /> : <BookOpen className="h-5 w-5 text-white" />}
             </div>
@@ -228,7 +228,7 @@ export default function ActivityForm({ open, onClose, onSuccess, initialDate, ev
 
         {isLoading ? (
           <div className="flex items-center justify-center py-20">
-            <Loader2 className="h-8 w-8 animate-spin text-amber-500" />
+            <Loader2 className="h-8 w-8 animate-spin text-warning-500" />
           </div>
         ) : (
           <div className="px-6 space-y-5 pb-4">
@@ -248,18 +248,18 @@ export default function ActivityForm({ open, onClose, onSuccess, initialDate, ev
                         onClick={() => setType(opt.value)}
                         className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all duration-200 ${
                           type === opt.value
-                            ? "border-amber-400 bg-amber-50 shadow-sm"
+                            ? "border-warning-400 bg-warning-50 shadow-sm"
                             : "border-transparent bg-gray-50 hover:bg-gray-100"
                         }`}
                       >
                         <Icon
                           className={`h-5 w-5 ${
-                            type === opt.value ? "text-amber-600" : "text-gray-400"
+                            type === opt.value ? "text-warning-600" : "text-gray-400"
                           }`}
                         />
                         <span
                           className={`text-xs font-medium ${
-                            type === opt.value ? "text-amber-700" : "text-gray-500"
+                            type === opt.value ? "text-warning-700" : "text-gray-500"
                           }`}
                         >
                           {opt.label}
@@ -338,14 +338,14 @@ export default function ActivityForm({ open, onClose, onSuccess, initialDate, ev
                   <button
                     type="button"
                     onClick={() => setShowAI(true)}
-                    className="w-full flex items-center gap-3 p-3 rounded-xl border-2 border-dashed border-violet-200 bg-violet-50/50 hover:bg-violet-50 transition-all duration-200 group"
+                    className="w-full flex items-center gap-3 p-3 rounded-xl border-2 border-dashed border-highlight-200 bg-highlight-50/50 hover:bg-highlight-50 transition-all duration-200 group"
                   >
-                    <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+                    <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-highlight-500 to-highlight-600 flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
                       <Sparkles className="h-4 w-4 text-white" />
                     </div>
                     <div className="text-left">
-                      <p className="text-sm font-semibold text-violet-700">Gerar com IA</p>
-                      <p className="text-xs text-violet-500">
+                      <p className="text-sm font-semibold text-highlight-700">Gerar com IA</p>
+                      <p className="text-xs text-highlight-500">
                         Descreva o tema e a IA cria a lição
                       </p>
                     </div>
@@ -439,7 +439,7 @@ export default function ActivityForm({ open, onClose, onSuccess, initialDate, ev
             {/* Notificação */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <Smartphone className="h-4 w-4 text-green-600" />
+                <Smartphone className="h-4 w-4 text-success-600" />
                 <div>
                   <p className="text-sm font-medium">Notificar responsáveis via WhatsApp</p>
                   <p className="text-xs text-muted-foreground">
@@ -452,8 +452,8 @@ export default function ActivityForm({ open, onClose, onSuccess, initialDate, ev
 
             {/* Error */}
             {error && (
-              <div className="rounded-lg bg-red-50 border border-red-200 p-3">
-                <p className="text-sm text-red-600">{error}</p>
+              <div className="rounded-lg bg-danger-50 border border-danger-200 p-3">
+                <p className="text-sm text-danger-600">{error}</p>
               </div>
             )}
           </div>
@@ -466,8 +466,8 @@ export default function ActivityForm({ open, onClose, onSuccess, initialDate, ev
             disabled={isSending || isLoading}
             className={`w-full gap-2 shadow-lg h-11 text-base font-semibold ${
               eventOnly
-                ? "bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
-                : "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600"
+                ? "bg-gradient-to-r from-highlight-500 to-pink-500 hover:from-highlight-600 hover:to-pink-600"
+                : "bg-gradient-to-r from-warning-500 to-orange-500 hover:from-warning-600 hover:to-orange-600"
             }`}
           >
             {isSending ? (

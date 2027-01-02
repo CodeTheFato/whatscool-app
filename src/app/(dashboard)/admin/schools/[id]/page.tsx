@@ -109,9 +109,9 @@ export default function SchoolDetailsPage() {
   }
 
   const stats = [
-    { label: "Alunos", value: school._count.students, icon: GraduationCap, color: "text-green-600 bg-green-100" },
-    { label: "Professores", value: school._count.teachers, icon: Users, color: "text-blue-600 bg-blue-100" },
-    { label: "Turmas", value: school._count.classes, icon: BookOpen, color: "text-purple-600 bg-purple-100" },
+    { label: "Alunos", value: school._count.students, icon: GraduationCap, color: "text-success-600 bg-success-100" },
+    { label: "Professores", value: school._count.teachers, icon: Users, color: "text-brand-600 bg-brand-100" },
+    { label: "Turmas", value: school._count.classes, icon: BookOpen, color: "text-highlight-600 bg-highlight-100" },
   ]
 
   return (
@@ -126,7 +126,7 @@ export default function SchoolDetailsPage() {
           <div>
             <div className="flex items-center gap-2 mb-2">
               <h1 className="text-3xl font-bold">{school.name}</h1>
-              <Badge className="bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300">
+              <Badge className="bg-success-100 text-success-700 dark:bg-success-900 dark:text-success-300">
                 Ativa
               </Badge>
             </div>

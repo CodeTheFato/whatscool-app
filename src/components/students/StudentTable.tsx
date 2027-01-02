@@ -29,7 +29,7 @@ function getStatusBadge(status: string) {
   }
   const info = map[status] ?? { label: status, variant: "outline" as const }
   return (
-    <Badge variant={info.variant} className={status === "ACTIVE" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300 hover:bg-emerald-100" : ""}>
+    <Badge variant={info.variant} className={status === "ACTIVE" ? "bg-success-100 text-success-700 dark:bg-success-900 dark:text-success-300 hover:bg-success-100" : ""}>
       {info.label}
     </Badge>
   )
@@ -106,7 +106,7 @@ const columns: ColumnDef<StudentRow, SortField>[] = [
                 href={getWhatsAppUrl(phone)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-emerald-600 hover:text-emerald-700 dark:text-emerald-400"
+                className="inline-flex items-center gap-1.5 text-success-600 hover:text-success-700 dark:text-success-400"
                 onClick={(e) => e.stopPropagation()}
               >
                 <WhatsAppIcon className="h-3.5 w-3.5" />

@@ -24,13 +24,13 @@ function getStatusBadge(status: string) {
   switch (status) {
     case "ACTIVE":
       return (
-        <Badge variant="secondary" className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50">
+        <Badge variant="secondary" className="bg-success-50 text-success-700 dark:bg-success-950/60 dark:text-success-300 border-success-200 dark:border-success-800 hover:bg-success-50">
           Ativo
         </Badge>
       )
     case "ON_LEAVE":
       return (
-        <Badge variant="secondary" className="bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800 hover:bg-amber-50">
+        <Badge variant="secondary" className="bg-warning-50 text-warning-700 dark:bg-warning-950/60 dark:text-warning-300 border-warning-200 dark:border-warning-800 hover:bg-warning-50">
           Afastado
         </Badge>
       )
@@ -137,7 +137,7 @@ const columns: ColumnDef<TeacherRow, TeacherSortField>[] = [
                 href={getWhatsAppUrl(t.phone)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-emerald-600 hover:text-emerald-700 dark:text-emerald-400"
+                className="inline-flex items-center gap-1.5 text-success-600 hover:text-success-700 dark:text-success-400"
                 onClick={(e) => e.stopPropagation()}
               >
                 <WhatsAppIcon className="h-3.5 w-3.5" />

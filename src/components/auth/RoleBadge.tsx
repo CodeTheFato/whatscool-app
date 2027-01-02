@@ -9,17 +9,17 @@ const roleConfig = {
   ADMIN: {
     label: 'Administrador',
     variant: 'default' as const,
-    className: 'bg-blue-600 hover:bg-blue-700'
+    className: 'bg-brand-600 hover:bg-brand-700'
   },
   SECRETARY: {
     label: 'Secretaria',
     variant: 'secondary' as const,
-    className: 'bg-purple-600 hover:bg-purple-700 text-white'
+    className: 'bg-highlight-600 hover:bg-highlight-700 text-white'
   },
   TEACHER: {
     label: 'Professor',
     variant: 'default' as const,
-    className: 'bg-green-600 hover:bg-green-700'
+    className: 'bg-success-600 hover:bg-success-700'
   },
   PARENT: {
     label: 'Responsável',

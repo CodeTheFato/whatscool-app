@@ -106,7 +106,7 @@ export default function ActivityDetailDrawer({ activityId, onClose }: ActivityDe
           <div className="flex items-center justify-center h-full">
             <SheetTitle className="sr-only">Carregando atividade</SheetTitle>
             <SheetDescription className="sr-only">Os detalhes da atividade aparecem em instantes.</SheetDescription>
-            <Loader2 className="h-8 w-8 animate-spin text-amber-500" />
+            <Loader2 className="h-8 w-8 animate-spin text-warning-500" />
           </div>
         ) : !activity ? (
           <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
@@ -141,7 +141,7 @@ export default function ActivityDetailDrawer({ activityId, onClose }: ActivityDe
                     </Badge>
                   )}
                   {isOverdue && (
-                    <Badge className="bg-red-500/80 text-white border-0 text-[10px] backdrop-blur-sm">
+                    <Badge className="bg-danger-500/80 text-white border-0 text-[10px] backdrop-blur-sm">
                       Atrasado
                     </Badge>
                   )}
@@ -197,12 +197,12 @@ export default function ActivityDetailDrawer({ activityId, onClose }: ActivityDe
                 )}
                 {activity.dueDate && (
                   <div className="flex items-center gap-2.5 p-3 rounded-xl bg-gray-50">
-                    <CalendarDays className={`h-4 w-4 ${isOverdue ? "text-red-400" : "text-gray-400"}`} />
+                    <CalendarDays className={`h-4 w-4 ${isOverdue ? "text-danger-400" : "text-gray-400"}`} />
                     <div>
                       <p className="text-[10px] uppercase tracking-wider text-gray-400 font-medium">
                         {config.dateLabel}
                       </p>
-                      <p className={`text-sm font-semibold ${isOverdue ? "text-red-600" : "text-gray-700"}`}>
+                      <p className={`text-sm font-semibold ${isOverdue ? "text-danger-600" : "text-gray-700"}`}>
                         {new Date(activity.dueDate).toLocaleDateString("pt-BR", {
                           day: "2-digit",
                           month: "short",
@@ -269,7 +269,7 @@ export default function ActivityDetailDrawer({ activityId, onClose }: ActivityDe
                   {/* Progress bar */}
                   <div className="h-2 rounded-full bg-gray-100 mb-4 overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-500 transition-all duration-500"
+                      className="h-full rounded-full bg-gradient-to-r from-success-400 to-success-500 transition-all duration-500"
                       style={{
                         width: `${totalRecipients > 0 ? (readCount / totalRecipients) * 100 : 0}%`,
                       }}
@@ -284,7 +284,7 @@ export default function ActivityDetailDrawer({ activityId, onClose }: ActivityDe
                       >
                         <span className="text-sm font-medium text-gray-700">{r.user.name}</span>
                         {r.readAt ? (
-                          <span className="flex items-center gap-1.5 text-blue-600 text-xs font-medium">
+                          <span className="flex items-center gap-1.5 text-brand-600 text-xs font-medium">
                             <Eye className="h-3.5 w-3.5" />
                             {new Date(r.readAt).toLocaleDateString("pt-BR", {
                               day: "2-digit",

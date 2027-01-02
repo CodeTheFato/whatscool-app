@@ -14,7 +14,7 @@ export function BasicInfoStep({ form }: BasicInfoStepProps) {
     <div className="space-y-4 animate-in fade-in-50 duration-300">
       <div className="space-y-2">
         <Label htmlFor="name">
-          Nome da Escola <span className="text-red-500">*</span>
+          Nome da Escola <span className="text-danger-500">*</span>
         </Label>
         <Input
           id="name"
@@ -22,7 +22,7 @@ export function BasicInfoStep({ form }: BasicInfoStepProps) {
           {...form.register("name")}
         />
         {form.formState.errors.name && (
-          <p className="text-sm text-red-500">
+          <p className="text-sm text-danger-500">
             {form.formState.errors.name.message}
           </p>
         )}
@@ -37,7 +37,7 @@ export function BasicInfoStep({ form }: BasicInfoStepProps) {
             {...form.register("cnpj")}
           />
           {form.formState.errors.cnpj && (
-            <p className="text-sm text-red-500">
+            <p className="text-sm text-danger-500">
               {form.formState.errors.cnpj.message}
             </p>
           )}

@@ -31,7 +31,7 @@ export function RelatorioDaEscola({ relatorio, comCusto = false, cotacao = 0 }: 
         </CardHeader>
         <CardContent className="space-y-4">
           {!escola.ativa && (
-            <p role="status" className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <p role="status" className="rounded-md border border-warning-200 bg-warning-50 p-3 text-sm text-warning-900">
               A IA está desligada para esta escola: o assistente e o gerador de lição não respondem.
             </p>
           )}

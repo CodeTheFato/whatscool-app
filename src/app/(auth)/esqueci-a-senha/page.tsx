@@ -32,7 +32,7 @@ export default function EsqueciASenhaPage() {
   if (enviado) {
     return (
       <CartaoDeAcesso titulo="Confira o seu e-mail" subtitulo="Se houver uma conta com este endereço, enviamos um link para criar uma senha nova. Ele vale por 1 hora.">
-        <p className="flex items-center gap-2 text-sm text-muted-foreground"><MailCheck className="h-4 w-4 text-green-600" /> Não chegou? Olhe a caixa de spam.</p>
+        <p className="flex items-center gap-2 text-sm text-muted-foreground"><MailCheck className="h-4 w-4 text-success-600" /> Não chegou? Olhe a caixa de spam.</p>
         <Link href="/login" className="mt-6 inline-block font-medium text-primary hover:underline">Voltar para a entrada</Link>
       </CartaoDeAcesso>
     )

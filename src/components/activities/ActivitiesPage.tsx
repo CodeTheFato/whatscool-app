@@ -58,8 +58,8 @@ export default function ActivitiesPage() {
         label: "Lições",
         icon: BookOpen,
         count: homeworkCount,
-        activeBg: "bg-amber-50",
-        activeColor: "text-amber-600",
+        activeBg: "bg-warning-50",
+        activeColor: "text-warning-600",
       })
     }
 
@@ -69,8 +69,8 @@ export default function ActivitiesPage() {
         label: "Eventos",
         icon: CalendarDays,
         count: eventCount,
-        activeBg: "bg-purple-50",
-        activeColor: "text-purple-600",
+        activeBg: "bg-highlight-50",
+        activeColor: "text-highlight-600",
       })
     }
 
@@ -103,16 +103,16 @@ export default function ActivitiesPage() {
     : undefined
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-amber-50/30">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-warning-50/30">
       <div className="container mx-auto px-4 py-8 max-w-7xl">
         {/* Header */}
         <div className="mb-8 flex items-center justify-between flex-wrap gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center shadow-lg shadow-amber-500/20">
+            <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-warning-500 to-orange-500 flex items-center justify-center shadow-lg shadow-warning-500/20">
               <Calendar className="h-6 w-6 text-white" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">
+              <h1 className="text-3xl font-bold bg-gradient-to-r from-warning-600 to-orange-600 bg-clip-text text-transparent">
                 Agenda Escolar
               </h1>
               <p className="text-sm text-muted-foreground">
@@ -122,7 +122,7 @@ export default function ActivitiesPage() {
           </div>
           <Button
             onClick={() => setShowForm(true)}
-            className="gap-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 shadow-lg"
+            className="gap-2 bg-gradient-to-r from-warning-500 to-orange-500 hover:from-warning-600 hover:to-orange-600 shadow-lg"
           >
             <Plus className="h-4 w-4" />
             Nova Atividade
@@ -153,7 +153,7 @@ export default function ActivitiesPage() {
         {/* Content */}
         {isLoading ? (
           <div className="flex items-center justify-center py-16">
-            <Loader2 className="h-8 w-8 animate-spin text-amber-500" />
+            <Loader2 className="h-8 w-8 animate-spin text-warning-500" />
           </div>
         ) : activities.length === 0 ? (
           <div className="text-center py-16 text-muted-foreground">

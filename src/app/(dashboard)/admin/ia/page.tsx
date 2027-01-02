@@ -19,10 +19,10 @@ export default async function UsoDeIAPage() {
       value: dolar(totais.custoUsd),
       description: `≈ ${reais(totais.custoBrl)} (dólar a ${reais(cotacao)})`,
       icon: DollarSign,
-      color: "text-green-600 bg-green-100",
+      color: "text-success-600 bg-success-100",
     },
-    { title: "Usos", value: numero(totais.usos), description: "Perguntas e lições que deram certo", icon: Sparkles, color: "text-purple-600 bg-purple-100" },
-    { title: "Pedidos à IA", value: numero(totais.pedidos), description: "Contando os que falharam", icon: MessageSquare, color: "text-blue-600 bg-blue-100" },
+    { title: "Usos", value: numero(totais.usos), description: "Perguntas e lições que deram certo", icon: Sparkles, color: "text-highlight-600 bg-highlight-100" },
+    { title: "Pedidos à IA", value: numero(totais.pedidos), description: "Contando os que falharam", icon: MessageSquare, color: "text-brand-600 bg-brand-100" },
     {
       title: "Escolas perto do limite",
       value: totais.escolasEmAlerta,
@@ -75,7 +75,7 @@ export default async function UsoDeIAPage() {
                   <td className="py-3 pr-4">
                     <p className="mb-1">
                       {numero(escola.usos)} / {numero(escola.limite)}
-                      {escola.emAlerta && <span className="ml-2 text-xs font-medium text-amber-700">{escola.porcentagem}%</span>}
+                      {escola.emAlerta && <span className="ml-2 text-xs font-medium text-warning-700">{escola.porcentagem}%</span>}
                     </p>
                     <BarraDeCota porcentagem={escola.porcentagem} rotulo={`${escola.nome}: ${escola.porcentagem}% da cota usada`} />
                   </td>
@@ -86,7 +86,7 @@ export default async function UsoDeIAPage() {
                   </td>
                   <td className="py-3 pr-4">
                     {escola.ativa ? (
-                      <Badge className="bg-green-100 text-green-700 hover:bg-green-100">Ligada</Badge>
+                      <Badge className="bg-success-100 text-success-700 hover:bg-success-100">Ligada</Badge>
                     ) : (
                       <Badge variant="secondary">Desligada</Badge>
                     )}

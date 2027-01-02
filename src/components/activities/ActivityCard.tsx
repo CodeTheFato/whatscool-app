@@ -62,7 +62,7 @@ export default function ActivityCard({ item, showStats, isSelected, onClick }: A
     <Card
       className={`border-0 shadow-lg hover:shadow-xl transition-all duration-300 group ${
         onClick ? "cursor-pointer" : "cursor-default"
-      } ${isSelected ? "ring-2 ring-purple-500 shadow-purple-100" : ""}`}
+      } ${isSelected ? "ring-2 ring-highlight-500 shadow-highlight-100" : ""}`}
       onClick={onClick}
     >
       <CardContent className="p-6">
@@ -83,7 +83,7 @@ export default function ActivityCard({ item, showStats, isSelected, onClick }: A
               </Badge>
 
               {item.unread && (
-                <Badge className="bg-red-500 text-white border-0 text-[10px] animate-pulse">
+                <Badge className="bg-danger-500 text-white border-0 text-[10px] animate-pulse">
                   Novo
                 </Badge>
               )}
@@ -91,7 +91,7 @@ export default function ActivityCard({ item, showStats, isSelected, onClick }: A
               {item.aiGenerated && (
                 <Badge
                   variant="secondary"
-                  className="bg-violet-50 text-violet-600 border-0 text-[10px] gap-1 font-medium"
+                  className="bg-highlight-50 text-highlight-600 border-0 text-[10px] gap-1 font-medium"
                 >
                   <Sparkles className="h-2.5 w-2.5" />
                   IA
@@ -99,7 +99,7 @@ export default function ActivityCard({ item, showStats, isSelected, onClick }: A
               )}
 
               {isOverdue && (
-                <Badge className="bg-red-100 text-red-600 border-0 text-[10px] font-medium">
+                <Badge className="bg-danger-100 text-danger-600 border-0 text-[10px] font-medium">
                   Atrasado
                 </Badge>
               )}
@@ -108,7 +108,7 @@ export default function ActivityCard({ item, showStats, isSelected, onClick }: A
                 item.notifyWhatsapp ? (
                   <Badge
                     variant="secondary"
-                    className="bg-green-50 text-green-600 border-0 text-[10px] gap-1 font-medium"
+                    className="bg-success-50 text-success-600 border-0 text-[10px] gap-1 font-medium"
                   >
                     <Smartphone className="h-2.5 w-2.5" />
                     WhatsApp
@@ -116,7 +116,7 @@ export default function ActivityCard({ item, showStats, isSelected, onClick }: A
                 ) : (
                   <Badge
                     variant="secondary"
-                    className="bg-blue-50 text-blue-500 border-0 text-[10px] gap-1 font-medium"
+                    className="bg-brand-50 text-brand-500 border-0 text-[10px] gap-1 font-medium"
                   >
                     <Monitor className="h-2.5 w-2.5" />
                     Plataforma
@@ -131,7 +131,7 @@ export default function ActivityCard({ item, showStats, isSelected, onClick }: A
 
             {/* Title */}
             <h3
-              className={`text-base mb-1 group-hover:text-purple-700 transition-colors ${
+              className={`text-base mb-1 group-hover:text-highlight-700 transition-colors ${
                 item.unread ? "font-bold text-gray-900" : "font-semibold text-gray-700"
               }`}
             >
@@ -161,7 +161,7 @@ export default function ActivityCard({ item, showStats, isSelected, onClick }: A
 
               {item.dueDate && (
                 <span
-                  className={`flex items-center gap-1.5 ${isOverdue ? "text-red-500 font-medium" : ""}`}
+                  className={`flex items-center gap-1.5 ${isOverdue ? "text-danger-500 font-medium" : ""}`}
                 >
                   <CalendarDays className="h-3.5 w-3.5" />
                   {config.dateLabel}:{" "}
@@ -190,7 +190,7 @@ export default function ActivityCard({ item, showStats, isSelected, onClick }: A
               </span>
 
               {item.readAt && (
-                <span className="flex items-center gap-1 text-blue-600">
+                <span className="flex items-center gap-1 text-brand-600">
                   <Eye className="h-3 w-3" />
                   Visualizado
                 </span>

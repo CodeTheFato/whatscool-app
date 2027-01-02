@@ -19,7 +19,7 @@ export default function ConversationListItem({
       onClick={onClick}
       className={`w-full p-4 rounded-xl text-left transition-all ${
         isActive
-          ? "bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg"
+          ? "bg-gradient-to-r from-brand-600 to-highlight-600 text-white shadow-lg"
           : "bg-white hover:bg-gray-50 border-2"
       }`}
     >
@@ -30,7 +30,7 @@ export default function ConversationListItem({
             className={`text-[10px] gap-1 ${
               isActive
                 ? "bg-white/20 text-white border-white/30"
-                : "bg-purple-100 text-purple-700 border-0"
+                : "bg-highlight-100 text-highlight-700 border-0"
             }`}
           >
             <GraduationCap className="h-3 w-3" />
@@ -41,7 +41,7 @@ export default function ConversationListItem({
             className={`text-[10px] gap-1 ${
               isActive
                 ? "bg-white/20 text-white border-white/30"
-                : "bg-blue-100 text-blue-700 border-0"
+                : "bg-brand-100 text-brand-700 border-0"
             }`}
           >
             <MessageSquare className="h-3 w-3" />
@@ -58,7 +58,7 @@ export default function ConversationListItem({
               className={
                 isActive
                   ? "bg-white/20 text-white"
-                  : "bg-gradient-to-br from-blue-600 to-purple-600 text-white"
+                  : "bg-gradient-to-br from-brand-600 to-highlight-600 text-white"
               }
             >
               {conv.displayName.charAt(0)}
@@ -75,7 +75,7 @@ export default function ConversationListItem({
             )}
           </div>
         </div>
-        {conv.unread && <div className="h-2 w-2 rounded-full bg-red-500 flex-shrink-0" />}
+        {conv.unread && <div className="h-2 w-2 rounded-full bg-danger-500 flex-shrink-0" />}
       </div>
 
       {/* Subject */}

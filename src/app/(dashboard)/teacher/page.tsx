@@ -18,8 +18,8 @@ export default async function ProfessorDashboard() {
   const primeiroNome = session.user.name?.split(" ")[0] ?? ""
 
   const stats: StatCard[] = [
-    { title: "Minhas turmas", value: painel.turmas.length, description: "Turmas em que você leciona", icon: School, color: "text-blue-600 bg-blue-100", href: "/teacher/classes" },
-    { title: "Alunos", value: painel.totalDeAlunos, description: "Alunos ativos nas suas turmas", icon: GraduationCap, color: "text-green-600 bg-green-100", href: "/teacher/students" },
+    { title: "Minhas turmas", value: painel.turmas.length, description: "Turmas em que você leciona", icon: School, color: "text-brand-600 bg-brand-100", href: "/teacher/classes" },
+    { title: "Alunos", value: painel.totalDeAlunos, description: "Alunos ativos nas suas turmas", icon: GraduationCap, color: "text-success-600 bg-success-100", href: "/teacher/students" },
   ]
 
   return (

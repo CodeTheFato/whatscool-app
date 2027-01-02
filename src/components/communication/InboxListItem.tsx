@@ -61,7 +61,7 @@ function AnnouncementListItem({
     <button
       onClick={onClick}
       className={`w-full px-4 py-3 text-left transition-all border-b border-gray-100 hover:bg-gray-50 ${
-        isSelected ? "bg-blue-50/80 border-l-2 border-l-blue-600" : ""
+        isSelected ? "bg-brand-50/80 border-l-2 border-l-brand-600" : ""
       }`}
     >
       <div className="flex items-start gap-3">
@@ -71,12 +71,12 @@ function AnnouncementListItem({
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
-              <Badge variant="secondary" className="text-[10px] bg-purple-50 text-purple-600 border-0 px-1.5 py-0 flex-shrink-0">
+              <Badge variant="secondary" className="text-[10px] bg-highlight-50 text-highlight-600 border-0 px-1.5 py-0 flex-shrink-0">
                 <Megaphone className="h-2.5 w-2.5 mr-0.5" />
                 Comunicado
               </Badge>
               {isUnread && (
-                <div className="h-2 w-2 rounded-full bg-blue-600 flex-shrink-0" />
+                <div className="h-2 w-2 rounded-full bg-brand-600 flex-shrink-0" />
               )}
             </div>
             <span className="text-[10px] text-muted-foreground flex-shrink-0">
@@ -130,12 +130,12 @@ function ConversationListItemCompact({
     <button
       onClick={onClick}
       className={`w-full px-4 py-3 text-left transition-all border-b border-gray-100 hover:bg-gray-50 ${
-        isSelected ? "bg-blue-50/80 border-l-2 border-l-blue-600" : ""
+        isSelected ? "bg-brand-50/80 border-l-2 border-l-brand-600" : ""
       }`}
     >
       <div className="flex items-start gap-3">
         <Avatar className="h-10 w-10 flex-shrink-0">
-          <AvatarFallback className="bg-gradient-to-br from-blue-600 to-purple-600 text-white text-sm">
+          <AvatarFallback className="bg-gradient-to-br from-brand-600 to-highlight-600 text-white text-sm">
             {conv.displayName.charAt(0)}
           </AvatarFallback>
         </Avatar>
@@ -143,18 +143,18 @@ function ConversationListItemCompact({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
               {conv.announcementId ? (
-                <Badge variant="secondary" className="text-[10px] bg-purple-50 text-purple-600 border-0 px-1.5 py-0 flex-shrink-0">
+                <Badge variant="secondary" className="text-[10px] bg-highlight-50 text-highlight-600 border-0 px-1.5 py-0 flex-shrink-0">
                   <GraduationCap className="h-2.5 w-2.5 mr-0.5" />
                   Resposta
                 </Badge>
               ) : (
-                <Badge variant="secondary" className="text-[10px] bg-blue-50 text-blue-600 border-0 px-1.5 py-0 flex-shrink-0">
+                <Badge variant="secondary" className="text-[10px] bg-brand-50 text-brand-600 border-0 px-1.5 py-0 flex-shrink-0">
                   <MessageSquare className="h-2.5 w-2.5 mr-0.5" />
                   Conversa
                 </Badge>
               )}
               {conv.unread && (
-                <div className="h-2 w-2 rounded-full bg-blue-600 flex-shrink-0" />
+                <div className="h-2 w-2 rounded-full bg-brand-600 flex-shrink-0" />
               )}
             </div>
             <span className="text-[10px] text-muted-foreground flex-shrink-0">

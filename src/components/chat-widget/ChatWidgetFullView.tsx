@@ -54,7 +54,7 @@ export default function ChatWidgetFullView() {
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-bold text-gray-900">Mensagens</h2>
                 {chatUnreadCount > 0 && (
-                  <Badge className="bg-red-500 text-white border-0 text-[10px] h-5 px-1.5">
+                  <Badge className="bg-danger-500 text-white border-0 text-[10px] h-5 px-1.5">
                     {chatUnreadCount}
                   </Badge>
                 )}
@@ -80,7 +80,7 @@ export default function ChatWidgetFullView() {
                 onClick={() => setUnreadOnly(false)}
                 className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                   !unreadOnly
-                    ? "bg-blue-100 text-blue-700"
+                    ? "bg-brand-100 text-brand-700"
                     : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                 }`}
               >
@@ -90,7 +90,7 @@ export default function ChatWidgetFullView() {
                 onClick={() => setUnreadOnly(true)}
                 className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                   unreadOnly
-                    ? "bg-blue-100 text-blue-700"
+                    ? "bg-brand-100 text-brand-700"
                     : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                 }`}
               >
@@ -103,7 +103,7 @@ export default function ChatWidgetFullView() {
           <ScrollArea className="flex-1">
             {isLoadingConversations ? (
               <div className="flex items-center justify-center py-16">
-                <Loader2 className="h-6 w-6 animate-spin text-blue-500" />
+                <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
               </div>
             ) : conversations.length === 0 ? (
               <div className="text-center py-16 px-4">
@@ -117,12 +117,12 @@ export default function ChatWidgetFullView() {
                     onClick={() => openConversation(conv.id)}
                     className={`w-full flex items-center gap-3 p-3 rounded-xl text-left transition-colors ${
                       selectedConversationId === conv.id
-                        ? "bg-blue-50"
+                        ? "bg-brand-50"
                         : "hover:bg-gray-50"
                     }`}
                   >
                     <Avatar className="h-12 w-12 flex-shrink-0">
-                      <AvatarFallback className="bg-gradient-to-br from-blue-600 to-purple-600 text-white font-bold">
+                      <AvatarFallback className="bg-gradient-to-br from-brand-600 to-highlight-600 text-white font-bold">
                         {conv.displayName.charAt(0)}
                       </AvatarFallback>
                     </Avatar>
@@ -150,7 +150,7 @@ export default function ChatWidgetFullView() {
                       )}
                     </div>
                     {conv.unread && (
-                      <div className="h-2.5 w-2.5 rounded-full bg-blue-600 flex-shrink-0" />
+                      <div className="h-2.5 w-2.5 rounded-full bg-brand-600 flex-shrink-0" />
                     )}
                   </button>
                 ))}
@@ -167,7 +167,7 @@ export default function ChatWidgetFullView() {
               <div className="px-6 py-4 border-b flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <Avatar className="h-10 w-10">
-                    <AvatarFallback className="bg-gradient-to-br from-blue-600 to-purple-600 text-white font-bold">
+                    <AvatarFallback className="bg-gradient-to-br from-brand-600 to-highlight-600 text-white font-bold">
                       {activeConversation.displayName.charAt(0)}
                     </AvatarFallback>
                   </Avatar>
@@ -198,7 +198,7 @@ export default function ChatWidgetFullView() {
               <ScrollArea className="flex-1 px-6 py-4">
                 {isLoadingActiveConversation ? (
                   <div className="flex items-center justify-center py-16">
-                    <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
+                    <Loader2 className="h-8 w-8 animate-spin text-brand-500" />
                   </div>
                 ) : (
                   <div className="space-y-4">
@@ -229,7 +229,7 @@ export default function ChatWidgetFullView() {
                 />
                 <Button
                   size="icon"
-                  className="h-11 w-11 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+                  className="h-11 w-11 bg-gradient-to-r from-brand-600 to-highlight-600 hover:from-brand-700 hover:to-highlight-700"
                   onClick={() => handleSendReply().then(() => textareaRef.current?.focus())}
                   disabled={!replyText.trim() || isSendingReply}
                   aria-label="Enviar mensagem"

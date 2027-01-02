@@ -34,7 +34,7 @@ export function SchoolFormContent({ currentStep, form }: SchoolFormContentProps)
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Icon className="h-5 w-5 text-blue-600" />
+          <Icon className="h-5 w-5 text-brand-600" />
           {FORM_STEPS[currentStep - 1].title}
         </CardTitle>
         <CardDescription>

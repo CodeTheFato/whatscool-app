@@ -20,8 +20,8 @@ export function StepIndicator({ currentStep }: StepIndicatorProps) {
               <div
                 className={cn(
                   "w-12 h-12 rounded-full flex items-center justify-center border-2 transition-all duration-300",
-                  isCompleted && "bg-blue-600 border-blue-600 text-white",
-                  isCurrent && "border-blue-600 text-blue-600 bg-blue-50",
+                  isCompleted && "bg-brand-600 border-brand-600 text-white",
+                  isCurrent && "border-brand-600 text-brand-600 bg-brand-50",
                   !isCompleted && !isCurrent && "border-gray-300 text-gray-400"
                 )}
               >
@@ -34,7 +34,7 @@ export function StepIndicator({ currentStep }: StepIndicatorProps) {
               <span
                 className={cn(
                   "text-sm mt-2 font-medium text-center",
-                  (isCompleted || isCurrent) && "text-blue-600",
+                  (isCompleted || isCurrent) && "text-brand-600",
                   !isCompleted && !isCurrent && "text-gray-400"
                 )}
               >
@@ -45,7 +45,7 @@ export function StepIndicator({ currentStep }: StepIndicatorProps) {
               <div
                 className={cn(
                   "h-0.5 flex-1 mx-2 transition-all duration-300",
-                  isCompleted ? "bg-blue-600" : "bg-gray-300"
+                  isCompleted ? "bg-brand-600" : "bg-gray-300"
                 )}
               />
             )}

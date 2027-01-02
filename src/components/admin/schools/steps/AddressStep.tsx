@@ -20,7 +20,7 @@ export function AddressStep({ form }: AddressStepProps) {
           {...form.register("address")}
         />
         {form.formState.errors.address && (
-          <p className="text-sm text-red-500">
+          <p className="text-sm text-danger-500">
             {form.formState.errors.address.message}
           </p>
         )}
@@ -29,7 +29,7 @@ export function AddressStep({ form }: AddressStepProps) {
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="city">
-            Cidade <span className="text-red-500">*</span>
+            Cidade <span className="text-danger-500">*</span>
           </Label>
           <Input
             id="city"
@@ -37,14 +37,14 @@ export function AddressStep({ form }: AddressStepProps) {
             {...form.register("city")}
           />
           {form.formState.errors.city && (
-            <p className="text-sm text-red-500">
+            <p className="text-sm text-danger-500">
               {form.formState.errors.city.message}
             </p>
           )}
         </div>
         <div className="space-y-2">
           <Label htmlFor="state">
-            Estado <span className="text-red-500">*</span>
+            Estado <span className="text-danger-500">*</span>
           </Label>
           <Select
             value={form.watch("state")}
@@ -64,7 +64,7 @@ export function AddressStep({ form }: AddressStepProps) {
             </SelectContent>
           </Select>
           {form.formState.errors.state && (
-            <p className="text-sm text-red-500">
+            <p className="text-sm text-danger-500">
               {form.formState.errors.state.message}
             </p>
           )}
@@ -79,7 +79,7 @@ export function AddressStep({ form }: AddressStepProps) {
           {...form.register("zipCode")}
         />
         {form.formState.errors.zipCode && (
-          <p className="text-sm text-red-500">
+          <p className="text-sm text-danger-500">
             {form.formState.errors.zipCode.message}
           </p>
         )}

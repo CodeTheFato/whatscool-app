@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge"
 const STUDENT_STATUSES: Record<string, { label: string; className: string }> = {
   ACTIVE: {
     label: "Ativo",
-    className: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300",
+    className: "bg-success-100 text-success-700 dark:bg-success-900 dark:text-success-300",
   },
   INACTIVE: {
     label: "Inativo",
@@ -11,22 +11,22 @@ const STUDENT_STATUSES: Record<string, { label: string; className: string }> = {
   },
   TRANSFERRED: {
     label: "Transferido",
-    className: "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300",
+    className: "bg-warning-100 text-warning-700 dark:bg-warning-900 dark:text-warning-300",
   },
   GRADUATED: {
     label: "Formado",
-    className: "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300",
+    className: "bg-brand-100 text-brand-700 dark:bg-brand-900 dark:text-brand-300",
   },
 }
 
 const TEACHER_STATUSES: Record<string, { label: string; className: string }> = {
   ACTIVE: {
     label: "Ativo",
-    className: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300",
+    className: "bg-success-100 text-success-700 dark:bg-success-900 dark:text-success-300",
   },
   ON_LEAVE: {
     label: "Afastado",
-    className: "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300",
+    className: "bg-warning-100 text-warning-700 dark:bg-warning-900 dark:text-warning-300",
   },
   INACTIVE: {
     label: "Inativo",

@@ -41,11 +41,11 @@ export default function ConversationList({
       <CardHeader>
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <MessagesSquare className="h-5 w-5 text-blue-600" />
+            <MessagesSquare className="h-5 w-5 text-brand-600" />
             <CardTitle className="text-lg">Conversas</CardTitle>
           </div>
           {unreadCount > 0 && (
-            <Badge className="bg-red-500 text-white border-0">
+            <Badge className="bg-danger-500 text-white border-0">
               {unreadCount} nao {unreadCount === 1 ? "lida" : "lidas"}
             </Badge>
           )}
@@ -69,7 +69,7 @@ export default function ConversationList({
               onClick={() => onUnreadOnlyChange(false)}
               className={
                 !unreadOnly
-                  ? "bg-violet-100 hover:bg-violet-200 text-violet-900 border-violet-200"
+                  ? "bg-highlight-100 hover:bg-highlight-200 text-highlight-900 border-highlight-200"
                   : ""
               }
             >
@@ -81,7 +81,7 @@ export default function ConversationList({
               onClick={() => onUnreadOnlyChange(true)}
               className={
                 unreadOnly
-                  ? "bg-violet-100 hover:bg-violet-200 text-violet-900 border-violet-200"
+                  ? "bg-highlight-100 hover:bg-highlight-200 text-highlight-900 border-highlight-200"
                   : ""
               }
             >
@@ -95,7 +95,7 @@ export default function ConversationList({
         <div className="p-4 space-y-2">
           {isLoading ? (
             <div className="text-center py-12 text-muted-foreground">
-              <div className="animate-spin h-8 w-8 border-4 border-purple-600 border-t-transparent rounded-full mx-auto mb-3" />
+              <div className="animate-spin h-8 w-8 border-4 border-highlight-600 border-t-transparent rounded-full mx-auto mb-3" />
               <p className="text-sm">Carregando...</p>
             </div>
           ) : conversations.length === 0 ? (

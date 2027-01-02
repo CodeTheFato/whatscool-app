@@ -25,8 +25,8 @@ export default function AnnouncementRecipientsPanel({
     if (r.confirmedAt) {
       return {
         label: "Confirmou",
-        color: "text-green-600",
-        bg: "bg-green-100",
+        color: "text-success-600",
+        bg: "bg-success-100",
         icon: CheckCheck,
         time: r.confirmedAt,
       }
@@ -34,8 +34,8 @@ export default function AnnouncementRecipientsPanel({
     if (r.readAt) {
       return {
         label: "Visualizou",
-        color: "text-blue-600",
-        bg: "bg-blue-100",
+        color: "text-brand-600",
+        bg: "bg-brand-100",
         icon: Eye,
         time: r.readAt,
       }
@@ -75,19 +75,19 @@ export default function AnnouncementRecipientsPanel({
 
         {/* Summary stats */}
         <div className="grid grid-cols-2 gap-3 mb-4">
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-blue-50">
-            <Eye className="h-4 w-4 text-blue-600" />
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-brand-50">
+            <Eye className="h-4 w-4 text-brand-600" />
             <div>
-              <p className="text-sm font-bold text-blue-700">{totalRead}/{totalRecipients}</p>
-              <p className="text-[10px] text-blue-600">visualizaram</p>
+              <p className="text-sm font-bold text-brand-700">{totalRead}/{totalRecipients}</p>
+              <p className="text-[10px] text-brand-600">visualizaram</p>
             </div>
           </div>
           {announcement.requiresConfirmation && (
-            <div className="flex items-center gap-2 p-3 rounded-lg bg-green-50">
-              <CheckCheck className="h-4 w-4 text-green-600" />
+            <div className="flex items-center gap-2 p-3 rounded-lg bg-success-50">
+              <CheckCheck className="h-4 w-4 text-success-600" />
               <div>
-                <p className="text-sm font-bold text-green-700">{totalConfirmed}/{totalRecipients}</p>
-                <p className="text-[10px] text-green-600">confirmaram</p>
+                <p className="text-sm font-bold text-success-700">{totalConfirmed}/{totalRecipients}</p>
+                <p className="text-[10px] text-success-600">confirmaram</p>
               </div>
             </div>
           )}

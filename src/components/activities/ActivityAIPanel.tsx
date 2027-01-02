@@ -83,10 +83,10 @@ export default function ActivityAIPanel({
   }
 
   return (
-    <Card className="border-2 border-violet-200 bg-gradient-to-br from-violet-50 to-purple-50">
+    <Card className="border-2 border-highlight-200 bg-gradient-to-br from-highlight-50 to-highlight-50">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-sm font-semibold flex items-center gap-2 text-violet-700">
+          <CardTitle className="text-sm font-semibold flex items-center gap-2 text-highlight-700">
             <Sparkles className="h-4 w-4" />
             Gerar com IA
           </CardTitle>
@@ -97,19 +97,19 @@ export default function ActivityAIPanel({
       </CardHeader>
       <CardContent className="space-y-3">
         {disponivel === false && (
-          <div role="status" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+          <div role="status" className="flex items-start gap-2 rounded-lg border border-warning-200 bg-warning-50 p-3 text-xs text-warning-800">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <p>A geração de lição com IA não está configurada neste ambiente. Você pode escrever a lição normalmente abaixo.</p>
           </div>
         )}
         {disponivel === true && cota?.bloqueio && (
-          <div role="status" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+          <div role="status" className="flex items-start gap-2 rounded-lg border border-warning-200 bg-warning-50 p-3 text-xs text-warning-800">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <p>{cota.bloqueio} Você pode escrever a lição normalmente abaixo.</p>
           </div>
         )}
         <div>
-          <Label className="text-xs text-violet-600">
+          <Label className="text-xs text-highlight-600">
             Descreva o tema da lição de casa
           </Label>
           <Input
@@ -125,7 +125,7 @@ export default function ActivityAIPanel({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label className="text-xs text-violet-600">Dificuldade</Label>
+            <Label className="text-xs text-highlight-600">Dificuldade</Label>
             <Select value={difficulty} onValueChange={setDifficulty}>
               <SelectTrigger className="mt-1 bg-white h-9">
                 <SelectValue />
@@ -139,7 +139,7 @@ export default function ActivityAIPanel({
           </div>
 
           <div>
-            <Label className="text-xs text-violet-600">Formato</Label>
+            <Label className="text-xs text-highlight-600">Formato</Label>
             <Select value={format} onValueChange={setFormat}>
               <SelectTrigger className="mt-1 bg-white h-9">
                 <SelectValue />
@@ -154,12 +154,12 @@ export default function ActivityAIPanel({
           </div>
         </div>
 
-        {error && <p className="text-xs text-red-500">{error}</p>}
+        {error && <p className="text-xs text-danger-500">{error}</p>}
 
         <Button
           onClick={handleGenerate}
           disabled={isGenerating || !topic.trim() || disponivel !== true || Boolean(cota?.bloqueio)}
-          className="w-full gap-2 bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700"
+          className="w-full gap-2 bg-gradient-to-r from-highlight-600 to-highlight-600 hover:from-highlight-700 hover:to-highlight-700"
         >
           {isGenerating ? (
             <>
@@ -174,9 +174,9 @@ export default function ActivityAIPanel({
           )}
         </Button>
 
-        {!cota?.bloqueio && cota?.aviso && <p className="text-xs text-amber-700 text-center">{cota.aviso}</p>}
+        {!cota?.bloqueio && cota?.aviso && <p className="text-xs text-warning-700 text-center">{cota.aviso}</p>}
 
-        <p className="text-[10px] text-violet-400 text-center">
+        <p className="text-[10px] text-highlight-400 text-center">
           Disciplina: {subjectName || "Não selecionada"} | Série: {gradeName || "Não selecionada"}
         </p>
       </CardContent>
