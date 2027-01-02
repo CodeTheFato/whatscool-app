@@ -6027,6 +6027,27 @@ __metadata:
   languageName: node
   linkType: hard
 
+"framer-motion@npm:15.1.0":
+  version: 15.1.0
+  resolution: "framer-motion@npm:15.1.0"
+  dependencies:
+    motion-dom: "npm:15.1.0"
+    motion-utils: "npm:15.0.4"
+  peerDependencies:
+    react: ^18.0.0 || ^19.0.0
+    react-dom: ^18.0.0 || ^19.0.0
+    remix: ^3.1.0
+  peerDependenciesMeta:
+    react:
+      optional: true
+    react-dom:
+      optional: true
+    remix:
+      optional: true
+  checksum: 10c0/2d2eb64f4b99ead8f8b225930ada2e30ca0e111c298efc44bced6c72e2a3212d12d50b749d0ad4e69fa464986a3c7ff0aa6f349d8e4418b39357601d4be6b85d
+  languageName: node
+  linkType: hard
+
 "fs-minipass@npm:^3.0.0":
   version: 3.0.3
   resolution: "fs-minipass@npm:3.0.3"
@@ -7266,6 +7287,42 @@ __metadata:
   dependencies:
     minipass: "npm:^7.1.2"
   checksum: 10c0/5aad75ab0090b8266069c9aabe582c021ae53eb33c6c691054a13a45db3b4f91a7fb1bd79151e6b4e9e9a86727b522527c0a06ec7d45206b745d54cd3097bcec
+  languageName: node
+  linkType: hard
+
+"motion-dom@npm:15.1.0":
+  version: 15.1.0
+  resolution: "motion-dom@npm:15.1.0"
+  dependencies:
+    motion-utils: "npm:15.0.4"
+  checksum: 10c0/773c54d3245c0691f177438b827d5a035dedd358aaf90dca9953025731099ff6cb1ea1099c613eab2661e50bc00beda3abea277f267cf32468fa317fb0b01cd2
+  languageName: node
+  linkType: hard
+
+"motion-utils@npm:15.0.4":
+  version: 15.0.4
+  resolution: "motion-utils@npm:15.0.4"
+  checksum: 10c0/3ba9daf7bef839e496c70d6f8a8770c8358d77056c303eca6dcdc2e4a7450ae4412b3b4ba137d56f0678f71a3685a896def78a7f5cecb1a449d31a442137e607
+  languageName: node
+  linkType: hard
+
+"motion@npm:^15.1.0":
+  version: 15.1.0
+  resolution: "motion@npm:15.1.0"
+  dependencies:
+    framer-motion: "npm:15.1.0"
+  peerDependencies:
+    react: ^18.0.0 || ^19.0.0
+    react-dom: ^18.0.0 || ^19.0.0
+    remix: ^3.1.0
+  peerDependenciesMeta:
+    react:
+      optional: true
+    react-dom:
+      optional: true
+    remix:
+      optional: true
+  checksum: 10c0/7b6f007877a8089c25fbebb6b564b33ce13857145d9ed95baa98c39281770f1f832d050f42d7a7ce6fb6655ff053f6a57714d2c3a6a8f4c91cd2a35408ae0aa5
   languageName: node
   linkType: hard
 
@@ -9421,6 +9478,7 @@ __metadata:
     eslint: "npm:^9"
     eslint-config-next: "npm:16.0.4"
     lucide-react: "npm:^0.554.0"
+    motion: "npm:^15.1.0"
     next: "npm:^16.1.6"
     next-auth: "npm:^4.24.13"
     next-themes: "npm:^0.4.6"
