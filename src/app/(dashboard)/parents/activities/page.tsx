@@ -1,5 +1,6 @@
-import ParentActivitiesPage from "@/components/activities/ParentActivitiesPage"
+import { redirect } from "next/navigation"
 
-export default function ParentsActivitiesPage() {
-  return <ParentActivitiesPage />
+// A agenda do responsável virou o feed (Início). Links antigos (e-mails, favoritos) caem nas lições do feed.
+export default function AgendaDoResponsavel() {
+  redirect("/parents?tipo=LICAO")
 }

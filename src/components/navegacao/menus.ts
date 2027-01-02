@@ -137,10 +137,10 @@ export const MENU_LATERAL: Record<Papel, GrupoDoMenu[]> = {
     {
       titulo: "Geral",
       itens: [
+        // O feed da escola: comunicados, lições, eventos e recados (a antiga Agenda virou um filtro dele)
         { titulo: "Início", href: "/parents", icone: House },
-        { titulo: "Agenda", href: "/parents/activities", icone: NotebookPen, contador: "atividades" },
         { titulo: "Calendário", href: "/parents/calendar", icone: CalendarDays },
-        { titulo: "Comunicação", href: "/parents/messages", icone: MessagesSquare, contador: "mensagens" },
+        { titulo: "Conversas", href: "/parents/messages", icone: MessagesSquare, contador: "mensagens" },
       ],
     },
     {
@@ -161,8 +161,6 @@ export type ItemDaBarraInferior = (ItemDoMenu & { tipo?: "link" }) | { tipo: "ma
 export const BARRA_INFERIOR: Partial<Record<Papel, ItemDaBarraInferior[]>> = {
   PARENT: [
     { titulo: "Início", href: "/parents", icone: House },
-    // O próximo PR troca este item pelo feed
-    { titulo: "Atividades", href: "/parents/activities", icone: NotebookPen, contador: "atividades" },
     { titulo: "Calendário", href: "/parents/calendar", icone: CalendarDays },
     { titulo: "Conversas", href: "/parents/messages", icone: MessagesSquare, contador: "mensagens" },
     { titulo: "Filhos", href: "/parents/children", icone: Users },
