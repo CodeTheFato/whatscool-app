@@ -23,9 +23,18 @@ const TELAS: Partial<Record<Persona, string[]>> = {
     "/secretary/teachers/import",
     "/secretary/classes",
     "/secretary/communication",
+    "/secretary/acompanhamento",
     "/secretary/ia",
   ],
-  professora: ["/teacher", "/teacher/activities", "/teacher/calendar", "/teacher/students", "/teacher/classes", "/teacher/communication"],
+  professora: [
+    "/teacher",
+    "/teacher/activities",
+    "/teacher/calendar",
+    "/teacher/students",
+    "/teacher/classes",
+    "/teacher/communication",
+    "/teacher/acompanhamento",
+  ],
   pai: ["/parents", "/parents/activities", "/parents/calendar", "/parents/children", "/parents/messages"],
 }
 

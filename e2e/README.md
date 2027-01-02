@@ -48,6 +48,7 @@ Fora do Playwright, o CI também roda `yarn test:lambda` (lambda do WhatsApp) e 
 | `navegacao.spec.ts` | Todas as telas do menu de cada persona, os painéis com dados reais e sem links quebrados, os contadores do menu (não lidos e convites), o menu lateral recolhível e, no celular, a barra inferior do responsável e da professora e o menu em gaveta da secretaria |
 | `uso-ia.spec.ts` | Cota de IA: o admin zera a cota e desliga a IA de uma escola, a equipe é bloqueada antes de chamar a IA, e a secretaria vê o uso em usos, sem custo |
 | `feed-api.spec.ts` | API do feed da escola: o feed do responsável com paginação por cursor, reação (dar, trocar, tirar), confirmação de presença por filho e o 403 para filho de outra família, o lado da escola (interações, exportação em CSV, lembrete), o 403 da professora em turma de outra e o "precisa de você" com o ciente pendente |
+| `interacoes.spec.ts` | Interações no lado da escola: reações e presença escolhidas ao publicar (comunicado e evento da professora, com o prazo recusado na tela), o painel com os números, por aluno e quem reagiu, a exportação da lista em CSV, o lembrete de presença com confirmação e o Acompanhamento (números dos posts, filtro por turma, só as turmas da professora) |
 | `admin.spec.ts` | O admin da plataforma cria o acesso da secretaria de uma escola, e ela ativa a conta |
 | `sessao.spec.ts` | "Sair" encerra a sessão, o sino mostra os não lidos de verdade, e as contas de demonstração da tela de login (só em desenvolvimento) |
 
