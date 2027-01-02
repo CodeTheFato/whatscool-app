@@ -1,8 +1,8 @@
 "use client"
 
 // Painel de interações de um post, do lado da escola (GET /api/feed/<origem>/<id>/interacoes):
-// a confirmação de presença (números, por turma, por aluno e exportar a lista) e as reações
-// (quantas de cada e quem reagiu). Aparece no detalhe do comunicado, no
+// a confirmação de presença (números, por turma, por aluno, exportar a lista e lembrar quem não
+// respondeu) e as reações (quantas de cada e quem reagiu). Aparece no detalhe do comunicado, no
 // detalhe da atividade e no acompanhamento. Só a escola vê.
 import { useId } from "react"
 import { AlertTriangle, CalendarClock, Download, Lock } from "lucide-react"
@@ -16,6 +16,7 @@ import { CartoesDePresenca } from "./CartoesDePresenca"
 import { ListaDePresenca } from "./ListaDePresenca"
 import { ReacoesDoPost } from "./ReacoesDoPost"
 import { TabelaPorTurma } from "./TabelaPorTurma"
+import { useLembreteDePresenca } from "./LembreteDePresenca"
 import { useInteracoesDoPost } from "./useInteracoesDoPost"
 import { numerosDaPresenca, situacaoDaPresenca } from "./regras"
 
@@ -61,15 +62,18 @@ function SecaoDePresenca({
   id,
   presenca,
   agora,
+  onAtualizar,
 }: {
   origem: OrigemDoPost
   id: string
   presenca: ResumoDePresenca
   agora: Date
+  onAtualizar: () => void
 }) {
   const ids = useId()
   const situacao = situacaoDaPresenca(presenca.prazo, agora)
   const numeros = numerosDaPresenca(presenca.totais)
+  const lembrete = useLembreteDePresenca({ origem, id, presenca, agora, onEnviado: onAtualizar })
   const variasTurmas = presenca.porTurma.length > 1
 
   return (
@@ -91,8 +95,9 @@ function SecaoDePresenca({
 
       <CartoesDePresenca numeros={numeros} />
 
-      {/* Painel estreito (aba do comunicado): o botão na largura toda */}
+      {/* Painel estreito (aba do comunicado): os dois botões um embaixo do outro, na largura toda */}
       <div className="grid gap-2 @md:flex @md:flex-wrap">
+        {lembrete.botao}
         <Button asChild variant="outline" size="sm">
           <a href={`/api/feed/${origem}/${encodeURIComponent(id)}/presenca.csv`} download>
             <Download aria-hidden="true" />
@@ -100,6 +105,8 @@ function SecaoDePresenca({
           </a>
         </Button>
       </div>
+      {lembrete.situacao}
+      {lembrete.dialogo}
 
       {variasTurmas && (
         <div className="space-y-2 pt-2">
@@ -137,7 +144,7 @@ export function PainelDeInteracoes({ origem, id, item: itemDaTela, className }: 
   return (
     <div data-slot="painel-de-interacoes" className={cn("@container space-y-8", className)}>
       {presenca && (
-        <SecaoDePresenca origem={origem} id={id} presenca={presenca} agora={atualizadoEm} />
+        <SecaoDePresenca origem={origem} id={id} presenca={presenca} agora={atualizadoEm} onAtualizar={() => void recarregar(true)} />
       )}
       <ReacoesDoPost reacoes={reacoes} permitidas={item?.reacoes.permitidas ?? true} agora={atualizadoEm} />
       {/* Só comunicado e evento podem pedir presença: na lição e no recado o aviso seria ruído */}
