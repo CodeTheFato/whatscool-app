@@ -1,0 +1,74 @@
+// ==================== FEED DA ESCOLA ====================
+// Reações e confirmação de presença nos posts do feed (docs/domain/feed.md).
+// Um post é um comunicado (Announcement) ou uma atividade (Activity): cada linha aponta para
+// exatamente um dos dois (CHECK na migration). Evento para várias turmas (mesmo groupId) guarda
+// tudo no registro de menor id do envio, para contar uma vez só.
+
+// As chaves de REACOES em src/lib/feed/tipos.ts
+enum PostReactionType {
+  CORACAO
+  PALMAS
+  RISO
+  UAU
+  OBRIGADO
+}
+
+// Uma reação por responsável em cada post. Ele troca (PUT) ou tira (DELETE).
+model PostReaction {
+  id             String           @id @default(uuid())
+  schoolId       String           @map("school_id")
+  // O responsável que reagiu
+  userId         String           @map("user_id")
+  announcementId String?          @map("announcement_id")
+  activityId     String?          @map("activity_id")
+  reaction       PostReactionType
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  // Relations
+  school       School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  announcement Announcement? @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  activity     Activity?     @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, userId])
+  @@unique([activityId, userId])
+  @@index([userId])
+  @@map("post_reactions")
+}
+
+// VOU e NAO_VOU no contrato do feed
+enum RsvpResponse {
+  ATTENDING
+  NOT_ATTENDING
+}
+
+// Confirmação de presença: uma resposta por aluno em cada post, que qualquer responsável do
+// aluno muda até o prazo (rsvpDeadline do post ou a data do evento).
+model EventRsvp {
+  id             String       @id @default(uuid())
+  schoolId       String       @map("school_id")
+  studentId      String       @map("student_id")
+  // O responsável que respondeu por último
+  respondedById  String       @map("responded_by_id")
+  announcementId String?      @map("announcement_id")
+  activityId     String?      @map("activity_id")
+  response       RsvpResponse
+  // Quantas pessoas vão, contando o aluno: 1 a 10 em ATTENDING, 0 em NOT_ATTENDING (CHECK na migration)
+  guests         Int          @default(0)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  // Relations
+  school       School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student      Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  respondedBy  User          @relation(fields: [respondedById], references: [id], onDelete: Cascade)
+  announcement Announcement? @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  activity     Activity?     @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, studentId])
+  @@unique([activityId, studentId])
+  @@index([studentId])
+  @@index([respondedById])
+  @@map("event_rsvps")
+}

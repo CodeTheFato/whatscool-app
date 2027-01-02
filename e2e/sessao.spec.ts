@@ -52,5 +52,5 @@ test("em desenvolvimento, a conta de demonstração entra com um clique", async 
   const contas = anonimo.getByRole("region", { name: "Contas de demonstração" })
   await contas.getByRole("button", { name: /Marcos Oliveira/ }).click()
   await expect(anonimo).toHaveURL(/\/parents$/)
-  await expect(anonimo.getByRole("heading", { name: "Olá, Marcos!" })).toBeVisible()
+  await expect(anonimo.getByRole("heading", { level: 1 })).toHaveText(/^(Bom dia|Boa tarde|Boa noite), Marcos$/)
 })

@@ -12,6 +12,8 @@ export function hrefAtivo(pathname: string, hrefs: readonly string[], inicio?: s
     const casa = pathname === href || (href !== inicio && pathname.startsWith(`${href}/`))
     if (casa && (melhor === null || href.length > melhor.length)) melhor = href
   }
+  // A página de um post do feed (o link do WhatsApp) é parte do Início
+  if (melhor === null && inicio && hrefs.includes(inicio) && pathname.startsWith(`${inicio}/post/`)) return inicio
   return melhor
 }
 

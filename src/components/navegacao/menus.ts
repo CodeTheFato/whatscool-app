@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react"
 import {
   Building2,
   CalendarDays,
+  ChartColumn,
   CircleUser,
   GraduationCap,
   House,
@@ -94,6 +95,7 @@ export const MENU_LATERAL: Record<Papel, GrupoDoMenu[]> = {
         { titulo: "Painel", href: "/secretary", icone: LayoutDashboard },
         { titulo: "Calendário", href: "/secretary/calendar", icone: CalendarDays },
         { titulo: "Comunicação", href: "/secretary/communication", icone: MessagesSquare, contador: "mensagens" },
+        { titulo: "Acompanhamento", href: "/secretary/acompanhamento", icone: ChartColumn },
       ],
     },
     {
@@ -118,6 +120,7 @@ export const MENU_LATERAL: Record<Papel, GrupoDoMenu[]> = {
       itens: [
         { titulo: "Início", href: "/teacher", icone: House },
         { titulo: "Comunicação", href: "/teacher/communication", icone: MessagesSquare, contador: "mensagens" },
+        { titulo: "Acompanhamento", href: "/teacher/acompanhamento", icone: ChartColumn },
       ],
     },
     {
@@ -134,10 +137,10 @@ export const MENU_LATERAL: Record<Papel, GrupoDoMenu[]> = {
     {
       titulo: "Geral",
       itens: [
+        // O feed da escola: comunicados, lições, eventos e recados (a antiga Agenda virou um filtro dele)
         { titulo: "Início", href: "/parents", icone: House },
-        { titulo: "Agenda", href: "/parents/activities", icone: NotebookPen, contador: "atividades" },
         { titulo: "Calendário", href: "/parents/calendar", icone: CalendarDays },
-        { titulo: "Comunicação", href: "/parents/messages", icone: MessagesSquare, contador: "mensagens" },
+        { titulo: "Conversas", href: "/parents/messages", icone: MessagesSquare, contador: "mensagens" },
       ],
     },
     {
@@ -158,8 +161,6 @@ export type ItemDaBarraInferior = (ItemDoMenu & { tipo?: "link" }) | { tipo: "ma
 export const BARRA_INFERIOR: Partial<Record<Papel, ItemDaBarraInferior[]>> = {
   PARENT: [
     { titulo: "Início", href: "/parents", icone: House },
-    // O próximo PR troca este item pelo feed
-    { titulo: "Atividades", href: "/parents/activities", icone: NotebookPen, contador: "atividades" },
     { titulo: "Calendário", href: "/parents/calendar", icone: CalendarDays },
     { titulo: "Conversas", href: "/parents/messages", icone: MessagesSquare, contador: "mensagens" },
     { titulo: "Filhos", href: "/parents/children", icone: Users },
@@ -169,7 +170,7 @@ export const BARRA_INFERIOR: Partial<Record<Papel, ItemDaBarraInferior[]>> = {
     { titulo: "Agenda", href: "/teacher/activities", icone: NotebookPen },
     { titulo: "Calendário", href: "/teacher/calendar", icone: CalendarDays },
     { titulo: "Conversas", href: "/teacher/communication", icone: MessagesSquare, contador: "mensagens" },
-    // Turmas e Alunos ficam no menu completo
+    // Turmas, Alunos e Acompanhamento ficam no menu completo
     { tipo: "mais", titulo: "Mais", icone: Menu },
   ],
 }

@@ -24,6 +24,7 @@ import {
 } from "lucide-react"
 import { getActivityTypeConfig, type ActivityType } from "./activity-types"
 import { todasAsTurmas } from "@/lib/activities/envio"
+import { PainelDeInteracoes } from "@/components/interacoes/PainelDeInteracoes"
 
 interface Recipient {
   id: string
@@ -55,9 +56,11 @@ interface ActivityDetail {
 interface ActivityDetailDrawerProps {
   activityId: string | null
   onClose: () => void
+  /** Visão da escola: mostra reações e presença das famílias (o responsável não vê) */
+  mostrarInteracoes?: boolean
 }
 
-export default function ActivityDetailDrawer({ activityId, onClose }: ActivityDetailDrawerProps) {
+export default function ActivityDetailDrawer({ activityId, onClose, mostrarInteracoes = false }: ActivityDetailDrawerProps) {
   const [activity, setActivity] = useState<ActivityDetail | null>(null)
   const [isLoading, setIsLoading] = useState(false)
 
@@ -250,6 +253,16 @@ export default function ActivityDetailDrawer({ activityId, onClose }: ActivityDe
                 </p>
               </div>
             </div>
+
+            {/* Reações e presença das famílias: só a escola, e só depois de publicada para os pais */}
+            {mostrarInteracoes && activity.sendToParents && activity.publishedAt && (
+              <>
+                <Separator />
+                <div className="px-6 py-5">
+                  <PainelDeInteracoes key={activity.id} origem="atividade" id={activity.id} />
+                </div>
+              </>
+            )}
 
             {/* Status de leitura */}
             {totalRecipients > 0 && (

@@ -41,6 +41,8 @@ model School {
   announcements    Announcement[]
   conversations    Conversation[]
   aiUsages         AiUsage[]
+  postReactions    PostReaction[]
+  eventRsvps       EventRsvp[]
 
   @@map("schools")
 }

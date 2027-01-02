@@ -12,6 +12,7 @@ test("o início só acende na própria tela", () => {
   const BARRA_DA_PROFESSORA = ["/teacher", "/teacher/activities", "/teacher/calendar", "/teacher/communication"]
   assert.equal(hrefAtivo("/teacher/classes", BARRA_DA_PROFESSORA, "/teacher"), null)
   assert.equal(hrefAtivo("/parents/conta", MENU_DO_RESPONSAVEL, "/parents"), null)
+  assert.equal(hrefAtivo("/parents/post/comunicado/abc", MENU_DO_RESPONSAVEL, "/parents"), "/parents")
 })
 
 test("uma tela de dentro acende a seção dela", () => {
