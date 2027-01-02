@@ -25,6 +25,8 @@ import {
   Smartphone,
 } from "lucide-react"
 import ActivityAIPanel from "./ActivityAIPanel"
+import { OpcoesDeInteracao } from "@/components/interacoes/OpcoesDeInteracao"
+import { PRAZO_VAZIO, erroDoPrazo, prazoParaAPI, type CampoDoPrazo } from "@/components/interacoes/regras"
 
 interface ClassOption {
   id: string
@@ -57,6 +59,10 @@ export default function ActivityForm({ open, onClose, onSuccess, initialDate, ev
   const [notifyWhatsapp, setNotifyWhatsapp] = useState(false)
   const [aiGenerated, setAiGenerated] = useState(false)
   const [showAI, setShowAI] = useState(false)
+  // Feed da escola: reações em todo tipo; presença só em evento (sem prazo, vale o dia do evento)
+  const [permiteReacoes, setPermiteReacoes] = useState(true)
+  const [pedePresenca, setPedePresenca] = useState(false)
+  const [prazoDaPresenca, setPrazoDaPresenca] = useState<CampoDoPrazo>(PRAZO_VAZIO)
 
   const [classes, setClasses] = useState<ClassOption[]>([])
   const [subjects, setSubjects] = useState<SubjectOption[]>([])
@@ -118,6 +124,9 @@ export default function ActivityForm({ open, onClose, onSuccess, initialDate, ev
     setNotifyWhatsapp(false)
     setAiGenerated(false)
     setShowAI(false)
+    setPermiteReacoes(true)
+    setPedePresenca(false)
+    setPrazoDaPresenca(PRAZO_VAZIO)
     setError("")
   }
 
@@ -128,6 +137,10 @@ export default function ActivityForm({ open, onClose, onSuccess, initialDate, ev
 
   const selectedClass = classes.find((c) => c.id === classId)
   const selectedSubject = subjects.find((s) => s.id === subjectId)
+  const ehEvento = type === "EVENT"
+  const comPresenca = ehEvento && pedePresenca
+  const diaDoEvento = ehEvento && dueDate ? dueDate : null
+  const erroDoPrazoDaPresenca = comPresenca ? erroDoPrazo(prazoDaPresenca, new Date(), diaDoEvento) : null
 
   const handleSubmit = async () => {
     if (!eventOnly && !classId) {
@@ -142,6 +155,13 @@ export default function ActivityForm({ open, onClose, onSuccess, initialDate, ev
       setError("Descrição deve ter pelo menos 10 caracteres")
       return
     }
+    // O erro do prazo já aparece embaixo do campo, e o botão fica desligado
+    if (erroDoPrazoDaPresenca) return
+    const interacoes = {
+      permiteReacoes,
+      pedePresenca: comPresenca,
+      prazoDaPresenca: comPresenca ? prazoParaAPI(prazoDaPresenca) : null,
+    }
 
     setIsSending(true)
     setError("")
@@ -155,6 +175,7 @@ export default function ActivityForm({ open, onClose, onSuccess, initialDate, ev
             sendToParents,
             notifyWhatsapp: sendToParents && notifyWhatsapp,
             classIds: classId === "__ALL__" ? undefined : [classId],
+            ...interacoes,
           }
         : {
             type,
@@ -167,6 +188,7 @@ export default function ActivityForm({ open, onClose, onSuccess, initialDate, ev
             sendToParents,
             notifyWhatsapp: sendToParents && notifyWhatsapp,
             aiGenerated,
+            ...interacoes,
           }
 
       const response = await fetch("/api/activities", {
@@ -392,10 +414,11 @@ export default function ActivityForm({ open, onClose, onSuccess, initialDate, ev
             {type === "HOMEWORK" && (
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <Label htmlFor="atividade-entrega" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Entrega
                   </Label>
                   <Input
+                    id="atividade-entrega"
                     type="date"
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
@@ -422,10 +445,11 @@ export default function ActivityForm({ open, onClose, onSuccess, initialDate, ev
             {/* Data do evento (EVENT) */}
             {type === "EVENT" && (
               <div>
-                <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <Label htmlFor="atividade-data-do-evento" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Data do evento
                 </Label>
                 <Input
+                  id="atividade-data-do-evento"
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
@@ -433,6 +457,20 @@ export default function ActivityForm({ open, onClose, onSuccess, initialDate, ev
                 />
               </div>
             )}
+
+            <Separator />
+
+            <OpcoesDeInteracao
+              permiteReacoes={permiteReacoes}
+              onPermiteReacoesChange={setPermiteReacoes}
+              pedePresenca={pedePresenca}
+              onPedePresencaChange={setPedePresenca}
+              prazo={prazoDaPresenca}
+              onPrazoChange={setPrazoDaPresenca}
+              podePedirPresenca={ehEvento}
+              diaDoEvento={diaDoEvento}
+              erroDoPrazo={erroDoPrazoDaPresenca}
+            />
 
             <Separator />
 
@@ -447,7 +485,7 @@ export default function ActivityForm({ open, onClose, onSuccess, initialDate, ev
                   </p>
                 </div>
               </div>
-              <Switch checked={notifyWhatsapp} onCheckedChange={setNotifyWhatsapp} />
+              <Switch aria-label="Notificar responsáveis via WhatsApp" checked={notifyWhatsapp} onCheckedChange={setNotifyWhatsapp} />
             </div>
 
             {/* Error */}
@@ -463,7 +501,7 @@ export default function ActivityForm({ open, onClose, onSuccess, initialDate, ev
         <SheetFooter className="border-t px-6 py-4">
           <Button
             onClick={handleSubmit}
-            disabled={isSending || isLoading}
+            disabled={isSending || isLoading || Boolean(erroDoPrazoDaPresenca)}
             className={`w-full gap-2 shadow-lg h-11 text-base font-semibold ${
               eventOnly
                 ? "bg-gradient-to-r from-highlight-500 to-pink-500 hover:from-highlight-600 hover:to-pink-600"

@@ -46,6 +46,8 @@ import {
   Info,
   AlertTriangle,
 } from "lucide-react"
+import { OpcoesDeInteracao } from "@/components/interacoes/OpcoesDeInteracao"
+import { PRAZO_VAZIO, erroDoPrazo, prazoParaAPI, type CampoDoPrazo } from "@/components/interacoes/regras"
 
 // ==================== TYPES ====================
 type Category = "comunicados" | "boletos" | "atraso-boletos" | "avisos"
@@ -86,6 +88,10 @@ interface NewCommunicationModalProps {
     allowReplies: boolean
     requiresConfirmation: boolean
     notifyViaWhatsapp: boolean
+    // Feed da escola (OpcoesDeInteracao em src/lib/feed/tipos.ts)
+    permiteReacoes: boolean
+    pedePresenca: boolean
+    prazoDaPresenca: string | null
   }) => Promise<void>
   onCreateConversation: (payload: {
     category: string
@@ -147,6 +153,9 @@ export default function NewCommunicationModal({
   const [sendViaWhatsApp, setSendViaWhatsApp] = useState<boolean>(true)
   const [allowReplies, setAllowReplies] = useState<boolean>(true)
   const [requiresConfirmation, setRequiresConfirmation] = useState<boolean>(false)
+  const [permiteReacoes, setPermiteReacoes] = useState<boolean>(true)
+  const [pedePresenca, setPedePresenca] = useState<boolean>(false)
+  const [prazoDaPresenca, setPrazoDaPresenca] = useState<CampoDoPrazo>(PRAZO_VAZIO)
 
   // AI composer
   const [aiOpen, setAiOpen] = useState(false)
@@ -173,6 +182,9 @@ export default function NewCommunicationModal({
     setSendViaWhatsApp(true)
     setAllowReplies(true)
     setRequiresConfirmation(false)
+    setPermiteReacoes(true)
+    setPedePresenca(false)
+    setPrazoDaPresenca(PRAZO_VAZIO)
     setAiOpen(false)
     setAiPrompt("")
     setAiTone(null)
@@ -233,6 +245,9 @@ export default function NewCommunicationModal({
           allowReplies,
           requiresConfirmation,
           notifyViaWhatsapp: sendViaWhatsApp,
+          permiteReacoes,
+          pedePresenca,
+          prazoDaPresenca: pedePresenca ? prazoParaAPI(prazoDaPresenca) : null,
         })
       } else {
         await onCreateConversation({
@@ -293,9 +308,13 @@ export default function NewCommunicationModal({
       : selectedParentIds
     : []
 
+  // Prazo da presença no passado: a tela recusa antes, com a mesma regra da API
+  const erroDoPrazoDaPresenca = intent === "comunicado" && pedePresenca ? erroDoPrazo(prazoDaPresenca, new Date()) : null
+
   const isFormValid = () => {
     if (!message.trim()) return false
     if (intent === "comunicado" && !subject.trim()) return false
+    if (erroDoPrazoDaPresenca) return false
     if (recipientType === "escola") return true // no class/student selection needed
     if (recipientType === "turma" && !selectedClass) return false
     if (recipientType === "aluno" && !selectedStudent) return false
@@ -984,6 +1003,17 @@ export default function NewCommunicationModal({
                     <Switch aria-label="Exigir confirmação" checked={requiresConfirmation} onCheckedChange={setRequiresConfirmation} />
                   </div>
                 </div>
+
+                <Separator />
+                <OpcoesDeInteracao
+                  permiteReacoes={permiteReacoes}
+                  onPermiteReacoesChange={setPermiteReacoes}
+                  pedePresenca={pedePresenca}
+                  onPedePresencaChange={setPedePresenca}
+                  prazo={prazoDaPresenca}
+                  onPrazoChange={setPrazoDaPresenca}
+                  erroDoPrazo={erroDoPrazoDaPresenca}
+                />
               </>
             )}
 
@@ -1027,6 +1057,19 @@ export default function NewCommunicationModal({
                       <li className="flex items-center gap-1.5 text-brand-600">
                         <span className="h-1 w-1 rounded-full bg-brand-500 flex-shrink-0" />
                         Pais devem confirmar leitura
+                      </li>
+                    )}
+                    {permiteReacoes && (
+                      <li className="flex items-center gap-1.5">
+                        <span className="h-1 w-1 rounded-full bg-success-500 flex-shrink-0" />
+                        Pais podem reagir ao comunicado
+                      </li>
+                    )}
+                    {pedePresenca && (
+                      <li className="flex items-center gap-1.5 text-brand-600">
+                        <span className="h-1 w-1 rounded-full bg-brand-500 flex-shrink-0" />
+                        Pede confirmação de presença
+                        {prazoDaPresenca.data ? ` até ${prazoDaPresenca.data.split("-").reverse().slice(0, 2).join("/")}${prazoDaPresenca.hora ? ` às ${prazoDaPresenca.hora}` : ""}` : ", sem prazo"}
                       </li>
                     )}
                   </>
