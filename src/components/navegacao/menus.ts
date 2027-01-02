@@ -67,6 +67,13 @@ export const INICIO_DO_PAPEL: Record<Papel, string> = {
   PARENT: "/parents",
 }
 
+/** Onde cada papel lê as mensagens e os comunicados (o sino leva para cá). O admin da plataforma não tem. */
+export const CAIXA_DE_ENTRADA: Partial<Record<Papel, string>> = {
+  SECRETARY: "/secretary/communication",
+  TEACHER: "/teacher/communication",
+  PARENT: "/parents/messages",
+}
+
 export const MENU_LATERAL: Record<Papel, GrupoDoMenu[]> = {
   ADMIN: [
     {
