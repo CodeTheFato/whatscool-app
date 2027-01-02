@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma"
-import { ApiError } from "@/lib/api"
+import { ApiError } from "@/lib/api/errors"
+import { opcoesParaGravar } from "@/lib/feed/opcoes"
 import { escolaImplantada } from "@/lib/acesso/implantacao"
 import { recipientsWithPhone, sendWhatsappJobsBatch, type WhatsappJob } from "@/lib/aws/sqs"
 import type { AuthUser } from "@/lib/api/auth"
@@ -17,6 +18,10 @@ interface CreateAnnouncementData {
   notifyViaWhatsapp?: boolean
   allowReplies?: boolean
   requiresConfirmation?: boolean
+  // Feed da escola (OpcoesDeInteracao em src/lib/feed/tipos.ts)
+  permiteReacoes?: boolean
+  pedePresenca?: boolean
+  prazoDaPresenca?: string | null
 }
 
 // Quais comunicados cada pessoa da equipe pode ver.
@@ -267,6 +272,8 @@ export const AnnouncementService = {
     if (!category) {
       throw new ApiError(400, "Categoria é obrigatória")
     }
+    const opcoes = opcoesParaGravar(body)
+    if ("erro" in opcoes) throw new ApiError(400, opcoes.erro)
 
     const { recipientUserIds, recipientPhoneMap } = await resolverPublico(user, { audienceType, classId, studentId })
 
@@ -301,6 +308,7 @@ export const AnnouncementService = {
           allowReplies: Boolean(allowReplies),
           requiresConfirmation: Boolean(requiresConfirmation),
           notifyViaWhatsapp: Boolean(notifyViaWhatsapp),
+          ...opcoes,
           publishedAt: now,
         },
       })
@@ -386,6 +394,9 @@ export const AnnouncementService = {
         allowReplies: result.allowReplies,
         requiresConfirmation: result.requiresConfirmation,
         notifyViaWhatsapp: result.notifyViaWhatsapp,
+        allowReactions: result.allowReactions,
+        requestsRsvp: result.requestsRsvp,
+        rsvpDeadline: result.rsvpDeadline,
         publishedAt: result.publishedAt,
         createdAt: result.createdAt,
       },

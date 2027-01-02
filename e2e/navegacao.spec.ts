@@ -23,10 +23,19 @@ const TELAS: Partial<Record<Persona, string[]>> = {
     "/secretary/teachers/import",
     "/secretary/classes",
     "/secretary/communication",
+    "/secretary/acompanhamento",
     "/secretary/ia",
   ],
-  professora: ["/teacher", "/teacher/activities", "/teacher/calendar", "/teacher/students", "/teacher/classes", "/teacher/communication"],
-  pai: ["/parents", "/parents/activities", "/parents/calendar", "/parents/children", "/parents/messages"],
+  professora: [
+    "/teacher",
+    "/teacher/activities",
+    "/teacher/calendar",
+    "/teacher/students",
+    "/teacher/classes",
+    "/teacher/communication",
+    "/teacher/acompanhamento",
+  ],
+  pai: ["/parents", "/parents/calendar", "/parents/children", "/parents/messages"],
 }
 
 for (const [persona, telas] of Object.entries(TELAS) as [Persona, string[]][]) {
@@ -45,7 +54,7 @@ for (const [persona, telas] of Object.entries(TELAS) as [Persona, string[]][]) {
 
 // Itens 5, 6, 10 e 12 do QA: os painéis eram fixos, com dados inventados e links para telas que não existem.
 const PAINEIS: [Persona, string, RegExp][] = [
-  ["pai", "/parents", /Olá, Marcos!/],
+  ["pai", "/parents", /^(Bom dia|Boa tarde|Boa noite), Marcos$/],
   ["secretaria", "/secretary", /Painel da Secretaria/],
   ["professora", "/teacher", /^Olá, /],
   ["admin", "/admin", /Painel da plataforma/],
@@ -90,7 +99,12 @@ test("painel da secretaria conta o que existe na escola", async ({ abrirComo }) 
   const turmas: unknown[] = Array.isArray(corpo) ? corpo : corpo.classes
   const cartaoDeTurmas = secretaria.locator("main").getByRole("link", { name: /^Turmas/ })
   await expect(cartaoDeTurmas).toContainText(String(turmas.length))
-  for (const inventado of ["324", "520", "Autorizações", "João Pedro Costa"]) {
+  // Os números inventados eram cartões inteiros: texto exato, para um título de teste com "520" no meio
+  // (os sufixos únicos de marca()) não reprovar à toa
+  for (const inventado of ["324", "520"]) {
+    await expect(secretaria.getByText(inventado, { exact: true })).toHaveCount(0)
+  }
+  for (const inventado of ["Autorizações", "João Pedro Costa"]) {
     await expect(secretaria.getByText(inventado)).toHaveCount(0)
   }
 })
@@ -102,13 +116,11 @@ test("os contadores do menu batem com os não lidos e os convites de verdade", a
   const naoLidos = await (await pai.request.get("/api/chat/conversations/badges")).json()
   const menuDoPai = pai.getByRole("navigation", { name: "Menu principal" })
   const mensagens = naoLidos.chatUnreadCount + naoLidos.announcementUnreadCount
-  await expect(menuDoPai.getByRole("link", { name: /^Comunicação/ })).toHaveAccessibleName(
-    mensagens > 0 ? `Comunicação, ${mensagens} ${mensagens === 1 ? "não lida" : "não lidas"}` : "Comunicação",
+  await expect(menuDoPai.getByRole("link", { name: /^Conversas/ })).toHaveAccessibleName(
+    mensagens > 0 ? `Conversas, ${mensagens} ${mensagens === 1 ? "não lida" : "não lidas"}` : "Conversas",
   )
-  const atividades = naoLidos.activityUnreadCount
-  await expect(menuDoPai.getByRole("link", { name: /^Agenda/ })).toHaveAccessibleName(
-    atividades > 0 ? `Agenda, ${atividades} ${atividades === 1 ? "nova" : "novas"}` : "Agenda",
-  )
+  // A antiga Agenda virou o feed do Início (lições são um filtro dele): não há mais item nem contador dela
+  await expect(menuDoPai.getByRole("link", { name: /^(Agenda|Atividades)/ })).toHaveCount(0)
 
   // Convites: o mesmo número do cartão "Aguardando envio" do painel de convites
   const secretaria = await abrirComo("secretaria")
@@ -174,7 +186,6 @@ test.describe("no celular", () => {
     await expect(barra.getByRole("link", { name: /^Início/ })).toHaveAttribute("aria-current", "page")
 
     const telas: [string, string][] = [
-      ["Atividades", "/parents/activities"],
       ["Calendário", "/parents/calendar"],
       ["Conversas", "/parents/messages"],
       ["Filhos", "/parents/children"],

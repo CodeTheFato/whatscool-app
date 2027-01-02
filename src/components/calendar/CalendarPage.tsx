@@ -191,6 +191,7 @@ export default function CalendarPage({ readOnly = false, eventOnly = false }: Ca
       <ActivityDetailModal
         activityId={selectedId}
         onClose={() => setSelectedId(null)}
+        mostrarInteracoes
       />
     </div>
   )

@@ -206,6 +206,7 @@ export default function ActivitiesPage() {
       <ActivityDetailModal
         activityId={selectedId}
         onClose={() => setSelectedId(null)}
+        mostrarInteracoes
       />
     </div>
   )

@@ -12,6 +12,7 @@
  * Telefones ficam nulos de propósito, para nenhum envio de WhatsApp sair com esses dados.
  */
 import "dotenv/config"
+import { randomUUID } from "node:crypto"
 import { PrismaPg } from "@prisma/adapter-pg"
 import { PrismaClient, type ClassTeacherRole } from "@prisma/client"
 import bcrypt from "bcryptjs"
@@ -31,13 +32,21 @@ const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) })
 const SCHOOL_ID = "seed-school-1"
 const DEMO_PASSWORD = BANCO_LOCAL ? "demo123" : (SENHA_REMOTA as string)
 
-const daysAgo = (d: number, hour = 9) => {
+const noDia = (d: number, hour: number) => {
   const date = new Date()
-  date.setDate(date.getDate() - d)
+  date.setDate(date.getDate() + d)
   date.setHours(hour, 0, 0, 0)
   return date
 }
-const daysAhead = (d: number, hour = 9) => daysAgo(-d, hour)
+// Passado de verdade: "hoje às 12h" rodado de madrugada (no CI o fuso é UTC) cairia no futuro e o
+// post ficaria acima dos publicados depois, no topo do feed. Se o último horário de hoje usado aqui
+// (12h) ainda não passou, todo o passado recua um dia: a ordem entre os itens continua a mesma.
+const RECUO = noDia(0, 12).getTime() > Date.now() - 60_000 ? 1 : 0
+const daysAgo = (d: number, hour = 9) => {
+  const date = noDia(-d - RECUO, hour)
+  return date.getTime() > Date.now() ? noDia(-d - RECUO - 1, hour) : date
+}
+const daysAhead = (d: number, hour = 9) => noDia(d, hour)
 
 async function main() {
   const school = await prisma.school.findUnique({ where: { id: SCHOOL_ID } })
@@ -47,7 +56,8 @@ async function main() {
     where: { schoolId: SCHOOL_ID, email: "secretaria@demo.whatschool.com" },
   })
   if (already) {
-    console.log("ℹ️  Dados de demonstração já existem. Nada a fazer.")
+    console.log("ℹ️  Dados de demonstração já existem.")
+    await semearFeed()
     return
   }
 
@@ -497,6 +507,8 @@ async function main() {
     readRatio: 1,
   })
 
+  await semearFeed()
+
   console.log("✅ Dados de demonstração criados.\n")
   if (BANCO_LOCAL) {
     console.log(`📝 Acessos (senha de todos: ${DEMO_PASSWORD}; admin usa admin123):`)
@@ -507,6 +519,150 @@ async function main() {
   console.log("   Secretaria:  secretaria@demo.whatschool.com")
   console.log("   Professora:  professora@demo.whatschool.com")
   console.log("   Responsável: pai@demo.whatschool.com")
+}
+
+// ==================== FEED (REAÇÕES E PRESENÇA) ====================
+// Um evento com confirmação de presença aberta e algumas respostas, um comunicado que pede
+// ciente e reações em posts recentes. Idempotente por conta própria: também completa bancos que
+// já tinham a demonstração de antes do feed. Lucas e Sofia (filhos do pai demo) ficam sem
+// resposta, para o "Precisa de você" dele ter o que mostrar.
+async function semearFeed() {
+  const usuario = async (email: string) =>
+    (await prisma.user.findFirst({ where: { schoolId: SCHOOL_ID, email }, select: { id: true } }))?.id ?? null
+  const aluno = async (nome: string) =>
+    (await prisma.student.findFirst({ where: { schoolId: SCHOOL_ID, user: { name: nome } }, select: { id: true } }))?.id ?? null
+
+  const secretaria = await usuario("secretaria@demo.whatschool.com")
+  const turmas = await prisma.class.findMany({
+    where: { schoolId: SCHOOL_ID, name: { in: ["1º ano A", "2º ano B"] } },
+    select: { id: true },
+  })
+  if (!secretaria || turmas.length < 2) {
+    console.log("ℹ️  Feed: turmas de demonstração não encontradas, nada a fazer.")
+    return
+  }
+
+  const responsaveisDaTurma = async (classId: string) => {
+    const vinculos = await prisma.studentParent.findMany({
+      where: { student: { classId, status: "ACTIVE" } },
+      select: { parent: { select: { userId: true } } },
+    })
+    return [...new Set(vinculos.map((v) => v.parent.userId))]
+  }
+
+  // Evento da secretaria para duas turmas (um registro por turma, mesmo groupId), como a tela cria
+  const TITULO_DO_EVENTO = "Piquenique de volta às aulas"
+  if (!(await prisma.activity.findFirst({ where: { schoolId: SCHOOL_ID, title: TITULO_DO_EVENTO } }))) {
+    const groupId = randomUUID()
+    const publishedAt = daysAgo(0, 8)
+    for (const turma of turmas) {
+      const evento = await prisma.activity.create({
+        data: {
+          schoolId: SCHOOL_ID,
+          teacherId: null,
+          classId: turma.id,
+          groupId,
+          type: "EVENT",
+          title: TITULO_DO_EVENTO,
+          description:
+            "Piquenique no parque ao lado da escola para começar o ano juntos. Cada família traz um prato para dividir. Confirme quantas pessoas vão!",
+          dueDate: daysAhead(10, 9),
+          sendToParents: true,
+          allowReactions: true,
+          requestsRsvp: true,
+          rsvpDeadline: daysAhead(8, 18),
+          publishedAt,
+          createdAt: publishedAt,
+        },
+      })
+      await prisma.activityRecipient.createMany({
+        data: (await responsaveisDaTurma(turma.id)).map((userId) => ({
+          activityId: evento.id,
+          userId,
+          provider: "PLATFORM" as const,
+          status: "SENT" as const,
+        })),
+        skipDuplicates: true,
+      })
+    }
+  }
+  // Reações e respostas ficam no registro de menor id do envio (src/lib/feed/posts.ts)
+  const evento = await prisma.activity.findFirst({
+    where: { schoolId: SCHOOL_ID, title: TITULO_DO_EVENTO },
+    orderBy: { id: "asc" },
+    select: { id: true },
+  })
+
+  const respostas: [string, string, "ATTENDING" | "NOT_ATTENDING", number][] = [
+    ["Laura Costa", "bruno@demo.whatschool.com", "ATTENDING", 3],
+    ["Pedro Santos", "fernanda@demo.whatschool.com", "NOT_ATTENDING", 0],
+    ["Helena Ribeiro", "tiago@demo.whatschool.com", "ATTENDING", 2],
+  ]
+  for (const [nome, email, response, guests] of respostas) {
+    const [studentId, respondedById] = [await aluno(nome), await usuario(email)]
+    if (!evento || !studentId || !respondedById) continue
+    await prisma.eventRsvp.upsert({
+      where: { activityId_studentId: { activityId: evento.id, studentId } },
+      update: {},
+      create: { schoolId: SCHOOL_ID, activityId: evento.id, studentId, respondedById, response, guests },
+    })
+  }
+
+  // Comunicado que pede ciente, ainda sem leitura de ninguém
+  const TITULO_DO_CIENTE = "Horário de entrada a partir de fevereiro"
+  if (!(await prisma.announcement.findFirst({ where: { schoolId: SCHOOL_ID, title: TITULO_DO_CIENTE } }))) {
+    const publishedAt = daysAgo(0, 7)
+    const responsaveis = await prisma.parent.findMany({ where: { schoolId: SCHOOL_ID }, select: { userId: true } })
+    const comunicado = await prisma.announcement.create({
+      data: {
+        schoolId: SCHOOL_ID,
+        createdById: secretaria,
+        category: "AVISOS",
+        audienceType: "ALL_SCHOOL",
+        title: TITULO_DO_CIENTE,
+        content:
+          "Queridas famílias,\n\nA partir de fevereiro, o portão abre às 7h10 e as aulas começam às 7h30. Pedimos que confirmem que leram este aviso.",
+        allowReplies: true,
+        requiresConfirmation: true,
+        notifyViaWhatsapp: false,
+        publishedAt,
+        createdAt: publishedAt,
+      },
+    })
+    await prisma.announcementRecipient.createMany({
+      data: responsaveis.map(({ userId }) => ({
+        announcementId: comunicado.id,
+        userId,
+        provider: "PLATFORM" as const,
+        status: "SENT" as const,
+        sentAt: publishedAt,
+      })),
+      skipDuplicates: true,
+    })
+  }
+
+  // Reações em posts recentes (o pai demo não reage: as dele ficam para ele testar)
+  const recesso = await prisma.announcement.findFirst({ where: { schoolId: SCHOOL_ID, title: "Recesso de fim de ano" }, select: { id: true } })
+  const leitura = await prisma.activity.findFirst({ where: { schoolId: SCHOOL_ID, title: 'Leitura: "A Casa Sonolenta"' }, select: { id: true } })
+  type Reacao = "CORACAO" | "PALMAS" | "RISO" | "UAU" | "OBRIGADO"
+  const reacoes: [{ announcementId: string } | { activityId: string } | null, string, Reacao][] = [
+    [recesso && { announcementId: recesso.id }, "fernanda@demo.whatschool.com", "CORACAO"],
+    [recesso && { announcementId: recesso.id }, "bruno@demo.whatschool.com", "OBRIGADO"],
+    [recesso && { announcementId: recesso.id }, "tiago@demo.whatschool.com", "PALMAS"],
+    [leitura && { activityId: leitura.id }, "camila@demo.whatschool.com", "CORACAO"],
+    [evento && { activityId: evento.id }, "bruno@demo.whatschool.com", "UAU"],
+    [evento && { activityId: evento.id }, "tiago@demo.whatschool.com", "CORACAO"],
+  ]
+  for (const [post, email, reaction] of reacoes) {
+    const userId = await usuario(email)
+    if (!post || !userId) continue
+    const where =
+      "announcementId" in post
+        ? { announcementId_userId: { announcementId: post.announcementId, userId } }
+        : { activityId_userId: { activityId: post.activityId, userId } }
+    await prisma.postReaction.upsert({ where, update: {}, create: { schoolId: SCHOOL_ID, userId, reaction, ...post } })
+  }
+  console.log("✅ Feed: evento com presença, comunicado com ciente e reações prontos.")
 }
 
 main()

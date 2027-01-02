@@ -46,6 +46,11 @@ import {
   Info,
   AlertTriangle,
 } from "lucide-react"
+import { OpcoesDeInteracao } from "@/components/interacoes/OpcoesDeInteracao"
+import { PRAZO_VAZIO, erroDoPrazo, prazoParaAPI, type CampoDoPrazo } from "@/components/interacoes/regras"
+import { CartaoDoPost } from "@/components/feed/CartaoDoPost"
+import { useSession } from "next-auth/react"
+import { previaDoCartao } from "./previaDoCartao"
 
 // ==================== TYPES ====================
 type Category = "comunicados" | "boletos" | "atraso-boletos" | "avisos"
@@ -86,6 +91,10 @@ interface NewCommunicationModalProps {
     allowReplies: boolean
     requiresConfirmation: boolean
     notifyViaWhatsapp: boolean
+    // Feed da escola (OpcoesDeInteracao em src/lib/feed/tipos.ts)
+    permiteReacoes: boolean
+    pedePresenca: boolean
+    prazoDaPresenca: string | null
   }) => Promise<void>
   onCreateConversation: (payload: {
     category: string
@@ -128,6 +137,8 @@ export default function NewCommunicationModal({
   onSendAnnouncement,
   onCreateConversation,
 }: NewCommunicationModalProps) {
+  const { data: session } = useSession()
+
   // Intent selector
   const [intent, setIntent] = useState<ModalIntent>("comunicado")
 
@@ -147,6 +158,9 @@ export default function NewCommunicationModal({
   const [sendViaWhatsApp, setSendViaWhatsApp] = useState<boolean>(true)
   const [allowReplies, setAllowReplies] = useState<boolean>(true)
   const [requiresConfirmation, setRequiresConfirmation] = useState<boolean>(false)
+  const [permiteReacoes, setPermiteReacoes] = useState<boolean>(true)
+  const [pedePresenca, setPedePresenca] = useState<boolean>(false)
+  const [prazoDaPresenca, setPrazoDaPresenca] = useState<CampoDoPrazo>(PRAZO_VAZIO)
 
   // AI composer
   const [aiOpen, setAiOpen] = useState(false)
@@ -173,6 +187,9 @@ export default function NewCommunicationModal({
     setSendViaWhatsApp(true)
     setAllowReplies(true)
     setRequiresConfirmation(false)
+    setPermiteReacoes(true)
+    setPedePresenca(false)
+    setPrazoDaPresenca(PRAZO_VAZIO)
     setAiOpen(false)
     setAiPrompt("")
     setAiTone(null)
@@ -233,6 +250,9 @@ export default function NewCommunicationModal({
           allowReplies,
           requiresConfirmation,
           notifyViaWhatsapp: sendViaWhatsApp,
+          permiteReacoes,
+          pedePresenca,
+          prazoDaPresenca: pedePresenca ? prazoParaAPI(prazoDaPresenca) : null,
         })
       } else {
         await onCreateConversation({
@@ -293,9 +313,13 @@ export default function NewCommunicationModal({
       : selectedParentIds
     : []
 
+  // Prazo da presença no passado: a tela recusa antes, com a mesma regra da API
+  const erroDoPrazoDaPresenca = intent === "comunicado" && pedePresenca ? erroDoPrazo(prazoDaPresenca, new Date()) : null
+
   const isFormValid = () => {
     if (!message.trim()) return false
     if (intent === "comunicado" && !subject.trim()) return false
+    if (erroDoPrazoDaPresenca) return false
     if (recipientType === "escola") return true // no class/student selection needed
     if (recipientType === "turma" && !selectedClass) return false
     if (recipientType === "aluno" && !selectedStudent) return false
@@ -305,6 +329,31 @@ export default function NewCommunicationModal({
   }
 
   const isComunicado = intent === "comunicado"
+
+  // O post como o responsável vai ver no feed, com o que já foi escrito
+  const itemDaPrevia = () => {
+    const turma = recipientType === "turma" ? classes.find((c) => c.id === selectedClass) : undefined
+    const aluno = recipientType === "aluno" ? students.find((s) => s.id === selectedStudent) : undefined
+    return previaDoCartao({
+      autor: session?.user?.name ?? "",
+      papel: role === "teacher" ? "TEACHER" : "SECRETARY",
+      titulo: subject,
+      texto: message,
+      categoria: category,
+      turma: turma
+        ? { id: turma.id, nome: turma.name }
+        : aluno?.classId
+          ? { id: aluno.classId, nome: aluno.className }
+          : null,
+      aluno: aluno ? { id: aluno.id, nome: aluno.name } : null,
+      pedeCiente: requiresConfirmation,
+      permiteResposta: allowReplies,
+      permiteReacoes,
+      pedePresenca,
+      prazoDaPresenca: pedePresenca ? prazoParaAPI(prazoDaPresenca) : null,
+      agora: new Date(),
+    })
+  }
 
   const publicoCompleto =
     recipientType === "escola" || (recipientType === "turma" && !!selectedClass) || (recipientType === "aluno" && !!selectedStudent)
@@ -418,9 +467,9 @@ export default function NewCommunicationModal({
 
         <Separator className="my-4" />
 
-        <div className={`px-6 pb-4 ${isComunicado && sendViaWhatsApp ? "grid grid-cols-5 gap-6" : ""}`}>
+        <div className={`px-6 pb-4 ${isComunicado ? "lg:grid lg:grid-cols-5 lg:gap-6" : ""}`}>
           {/* ===== FORM COLUMN ===== */}
-          <div className={`space-y-5 ${isComunicado && sendViaWhatsApp ? "col-span-3" : ""}`}>
+          <div className={`space-y-5 ${isComunicado ? "lg:col-span-3" : ""}`}>
             {/* Info Banner — Conversa direta */}
             {!isComunicado && (
               <div className="p-4 bg-brand-50 border border-brand-200 rounded-xl flex items-start gap-3">
@@ -984,6 +1033,17 @@ export default function NewCommunicationModal({
                     <Switch aria-label="Exigir confirmação" checked={requiresConfirmation} onCheckedChange={setRequiresConfirmation} />
                   </div>
                 </div>
+
+                <Separator />
+                <OpcoesDeInteracao
+                  permiteReacoes={permiteReacoes}
+                  onPermiteReacoesChange={setPermiteReacoes}
+                  pedePresenca={pedePresenca}
+                  onPedePresencaChange={setPedePresenca}
+                  prazo={prazoDaPresenca}
+                  onPrazoChange={setPrazoDaPresenca}
+                  erroDoPrazo={erroDoPrazoDaPresenca}
+                />
               </>
             )}
 
@@ -1029,6 +1089,19 @@ export default function NewCommunicationModal({
                         Pais devem confirmar leitura
                       </li>
                     )}
+                    {permiteReacoes && (
+                      <li className="flex items-center gap-1.5">
+                        <span className="h-1 w-1 rounded-full bg-success-500 flex-shrink-0" />
+                        Pais podem reagir ao comunicado
+                      </li>
+                    )}
+                    {pedePresenca && (
+                      <li className="flex items-center gap-1.5 text-brand-600">
+                        <span className="h-1 w-1 rounded-full bg-brand-500 flex-shrink-0" />
+                        Pede confirmação de presença
+                        {prazoDaPresenca.data ? ` até ${prazoDaPresenca.data.split("-").reverse().slice(0, 2).join("/")}${prazoDaPresenca.hora ? ` às ${prazoDaPresenca.hora}` : ""}` : ", sem prazo"}
+                      </li>
+                    )}
                   </>
                 ) : (
                   <>
@@ -1056,11 +1129,16 @@ export default function NewCommunicationModal({
             </div>
           </div>
 
-          {/* ===== PREVIEW WHATSAPP (side column) ===== */}
-          {isComunicado && sendViaWhatsApp && (
-            <div className="col-span-2">
+          {/* ===== PRÉVIAS (coluna lateral): o post no Início dos pais e a mensagem do WhatsApp ===== */}
+          {isComunicado && (
+            <div className="mt-6 lg:col-span-2 lg:mt-0">
               <div className="sticky top-0 space-y-4">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Preview WhatsApp</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Como os pais veem no Início</p>
+                <CartaoDoPost item={itemDaPrevia()} modo="previa" nivelDoTitulo={3} />
+                {sendViaWhatsApp && (
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Preview WhatsApp</p>
+                )}
+                {sendViaWhatsApp && (
                 <div className="bg-[#e5ddd5] rounded-xl p-4">
                   <div className="bg-white rounded-2xl rounded-tl-sm p-4 shadow-md">
                     <p className="text-sm text-gray-800 whitespace-pre-wrap leading-relaxed">{getMessagePreview()}</p>
@@ -1070,6 +1148,7 @@ export default function NewCommunicationModal({
                     </div>
                   </div>
                 </div>
+                )}
                 {allowReplies && (
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <MessagesSquare className="h-3 w-3" />

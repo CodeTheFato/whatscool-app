@@ -1,5 +1,6 @@
 "use client"
 
+import { formatarData } from "@/lib/utils/datas"
 import { useState, useEffect, use } from "react"
 import { useRouter } from "next/navigation"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -249,7 +250,7 @@ export default function EditTeacherPage({
         extraLeft={
           <p className="hidden text-xs text-muted-foreground sm:block">
             {originalData
-              ? `Última atualização: ${new Date(originalData.updatedAt).toLocaleDateString("pt-BR")}`
+              ? `Última atualização: ${formatarData(originalData.updatedAt)}`
               : ""}
           </p>
         }

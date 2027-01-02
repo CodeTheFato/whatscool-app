@@ -1,3 +1,4 @@
+import { formatarData } from "@/lib/utils/datas"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { GraduationCap, MessageSquare } from "lucide-react"
@@ -100,7 +101,7 @@ export default function ConversationListItem({
           <span
             className={`text-[10px] ml-2 ${isActive ? "text-white/70" : "text-muted-foreground"}`}
           >
-            {conv.timestamp.toLocaleDateString("pt-BR")}
+            {formatarData(conv.timestamp)}
           </span>
         </div>
       )}

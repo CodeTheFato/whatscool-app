@@ -49,6 +49,9 @@ export async function POST(request: NextRequest) {
         sendToParents: body.sendToParents,
         notifyWhatsapp: body.notifyWhatsapp,
         classIds: body.classIds,
+        permiteReacoes: body.permiteReacoes,
+        pedePresenca: body.pedePresenca,
+        prazoDaPresenca: body.prazoDaPresenca,
       })
       return created(result)
     }
