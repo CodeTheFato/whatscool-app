@@ -1,3 +1,4 @@
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 import type { Metadata } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 import { Toaster } from "sonner"
@@ -15,7 +16,7 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "Whatscool",
+  title: NOME_DO_PRODUTO,
   description: "Comunicação entre a escola e as famílias: comunicados, agenda e mensagens.",
 }
 

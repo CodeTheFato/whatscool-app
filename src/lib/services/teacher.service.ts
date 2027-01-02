@@ -1,3 +1,4 @@
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 import { prisma } from "@/lib/prisma"
 import { createElement } from "react"
 import { ApiError } from "@/lib/api/errors"
@@ -299,7 +300,7 @@ export const TeacherService = {
       const escola = await prisma.school.findUnique({ where: { id: schoolId }, select: { name: true } })
       await enviarEmail({
         para: teacher.user.email!,
-        assunto: "O e-mail da sua conta no Whatscool foi trocado",
+        assunto: `O e-mail da sua conta no ${NOME_DO_PRODUTO} foi trocado`,
         react: createElement(AvisoTrocaDeEmail, { nome: teacher.user.name, escola: escola?.name ?? "A escola" }),
         registro: { tipo: "aviso-troca-de-email" },
       })

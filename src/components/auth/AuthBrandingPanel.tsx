@@ -1,3 +1,4 @@
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 import { School } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 
@@ -19,7 +20,7 @@ export function AuthBrandingPanel({ title, subtitle, features }: AuthBrandingPan
       <div>
         <div className="inline-flex items-center gap-2 mb-8">
           <School className="w-8 h-8" />
-          <span className="text-2xl font-bold">Whatscool</span>
+          <span className="text-2xl font-bold">{NOME_DO_PRODUTO}</span>
         </div>
         <h2 className="text-4xl font-bold mb-4 leading-tight">{title}</h2>
         <p className="text-brand-100 text-lg leading-relaxed">{subtitle}</p>

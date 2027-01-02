@@ -1,4 +1,5 @@
 "use client"
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 
 import { useMemo, useState } from "react"
 import Link from "next/link"
@@ -128,7 +129,7 @@ export function PainelDeConvites({ painel }: { painel: Painel }) {
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="mb-2 text-3xl font-bold">Convites</h1>
-          <p className="text-muted-foreground">Quem da {escola.nome} já entrou no Whatscool e quem ainda falta convidar.</p>
+          <p className="text-muted-foreground">Quem da {escola.nome} já entrou no {NOME_DO_PRODUTO} e quem ainda falta convidar.</p>
         </div>
         <Button onClick={() => setConfirmar({ classId: null, nome: "toda a escola" })} disabled={pendentesDaTurma(null) === 0}>
           <Send className="mr-2 h-4 w-4" />
@@ -174,7 +175,7 @@ export function PainelDeConvites({ painel }: { painel: Painel }) {
           <div className="rounded-lg border bg-success-50/60 p-4 text-sm">
             <p className="mb-2 flex items-center gap-2 font-medium"><MessageCircle className="h-4 w-4 text-success-600" /> Responsáveis, pelo WhatsApp</p>
             <p className="text-muted-foreground">
-              {`“Olá, Maria! A ${escola.nome} convidou você para o Whatscool, onde chegam os avisos, lições e eventos da escola. Toque no botão abaixo para entrar.” `}
+              {`“Olá, Maria! A ${escola.nome} convidou você para o ${NOME_DO_PRODUTO}, onde chegam os avisos, lições e eventos da escola. Toque no botão abaixo para entrar.” `}
               <span className="font-medium text-foreground">[Entrar]</span>
             </p>
             <p className="mt-2 text-xs text-muted-foreground">Sem celular: o convite vai por e-mail.</p>
@@ -182,7 +183,7 @@ export function PainelDeConvites({ painel }: { painel: Painel }) {
           <div className="rounded-lg border bg-brand-50/60 p-4 text-sm">
             <p className="mb-2 flex items-center gap-2 font-medium"><Mail className="h-4 w-4 text-brand-600" /> Equipe, por e-mail (e WhatsApp)</p>
             <p className="text-muted-foreground">
-              {`“A ${escola.nome} convidou você para o Whatscool como professor(a). Crie a sua senha para entrar.” `}
+              {`“A ${escola.nome} convidou você para o ${NOME_DO_PRODUTO} como professor(a). Crie a sua senha para entrar.” `}
               <span className="font-medium text-foreground">[Criar minha senha]</span>
             </p>
           </div>

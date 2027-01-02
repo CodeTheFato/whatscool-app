@@ -1,4 +1,5 @@
 "use client"
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
@@ -118,7 +119,7 @@ export function LoginForm({ contasDemo }: LoginFormProps) {
 
         <div className="p-8 md:p-12 flex flex-col justify-center">
           <div className="text-center mb-6">
-            <h1 className="text-3xl font-bold mb-2">Entrar no Whatscool</h1>
+            <h1 className="text-3xl font-bold mb-2">Entrar no {NOME_DO_PRODUTO}</h1>
             <p className="text-muted-foreground">Escolha como você usa a plataforma</p>
           </div>
 

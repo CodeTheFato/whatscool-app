@@ -1,3 +1,4 @@
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 import Link from "next/link"
 import { getServerSession } from "next-auth"
 import { redirect } from "next/navigation"
@@ -81,7 +82,7 @@ export default async function SecretaryDashboard() {
               <CardTitle className="text-base text-warning-900">Pessoas que ainda não entraram</CardTitle>
               <CardDescription className="text-warning-800">
                 {pendentes.responsaveis} {pendentes.responsaveis === 1 ? "responsável" : "responsáveis"} e{" "}
-                {pendentes.professores} {pendentes.professores === 1 ? "professor" : "professores"} ainda não entraram no Whatscool.
+                {pendentes.professores} {pendentes.professores === 1 ? "professor" : "professores"} ainda não entraram no {NOME_DO_PRODUTO}.
                 Os responsáveis recebem os avisos pelo WhatsApp mesmo assim.
               </CardDescription>
             </div>

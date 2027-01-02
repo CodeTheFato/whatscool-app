@@ -1,4 +1,5 @@
 "use client"
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
@@ -109,7 +110,7 @@ export function EntradaPorCodigo({ convite, contatoDoConvite, destinoAposEntrar 
       if (/código novo/i.test(mensagem)) setEtapa("contato")
       return
     }
-    toast.success(escolhida.primeiroAcesso ? "Tudo pronto! Bem-vindo(a) ao Whatscool." : "Você entrou.")
+    toast.success(escolhida.primeiroAcesso ? `Tudo pronto! Bem-vindo(a) ao ${NOME_DO_PRODUTO}.` : "Você entrou.")
     router.push(destinoAposEntrar)
     router.refresh()
   }

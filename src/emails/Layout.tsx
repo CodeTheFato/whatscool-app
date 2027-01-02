@@ -1,3 +1,4 @@
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 import { Body, Container, Head, Hr, Html, Preview, Section, Text } from "@react-email/components"
 import type { ReactNode } from "react"
 
@@ -9,11 +10,11 @@ export function Layout({ previa, children, rodape }: { previa: string; children:
       <Preview>{previa}</Preview>
       <Body style={{ backgroundColor: "#f4f5f7", fontFamily: "Arial, Helvetica, sans-serif", margin: 0, padding: "24px 0" }}>
         <Container style={{ backgroundColor: "#ffffff", borderRadius: 12, maxWidth: 520, padding: "32px 32px 24px" }}>
-          <Text style={{ color: "#2563eb", fontSize: 20, fontWeight: 700, margin: "0 0 24px" }}>Whatscool</Text>
+          <Text style={{ color: "#2563eb", fontSize: 20, fontWeight: 700, margin: "0 0 24px" }}>{NOME_DO_PRODUTO}</Text>
           <Section>{children}</Section>
           <Hr style={{ borderColor: "#e5e7eb", margin: "28px 0 16px" }} />
           <Text style={{ color: "#6b7280", fontSize: 12, lineHeight: "18px", margin: 0 }}>
-            {rodape ?? "Você recebeu este e-mail porque uma escola cadastrou este endereço no Whatscool."}
+            {rodape ?? `Você recebeu este e-mail porque uma escola cadastrou este endereço no ${NOME_DO_PRODUTO}.`}
           </Text>
         </Container>
       </Body>

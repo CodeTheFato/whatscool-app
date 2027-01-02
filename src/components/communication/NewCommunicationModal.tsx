@@ -1,4 +1,5 @@
 "use client"
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 
 import { useState, useCallback, useEffect } from "react"
 import { Button } from "@/components/ui/button"
@@ -203,7 +204,7 @@ export default function NewCommunicationModal({
       Financeiro: "Informação financeira",
     }
     const header = aiTone ? toneIntro[aiTone] : "Comunicado"
-    const generated = `${header}\n\nPrezados responsáveis,\n\n${aiPrompt}\n\nContamos com sua compreensão.\n\nAtenciosamente,\nEscola Whatscool`
+    const generated = `${header}\n\nPrezados responsáveis,\n\n${aiPrompt}\n\nContamos com sua compreensão.\n\nAtenciosamente,\nEscola ${NOME_DO_PRODUTO}`
     setAiDraft(generated)
     setAiLoading(false)
   }
@@ -276,7 +277,7 @@ export default function NewCommunicationModal({
     if (!message) return "Sua mensagem aparecerá aqui..."
     const footer =
       intent === "comunicado" && allowReplies
-        ? "\n\nPara responder, acesse a plataforma Whatscool — Central de Comunicação."
+        ? `\n\nPara responder, acesse a plataforma ${NOME_DO_PRODUTO} — Central de Comunicação.`
         : ""
     return message + footer
   }
@@ -363,7 +364,7 @@ export default function NewCommunicationModal({
               <SheetDescription className="text-xs">
                 {isComunicado
                   ? "Publicar comunicado no feed e notificar responsáveis"
-                  : "Iniciar conversa direta com responsáveis na plataforma Whatscool"}
+                  : `Iniciar conversa direta com responsáveis na plataforma ${NOME_DO_PRODUTO}`}
               </SheetDescription>
             </div>
           </div>
@@ -406,7 +407,7 @@ export default function NewCommunicationModal({
                     Notificar via WhatsApp
                   </Label>
                   <p className={`text-xs ${sendViaWhatsApp ? "text-success-600" : "text-gray-400"}`}>
-                    {sendViaWhatsApp ? textoDoWhatsapp() : "Somente publicação na plataforma Whatscool"}
+                    {sendViaWhatsApp ? textoDoWhatsapp() : `Somente publicação na plataforma ${NOME_DO_PRODUTO}`}
                   </p>
                 </div>
               </div>
@@ -427,7 +428,7 @@ export default function NewCommunicationModal({
                 <div className="space-y-1">
                   <p className="text-sm font-semibold text-brand-900">{conversaBannerLabel}</p>
                   <p className="text-xs text-brand-700 leading-relaxed">
-                    Toda a comunicação ocorrerá apenas dentro da plataforma Whatscool. Não haverá notificação via WhatsApp.
+                    Toda a comunicação ocorrerá apenas dentro da plataforma {NOME_DO_PRODUTO}. Não haverá notificação via WhatsApp.
                   </p>
                 </div>
               </div>
@@ -997,7 +998,7 @@ export default function NewCommunicationModal({
                   <>
                     <li className="flex items-center gap-1.5">
                       <span className="h-1 w-1 rounded-full bg-gray-400 flex-shrink-0" />
-                      Responsáveis verão no feed da plataforma Whatscool
+                      Responsáveis verão no feed da plataforma {NOME_DO_PRODUTO}
                     </li>
                     {sendViaWhatsApp && (
                       <li className="flex items-center gap-1.5 text-success-600" data-testid="resumo-whatsapp">
@@ -1041,7 +1042,7 @@ export default function NewCommunicationModal({
                     </li>
                     <li className="flex items-center gap-1.5">
                       <span className="h-1 w-1 rounded-full bg-gray-400 flex-shrink-0" />
-                      Comunicação exclusiva na plataforma Whatscool
+                      Comunicação exclusiva na plataforma {NOME_DO_PRODUTO}
                     </li>
                     {recipientType === "aluno" && selectedStudent && !sendToAllParents && (
                       <li className="flex items-center gap-1.5">

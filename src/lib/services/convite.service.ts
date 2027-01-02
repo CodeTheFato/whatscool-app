@@ -1,3 +1,4 @@
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 import { hash } from "bcryptjs"
 import { createElement } from "react"
 import type { AuthChannel, UserRole } from "@prisma/client"
@@ -104,8 +105,8 @@ export const ConviteService = {
         const resultado = await enviarEmail({
           para: pessoa.email!,
           assunto: ehResponsavel
-            ? `${pessoa.school.name} agora usa o Whatscool`
-            : `${pessoa.school.name} convidou você para o Whatscool`,
+            ? `${pessoa.school.name} agora usa o ${NOME_DO_PRODUTO}`
+            : `${pessoa.school.name} convidou você para o ${NOME_DO_PRODUTO}`,
           react: ehResponsavel
             ? createElement(ConviteResponsavel, { nome: pessoa.name, escola: pessoa.school.name, link })
             : createElement(ConviteEquipe, { nome: pessoa.name, escola: pessoa.school.name, papel: pessoa.role, link }),

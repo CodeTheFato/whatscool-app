@@ -1,3 +1,4 @@
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 import Link from "next/link"
 import { ConviteService } from "@/lib/services/convite.service"
 import { CartaoDeAcesso } from "@/components/auth/CartaoDeAcesso"
@@ -5,7 +6,7 @@ import { CriarSenha } from "@/components/auth/CriarSenha"
 import { EntradaPorCodigo } from "@/components/auth/EntradaPorCodigo"
 
 export const dynamic = "force-dynamic"
-export const metadata = { title: "Convite · Whatscool", robots: { index: false } }
+export const metadata = { title: `Convite · ${NOME_DO_PRODUTO}`, robots: { index: false } }
 
 const PAPEIS: Record<string, string> = {
   ADMIN: "administrador(a) da plataforma",
@@ -33,7 +34,7 @@ export default async function ConvitePage({ params }: { params: Promise<{ token:
     return (
       <CartaoDeAcesso
         titulo={`Olá, ${convite.nome.split(" ")[0]}!`}
-        subtitulo={<>A <strong>{convite.escola}</strong> agora usa o Whatscool para os avisos, lições e eventos da escola.</>}
+        subtitulo={<>A <strong>{convite.escola}</strong> agora usa o {NOME_DO_PRODUTO} para os avisos, lições e eventos da escola.</>}
       >
         <EntradaPorCodigo convite={token} contatoDoConvite={convite.contatoMascarado} />
       </CartaoDeAcesso>

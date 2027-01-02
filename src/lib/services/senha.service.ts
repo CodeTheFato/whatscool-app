@@ -1,3 +1,4 @@
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 import { hash } from "bcryptjs"
 import { createElement } from "react"
 import { prisma } from "@/lib/prisma"
@@ -37,7 +38,7 @@ export const SenhaService = {
       const link = urlDoApp(`/redefinir-senha/${token}`)
       const envio = await enviarEmail({
         para: destino.valor,
-        assunto: "Crie uma senha nova no Whatscool",
+        assunto: `Crie uma senha nova no ${NOME_DO_PRODUTO}`,
         react: createElement(RedefinirSenha, { nome: conta.name, link }),
         chaveDeIdempotencia: `senha-${registro.id}`,
         registro: { tipo: "nova-senha", link },

@@ -1,3 +1,4 @@
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 import { randomUUID } from "crypto"
 import { createElement } from "react"
 import type { AuthChannel } from "@prisma/client"
@@ -76,7 +77,7 @@ async function enviarCodigo(destino: Destino, codigo: string) {
   if (destino.canal === "WHATSAPP") return enviarCodigoWhatsapp(destino.valor, codigo)
   return enviarEmail({
     para: destino.valor,
-    assunto: `Seu código de acesso ao Whatscool: ${codigo}`,
+    assunto: `Seu código de acesso ao ${NOME_DO_PRODUTO}: ${codigo}`,
     react: createElement(CodigoDeAcesso, { codigo }),
     registro: { tipo: "codigo", codigo },
   })
