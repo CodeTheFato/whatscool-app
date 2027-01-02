@@ -7,7 +7,8 @@ import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
 import AssistenteDaEscola from "@/components/assistant/AssistenteDaEscola"
 import { useNavegacao } from "@/components/navegacao/contexto"
-import { CAIXA_DE_ENTRADA, INICIO_DO_PAPEL, MENU_LATERAL, type Papel } from "@/components/navegacao/menus"
+import { MarcaDoProduto } from "@/components/navegacao/MarcaDoProduto"
+import { CAIXA_DE_ENTRADA, INICIO_DO_PAPEL, MENU_LATERAL, temBarraInferior, type Papel } from "@/components/navegacao/menus"
 import { hrefAtivo, telaDeDentro } from "@/components/navegacao/rotas"
 import { MenuDoPerfil } from "./MenuDoPerfil"
 import { SinoDeNotificacoes } from "./SinoDeNotificacoes"
@@ -49,12 +50,15 @@ function ContextoDaPagina({ papel, escola }: { papel: Papel; escola: string | nu
 
 export default function Header() {
   const { usuario } = useNavegacao()
+  const comBarraInferior = temBarraInferior(usuario.papel)
   const caixaDeEntrada = CAIXA_DE_ENTRADA[usuario.papel]
 
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background/90 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/75 md:px-4">
-      <SidebarTrigger className="-ml-1 text-muted-foreground hover:text-foreground" />
+      {/* Responsável e professor navegam pela barra inferior no celular: o botão do menu só aparece no computador */}
+      <SidebarTrigger className={cn("-ml-1 text-muted-foreground hover:text-foreground", comBarraInferior && "hidden md:inline-flex")} />
       <Separator orientation="vertical" className="mr-1 hidden h-5! md:block" />
+      {comBarraInferior && <MarcaDoProduto className="size-7 rounded-md text-xs md:hidden" />}
 
       <ContextoDaPagina papel={usuario.papel} escola={usuario.escola} />
 

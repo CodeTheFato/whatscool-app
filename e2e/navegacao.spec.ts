@@ -1,5 +1,12 @@
+import type { Page } from "@playwright/test"
 import { test, expect, visitar } from "./support/test"
 import type { Persona } from "./support/personas"
+
+// O indicador do `next dev` fica no canto de baixo à esquerda, em cima do primeiro item da barra inferior.
+// Ele não existe no build de produção (o CI roda `next start`); aqui sai da frente antes dos cliques na barra.
+async function tirarIndicadorDoNext(page: Page) {
+  await page.evaluate(() => document.querySelectorAll("nextjs-portal").forEach((indicador) => indicador.remove()))
+}
 
 // Todas as telas do menu de cada persona abrem sem erro de JavaScript nem resposta 5xx
 // (o fixture `abrirComo` reprova o teste nesses casos).
@@ -152,15 +159,78 @@ test("o menu lateral recolhe para os ícones, lembra a escolha e expande de novo
 test.describe("no celular", () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
-  test("responsável abre um comunicado e navega pelo menu lateral", async ({ abrirComo }) => {
+  test("responsável abre um comunicado e navega pela barra inferior", async ({ abrirComo }) => {
     const pai = await abrirComo("pai")
     await visitar(pai, "/parents/messages")
     await pai.getByText("Passeio ao Zoológico — 1º ano A").first().click()
     await expect(pai.getByPlaceholder("Digite sua resposta...")).toBeVisible()
 
-    await visitar(pai, "/parents/messages")
-    await pai.locator("header").getByRole("button", { name: "Abrir menu" }).click()
-    await pai.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: /^Agenda/ }).click()
-    await expect(pai).toHaveURL(/\/parents\/activities$/)
+    await visitar(pai, "/parents")
+    await tirarIndicadorDoNext(pai)
+    const barra = pai.getByRole("navigation", { name: "Navegação principal" })
+    await expect(barra).toBeVisible()
+    // No celular o responsável navega só pela barra: não há botão de menu lateral
+    await expect(pai.getByRole("button", { name: "Abrir menu" })).toBeHidden()
+    await expect(barra.getByRole("link", { name: /^Início/ })).toHaveAttribute("aria-current", "page")
+
+    const telas: [string, string][] = [
+      ["Atividades", "/parents/activities"],
+      ["Calendário", "/parents/calendar"],
+      ["Conversas", "/parents/messages"],
+      ["Filhos", "/parents/children"],
+      ["Início", "/parents"],
+    ]
+    for (const [nome, rota] of telas) {
+      await test.step(nome, async () => {
+        const item = barra.getByRole("link", { name: new RegExp(`^${nome}`) })
+        await item.click()
+        await expect(pai).toHaveURL(new RegExp(`${rota}$`))
+        await expect(item).toHaveAttribute("aria-current", "page")
+        await expect(barra.locator("[aria-current=page]")).toHaveCount(1)
+      })
+    }
+
+    // Presa ao pé da tela; a bolha do chat fica acima dela, e o fim da página não some atrás das duas
+    const caixaDaBarra = (await barra.boundingBox())!
+    expect(Math.round(caixaDaBarra.y + caixaDaBarra.height)).toBe(844)
+    const bolha = pai.getByRole("button", { name: "Abrir mensagens" })
+    await expect(bolha).toBeVisible()
+    const caixaDaBolha = (await bolha.boundingBox())!
+    expect(caixaDaBolha.y + caixaDaBolha.height).toBeLessThanOrEqual(caixaDaBarra.y)
+    const espacoNoPe = await pai.locator("main#conteudo").evaluate((main) => parseFloat(getComputedStyle(main).paddingBottom))
+    expect(espacoNoPe).toBeGreaterThanOrEqual(844 - caixaDaBolha.y)
+  })
+
+  test("professora usa a barra inferior e abre o resto do menu em Mais", async ({ abrirComo }) => {
+    const professora = await abrirComo("professora")
+    await visitar(professora, "/teacher")
+    await tirarIndicadorDoNext(professora)
+    const barra = professora.getByRole("navigation", { name: "Navegação principal" })
+    await expect(barra.getByRole("link", { name: /^Início/ })).toHaveAttribute("aria-current", "page")
+
+    await barra.getByRole("link", { name: /^Agenda/ }).click()
+    await expect(professora).toHaveURL(/\/teacher\/activities$/)
+
+    const mais = barra.getByRole("button", { name: /^Mais/ })
+    await mais.click()
+    const gaveta = professora.getByRole("dialog", { name: "Menu" })
+    await expect(gaveta).toBeVisible()
+    await gaveta.getByRole("link", { name: "Turmas" }).click()
+    await expect(professora).toHaveURL(/\/teacher\/classes$/)
+    await expect(gaveta).toBeHidden()
+    // Turmas não está na barra: o "Mais" fica marcado e nenhum link da barra
+    await expect(mais).toHaveAttribute("data-ativo", "true")
+    await expect(barra.locator("[aria-current=page]")).toHaveCount(0)
+  })
+
+  test("secretaria não tem barra inferior e abre o menu pelo botão do cabeçalho", async ({ abrirComo }) => {
+    const secretaria = await abrirComo("secretaria")
+    await visitar(secretaria, "/secretary")
+    await expect(secretaria.getByRole("navigation", { name: "Navegação principal" })).toHaveCount(0)
+    await secretaria.locator("header").getByRole("button", { name: "Abrir menu" }).click()
+    const gaveta = secretaria.getByRole("dialog", { name: "Menu" })
+    await gaveta.getByRole("link", { name: /^Convites/ }).click()
+    await expect(secretaria).toHaveURL(/\/secretary\/convites$/)
+    await expect(gaveta).toBeHidden()
   })
 })

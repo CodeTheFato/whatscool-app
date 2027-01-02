@@ -8,6 +8,7 @@ import {
   GraduationCap,
   House,
   LayoutDashboard,
+  Menu,
   MessagesSquare,
   NotebookPen,
   School,
@@ -147,4 +148,32 @@ export const MENU_LATERAL: Record<Papel, GrupoDoMenu[]> = {
       ],
     },
   ],
+}
+
+/** Item da barra inferior: um link, ou "mais", que abre o menu completo numa gaveta */
+export type ItemDaBarraInferior = (ItemDoMenu & { tipo?: "link" }) | { tipo: "mais"; titulo: string; icone: LucideIcon }
+
+// Barra inferior do celular (abaixo de md): 4 ou 5 itens com rótulo curto.
+// Só responsável e professor; secretaria e admin usam o menu lateral como gaveta.
+export const BARRA_INFERIOR: Partial<Record<Papel, ItemDaBarraInferior[]>> = {
+  PARENT: [
+    { titulo: "Início", href: "/parents", icone: House },
+    // O próximo PR troca este item pelo feed
+    { titulo: "Atividades", href: "/parents/activities", icone: NotebookPen, contador: "atividades" },
+    { titulo: "Calendário", href: "/parents/calendar", icone: CalendarDays },
+    { titulo: "Conversas", href: "/parents/messages", icone: MessagesSquare, contador: "mensagens" },
+    { titulo: "Filhos", href: "/parents/children", icone: Users },
+  ],
+  TEACHER: [
+    { titulo: "Início", href: "/teacher", icone: House },
+    { titulo: "Agenda", href: "/teacher/activities", icone: NotebookPen },
+    { titulo: "Calendário", href: "/teacher/calendar", icone: CalendarDays },
+    { titulo: "Conversas", href: "/teacher/communication", icone: MessagesSquare, contador: "mensagens" },
+    // Turmas e Alunos ficam no menu completo
+    { tipo: "mais", titulo: "Mais", icone: Menu },
+  ],
+}
+
+export function temBarraInferior(papel: Papel): boolean {
+  return Boolean(BARRA_INFERIOR[papel]?.length)
 }

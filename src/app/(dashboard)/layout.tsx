@@ -2,13 +2,15 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
+import { cn } from "@/lib/utils"
 import AppSidebar from "@/components/layouts/Sidebar"
 import Header from "@/components/layouts/Header"
+import BarraInferior from "@/components/layouts/BarraInferior"
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
 import { SIDEBAR_COOKIE_NAME } from "@/components/ui/sidebar-estado"
 import ChatWidgetShell from "@/components/chat-widget/ChatWidgetShell"
 import { ProvedorDaNavegacao, type UsuarioDaNavegacao } from "@/components/navegacao/contexto"
-import { ehPapel } from "@/components/navegacao/menus"
+import { ehPapel, temBarraInferior } from "@/components/navegacao/menus"
 
 export default async function DashboardLayout({
   children,
@@ -30,6 +32,7 @@ export default async function DashboardLayout({
   }
   // Recolhido ou aberto como a pessoa deixou (o menu grava o cookie ao mudar)
   const menuAberto = cookieStore.get(SIDEBAR_COOKIE_NAME)?.value !== "false"
+  const comBarraInferior = temBarraInferior(papel)
 
   return (
     <ProvedorDaNavegacao usuario={usuario}>
@@ -47,13 +50,18 @@ export default async function DashboardLayout({
             <main
               id="conteudo"
               tabIndex={-1}
-              // pb-24: a bolha do chat fica fixa no canto e cobria o fim do último card (item 20 do QA)
-              className="flex-1 p-4 pb-24 outline-none md:p-6"
+              className={cn(
+                "flex-1 p-4 outline-none md:p-6",
+                // pb-24: a bolha do chat fica fixa no canto e cobria o fim do último card (item 20 do QA).
+                // Com a barra inferior do celular, a bolha sobe para cima dela: o espaço no pé cresce junto.
+                comBarraInferior ? "pb-44 md:pb-24" : "pb-24",
+              )}
             >
               {children}
             </main>
           </ChatWidgetShell>
         </SidebarInset>
+        <BarraInferior />
       </SidebarProvider>
     </ProvedorDaNavegacao>
   )
