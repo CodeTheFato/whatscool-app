@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { opcoesDeInteracaoSchema } from "@/lib/feed/opcoes"
 
 export const activityFormSchema = z.object({
   type: z.enum(["HOMEWORK", "EVENT"]),
@@ -11,7 +12,7 @@ export const activityFormSchema = z.object({
   sendToParents: z.boolean().default(false),
   notifyWhatsapp: z.boolean().default(false),
   aiGenerated: z.boolean().default(false),
-})
+}).extend(opcoesDeInteracaoSchema.shape)
 
 export type ActivityFormValues = z.infer<typeof activityFormSchema>
 

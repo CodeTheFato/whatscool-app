@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/api/errors"
 import { agruparPorEnvio, leiturasDoEnvio, primeiraLeitura, turmasDoEnvio } from "@/lib/activities/envio"
 import { escolaImplantada } from "@/lib/acesso/implantacao"
 import { recipientsWithPhone, sendWhatsappJobsBatch, type WhatsappJob } from "@/lib/aws/sqs"
+import { opcoesParaGravar } from "@/lib/feed/opcoes"
 import type { ActivityFormValues } from "@/lib/validations/activity"
 import type { ActivityType } from "@prisma/client"
 
@@ -21,6 +22,8 @@ export const ActivityService = {
       notifyWhatsapp = false,
       aiGenerated = false,
     } = data
+    const opcoes = opcoesParaGravar(data)
+    if ("erro" in opcoes) throw new ApiError(400, opcoes.erro)
 
     // Validar que o professor pertence à turma
     const classTeacher = await prisma.classTeacher.findFirst({
@@ -101,6 +104,7 @@ export const ActivityService = {
           sendToParents,
           notifyWhatsapp: sendToParents && notifyWhatsapp,
           aiGenerated,
+          ...opcoes,
           publishedAt: sendToParents ? now : null,
         },
       })
@@ -180,6 +184,9 @@ export const ActivityService = {
         sendToParents: result.sendToParents,
         notifyWhatsapp: result.notifyWhatsapp,
         aiGenerated: result.aiGenerated,
+        allowReactions: result.allowReactions,
+        requestsRsvp: result.requestsRsvp,
+        rsvpDeadline: result.rsvpDeadline,
         publishedAt: result.publishedAt,
         createdAt: result.createdAt,
       },
@@ -205,8 +212,15 @@ export const ActivityService = {
     sendToParents?: boolean
     notifyWhatsapp?: boolean
     classIds?: string[]
+    // Feed da escola (OpcoesDeInteracao em src/lib/feed/tipos.ts)
+    permiteReacoes?: boolean
+    pedePresenca?: boolean
+    prazoDaPresenca?: string | null
   }) {
     const { title, description, dueDate, sendToParents = false, notifyWhatsapp = false, classIds } = data
+    // Os registros do envio levam as mesmas opções; reações e presença ficam no de menor id
+    const opcoes = opcoesParaGravar(data)
+    if ("erro" in opcoes) throw new ApiError(400, opcoes.erro)
 
     const school = await prisma.school.findUnique({
       where: { id: schoolId },
@@ -288,6 +302,7 @@ export const ActivityService = {
             sendToParents,
             notifyWhatsapp: sendToParents && notifyWhatsapp,
             aiGenerated: false,
+            ...opcoes,
             publishedAt: sendToParents ? now : null,
           },
         })
