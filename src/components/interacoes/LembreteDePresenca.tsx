@@ -15,7 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
-import type { OrigemDoPost, ResumoDePresenca } from "@/lib/feed/tipos"
+import type { MotivoSemLembrete, OrigemDoPost, ResumoDePresenca } from "@/lib/feed/tipos"
 import { estadoDoLembrete, plural, resultadoDoLembrete } from "./regras"
 
 type Resultado = { tom: "sucesso" | "info" | "aviso"; texto: string }
@@ -62,7 +62,8 @@ export function useLembreteDePresenca({
         setResultado({ tom: "aviso", texto: mensagem })
       } else {
         const enviados = typeof corpo?.enviados === "number" ? corpo.enviados : 0
-        setResultado({ tom: enviados > 0 ? "sucesso" : "info", texto: resultadoDoLembrete(enviados, pendentes) })
+        const motivo = typeof corpo?.motivo === "string" ? (corpo.motivo as MotivoSemLembrete) : null
+        setResultado({ tom: enviados > 0 ? "sucesso" : "info", texto: resultadoDoLembrete({ enviados, motivo }) })
       }
       onEnviado()
     } catch {
@@ -107,8 +108,8 @@ export function useLembreteDePresenca({
         <DialogHeader>
           <DialogTitle>Lembrar quem não respondeu?</DialogTitle>
           <DialogDescription>
-            {plural(pendentes, "família ainda não confirmou", "famílias ainda não confirmaram")} a presença. Os responsáveis com
-            celular cadastrado recebem uma mensagem no WhatsApp pedindo a resposta.
+            {plural(pendentes, "aluno ainda está", "alunos ainda estão")} sem resposta. Os responsáveis de cada um com celular
+            cadastrado recebem uma mensagem no WhatsApp pedindo a resposta, uma por número.
           </DialogDescription>
         </DialogHeader>
         <p className="flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">

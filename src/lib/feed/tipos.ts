@@ -168,6 +168,22 @@ export interface ItemDoFeedDaEscola extends ItemDoFeed {
   }
 }
 
+// POST /api/feed/<origem>/<id>/lembrete-presenca: quantas mensagens entraram na fila e, quando
+// nenhuma entrou, por quê (a tela explica em palavras simples).
+export type MotivoSemLembrete =
+  | "SEM_PENDENTES" // todos os alunos do post já têm resposta
+  | "ESCOLA_EM_IMPLANTACAO" // a escola ainda não enviou os convites: nenhum WhatsApp sai
+  | "ENVIO_INATIVO" // a fila do WhatsApp não está configurada (desenvolvimento e testes)
+  | "SEM_CELULAR" // os responsáveis que faltam não têm celular cadastrado
+  | "JA_EM_ENVIO" // as mensagens desses responsáveis ainda estão saindo
+  | "FALHA_NO_ENVIO" // a fila recusou as mensagens; dá para tentar de novo
+
+export interface ResultadoDoLembrete {
+  enviados: number
+  // null quando alguma mensagem entrou na fila
+  motivo: MotivoSemLembrete | null
+}
+
 export interface PaginaDoFeedDaEscola {
   itens: ItemDoFeedDaEscola[]
   proximoCursor: string | null
@@ -191,7 +207,7 @@ export interface PaginaDoFeedDaEscola {
 //   GET    /api/feed/escola?turma=<classId>&cursor=&limite=20   -> PaginaDoFeedDaEscola
 //   GET    /api/feed/<origem>/<id>/interacoes                   -> InteracoesDoPost
 //   GET    /api/feed/<origem>/<id>/presenca.csv                 -> text/csv (lista de confirmados)
-//   POST   /api/feed/<origem>/<id>/lembrete-presenca            -> { enviados: number }
+//   POST   /api/feed/<origem>/<id>/lembrete-presenca            -> ResultadoDoLembrete
 //
 // Criar e editar comunicados e atividades aceita também OpcoesDeInteracao
 // (campos permiteReacoes, pedePresenca, prazoDaPresenca no corpo de sempre).

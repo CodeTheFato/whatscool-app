@@ -324,7 +324,7 @@ Regras em [docs/domain/feed.md](../domain/feed.md). Tipos das respostas em `src/
 | GET | `/api/feed/escola?turma=<classId>&cursor=&limite=20` | 📢 | Feed da escola com o resumo de cada post (`PaginaDoFeedDaEscola`) |
 | GET | `/api/feed/<origem>/<id>/interacoes` | 📢 | Quem reagiu e a presença por turma e por aluno (`InteracoesDoPost`) |
 | GET | `/api/feed/<origem>/<id>/presenca.csv` | 📢 | Lista de presença em CSV (UTF-8 com BOM, `;`) |
-| POST | `/api/feed/<origem>/<id>/lembrete-presenca` | 📢 | WhatsApp para quem não respondeu → `{ enviados }` |
+| POST | `/api/feed/<origem>/<id>/lembrete-presenca` | 📢 | WhatsApp para quem não respondeu → `{ enviados, motivo }` |
 
 👪 responsável · 📢 ADMIN e SECRETARY da escola; TEACHER só nas turmas em que dá aula (`403` fora delas).
 
@@ -361,10 +361,11 @@ filename="presenca-<titulo>.csv"`. `400` se o post não pede presença.
 ### `POST /api/feed/<origem>/<id>/lembrete-presenca`
 ```json
 // Response 200
-{ "enviados": 2 }
+{ "enviados": 2, "motivo": null }
 ```
-`enviados` é quantas mensagens entraram na fila. `0` quando todos responderam, a escola está em
-implantação ou a fila não está configurada (ambiente local e testes). Um lembrete por post a cada 24
+`enviados` é quantas mensagens entraram na fila. Com `0`, `motivo` diz por quê: `SEM_PENDENTES`,
+`ESCOLA_EM_IMPLANTACAO`, `ENVIO_INATIVO` (fila não configurada: ambiente local e testes), `SEM_CELULAR`,
+`JA_EM_ENVIO` ou `FALHA_NO_ENVIO`. Um lembrete por post a cada 24
 horas, contado só quando alguma mensagem entrou na fila; `interacoes.presenca` traz `ultimoLembreteEm`
 e `proximoLembreteEm` (ISO; `null` = pode enviar agora). `400` post sem presença · `409` prazo encerrado
 ou lembrete em menos de 24 horas (`"Um lembrete já foi enviado em 01/01 às 18:00. O próximo pode sair a

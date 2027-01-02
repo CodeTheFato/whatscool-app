@@ -175,14 +175,17 @@ destinatários (no escopo de quem pede) que ainda não têm resposta:
   destinatário do post.
 - Escola em implantação (`escolaImplantada`), todos responderam ou fila não configurada
   (`SQS_WHATSAPP_QUEUE_URL` vazia, como no ambiente local e nos testes): nada sai e a resposta é
-  `{ enviados: 0 }`, sem erro.
+  `{ enviados: 0, motivo }`, sem erro. `motivo`: `SEM_PENDENTES`, `ESCOLA_EM_IMPLANTACAO`,
+  `ENVIO_INATIVO`, `SEM_CELULAR` (quem falta não tem celular), `JA_EM_ENVIO` (as mensagens desses
+  responsáveis ainda estão saindo) ou `FALHA_NO_ENVIO` (a fila recusou; a reserva de 24 horas é
+  desfeita e dá para tentar de novo). A tela explica cada um em palavras simples.
 - O lembrete **reaproveita a linha de entrega `WHATSAPP`** do responsável no post
   (`announcement_recipients` / `activity_recipients`): o envio único da lambda reserva essa linha, então
   para o lembrete sair ela volta para pendente (ou nasce, se o post não foi pelo WhatsApp). O resultado
   do aviso original nessa linha é substituído pelo do lembrete, e o painel de entregas passa a mostrar o
   envio mais recente (o lembrete), não o aviso original. Linha reservada e ainda sem resultado (a lambda
   está enviando) fica como está e esse responsável não recebe o lembrete agora.
-- `enviados` é quantas mensagens entraram na fila.
+- `enviados` é quantas mensagens entraram na fila; `motivo` é `null` quando alguma entrou.
 
 ---
 
@@ -250,7 +253,7 @@ afetado. Migration: `20270102090000_feed_da_escola`.
 | GET | `/api/feed/escola?turma=&cursor=&limite=20` | Equipe | `PaginaDoFeedDaEscola` |
 | GET | `/api/feed/<origem>/<id>/interacoes` | Equipe | `InteracoesDoPost` |
 | GET | `/api/feed/<origem>/<id>/presenca.csv` | Equipe | `text/csv` |
-| POST | `/api/feed/<origem>/<id>/lembrete-presenca` | Equipe | `{ enviados }` |
+| POST | `/api/feed/<origem>/<id>/lembrete-presenca` | Equipe | `{ enviados, motivo }` |
 
 Criar comunicado (`POST /api/announcements`) e atividade (`POST /api/activities`) aceita
 `permiteReacoes`, `pedePresenca` e `prazoDaPresenca`. Ainda não há edição de comunicados nem de

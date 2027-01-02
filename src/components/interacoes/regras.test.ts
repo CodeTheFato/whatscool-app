@@ -134,10 +134,13 @@ test("o lembrete fica desligado por 24 horas, depois do prazo e quando todos res
 })
 
 test("o resultado do lembrete explica quando nada saiu", () => {
-  assert.match(resultadoDoLembrete(3, 5), /^Lembrete enviado: 3 mensagens de WhatsApp/)
-  assert.match(resultadoDoLembrete(1, 5), /^Lembrete enviado: 1 mensagem de WhatsApp/)
-  assert.equal(resultadoDoLembrete(0, 0), "Nenhuma mensagem saiu: todas as famílias já responderam.")
-  assert.match(resultadoDoLembrete(0, 4), /WhatsApp ainda não está ativo para esta escola/)
+  assert.match(resultadoDoLembrete({ enviados: 3, motivo: null }), /^Lembrete enviado: 3 mensagens de WhatsApp/)
+  assert.match(resultadoDoLembrete({ enviados: 1, motivo: null }), /^Lembrete enviado: 1 mensagem de WhatsApp/)
+  assert.equal(resultadoDoLembrete({ enviados: 0, motivo: "SEM_PENDENTES" }), "Nenhuma mensagem saiu: todas as famílias já responderam.")
+  assert.match(resultadoDoLembrete({ enviados: 0, motivo: "ESCOLA_EM_IMPLANTACAO" }), /escola ainda está em implantação/)
+  assert.match(resultadoDoLembrete({ enviados: 0, motivo: "SEM_CELULAR" }), /não têm celular cadastrado/)
+  assert.match(resultadoDoLembrete({ enviados: 0, motivo: "ENVIO_INATIVO" }), /não está ativo neste ambiente/)
+  assert.match(resultadoDoLembrete({ enviados: 0, motivo: "FALHA_NO_ENVIO" }), /Tente de novo/)
 })
 
 test("o público, a data e a leitura do post no acompanhamento", () => {

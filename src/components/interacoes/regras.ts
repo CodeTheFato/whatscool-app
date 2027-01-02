@@ -12,7 +12,7 @@ import {
   presencaEncerrada,
   somarDias,
 } from "@/lib/feed/regras"
-import { REACOES, type Reacao, type ResumoDePresenca, type TipoDoPost } from "@/lib/feed/tipos"
+import { REACOES, type Reacao, type ResultadoDoLembrete, type ResumoDePresenca, type TipoDoPost } from "@/lib/feed/tipos"
 
 export const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 
@@ -205,12 +205,26 @@ export function estadoDoLembrete(
 }
 
 /** O que o lembrete fez, em palavras simples. */
-export function resultadoDoLembrete(enviados: number, semResposta: number): string {
-  if (enviados > 0) {
-    return `Lembrete enviado: ${plural(enviados, "mensagem", "mensagens")} de WhatsApp a caminho das famílias que ainda não responderam.`
+export function resultadoDoLembrete(resultado: ResultadoDoLembrete): string {
+  if (resultado.enviados > 0) {
+    return `Lembrete enviado: ${plural(resultado.enviados, "mensagem", "mensagens")} de WhatsApp a caminho das famílias que ainda não responderam.`
   }
-  if (semResposta === 0) return "Nenhuma mensagem saiu: todas as famílias já responderam."
-  return "Nenhuma mensagem saiu. O envio pelo WhatsApp ainda não está ativo para esta escola, ou as famílias que faltam não têm celular cadastrado."
+  switch (resultado.motivo) {
+    case "SEM_PENDENTES":
+      return "Nenhuma mensagem saiu: todas as famílias já responderam."
+    case "ESCOLA_EM_IMPLANTACAO":
+      return "Nenhuma mensagem saiu: a escola ainda está em implantação. Os avisos pelo WhatsApp começam depois que os convites forem enviados, na tela Convites."
+    case "SEM_CELULAR":
+      return "Nenhuma mensagem saiu: os responsáveis que faltam responder não têm celular cadastrado."
+    case "JA_EM_ENVIO":
+      return "Nenhuma mensagem nova saiu: as mensagens para esses responsáveis ainda estão sendo enviadas."
+    case "FALHA_NO_ENVIO":
+      return "O lembrete não saiu por uma falha no envio pelo WhatsApp. Tente de novo em alguns minutos."
+    case "ENVIO_INATIVO":
+      return "Nenhuma mensagem saiu: o envio pelo WhatsApp não está ativo neste ambiente."
+    default:
+      return "Nenhuma mensagem saiu."
+  }
 }
 
 // ---------------------------------------------------------------------------

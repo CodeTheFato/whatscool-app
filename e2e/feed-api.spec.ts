@@ -172,7 +172,7 @@ test("secretaria pede presença, o responsável responde pelo filho e a escola a
   // Lembrete: nos testes a fila do WhatsApp está vazia, então nada sai e nada quebra
   const lembrete = await secretaria.request.post(`/api/feed/comunicado/${id}/lembrete-presenca`)
   expect(lembrete.status()).toBe(200)
-  expect(await lembrete.json()).toEqual({ enviados: 0 })
+  expect(await lembrete.json()).toEqual({ enviados: 0, motivo: "ENVIO_INATIVO" })
   const log = await lerLogDoServidor()
   if (log !== null) expect(log).toContain(`Lembrete de presença não enviado. comunicado:${id}`)
   // Um lembrete por post a cada 24 horas, contado só quando alguma mensagem entrou na fila. Aqui

@@ -146,16 +146,16 @@ test("secretaria pede presença ao publicar, vê quem respondeu e reagiu, export
   // Lembrete: confirma antes; nos testes a fila do WhatsApp está vazia, e a tela explica que nada saiu
   await painel.getByRole("button", { name: "Lembrar quem não respondeu" }).click()
   const confirmacao = secretaria.getByRole("dialog", { name: "Lembrar quem não respondeu?" })
-  await expect(confirmacao).toContainText(`${semResposta} ${semResposta === 1 ? "família ainda não confirmou" : "famílias ainda não confirmaram"}`)
+  await expect(confirmacao).toContainText(`${semResposta} ${semResposta === 1 ? "aluno ainda está" : "alunos ainda estão"} sem resposta`)
   const [lembrete] = await Promise.all([
     esperarEnvio(secretaria, `/api/feed/comunicado/${id}/lembrete-presenca`),
     confirmacao.getByRole("button", { name: "Enviar lembrete" }).click(),
   ])
   expect(lembrete.status()).toBe(200)
-  expect(await lembrete.json()).toEqual({ enviados: 0 })
+  expect(await lembrete.json()).toEqual({ enviados: 0, motivo: "ENVIO_INATIVO" })
   await expect(confirmacao).toBeHidden()
   await expect(painel.getByRole("status").filter({ hasText: "Nenhuma mensagem saiu" })).toContainText(
-    "O envio pelo WhatsApp ainda não está ativo para esta escola",
+    "o envio pelo WhatsApp não está ativo neste ambiente",
   )
   // Nada saiu: o post continua liberado para outro lembrete
   await expect(painel.getByRole("button", { name: "Lembrar quem não respondeu" })).toBeEnabled()

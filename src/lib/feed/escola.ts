@@ -18,7 +18,15 @@ import {
   presencaEncerrada,
 } from "./regras"
 import { csvDaPresenca, nomeDoArquivo } from "./csv"
-import type { InteracoesDoPost, ItemDoFeedDaEscola, OrigemDoPost, PaginaDoFeedDaEscola, ResumoDePresenca } from "./tipos"
+import type {
+  InteracoesDoPost,
+  ItemDoFeedDaEscola,
+  MotivoSemLembrete,
+  OrigemDoPost,
+  PaginaDoFeedDaEscola,
+  ResultadoDoLembrete,
+  ResumoDePresenca,
+} from "./tipos"
 
 export const PREFIXO_DO_LEMBRETE = "Confirme a presença: "
 
@@ -86,13 +94,13 @@ export const FeedDaEscola = {
   /**
    * WhatsApp para os responsáveis dos alunos que ainda não responderam, pelo mesmo caminho dos
    * avisos (fila do SQS e lambda), com o título "Confirme a presença: <título>". Cada número
-   * recebe uma mensagem. Escola em implantação ou fila não configurada: nada sai ({ enviados: 0 }).
+   * recebe uma mensagem. Quando nada sai ({ enviados: 0 }), `motivo` diz por quê.
    *
    * Um lembrete por post a cada 24 horas (409 antes disso). O post é reservado antes de enviar,
    * para dois cliques ao mesmo tempo não mandarem dois lembretes; se nenhuma mensagem entrou na
    * fila, a reserva é desfeita e o último lembrete continua o de antes.
    */
-  async lembreteDePresenca(user: Equipe, origem: OrigemDoPost, id: string): Promise<{ enviados: number }> {
+  async lembreteDePresenca(user: Equipe, origem: OrigemDoPost, id: string): Promise<ResultadoDoLembrete> {
     const { post, escopo } = await postDaEquipe(user, origem, id)
     exigirPresenca(post)
     const agora = new Date()
@@ -113,18 +121,18 @@ export const FeedDaEscola = {
       throw new ApiError(409, "Um lembrete está sendo enviado agora")
     }
 
-    let enviados = 0
+    let resultado: ResultadoDoLembrete = { enviados: 0, motivo: "FALHA_NO_ENVIO" }
     try {
-      enviados = await enfileirarLembrete(user, post, escopo)
+      resultado = await enfileirarLembrete(user, post, escopo)
     } finally {
-      if (enviados === 0) {
+      if (resultado.enviados === 0) {
         const anterior = { rsvpReminderSentAt: post.ultimoLembreteEm }
         const minhaReserva = { id: { in: registros }, rsvpReminderSentAt: agora }
         if (post.origem === "comunicado") await prisma.announcement.updateMany({ where: minhaReserva, data: anterior })
         else await prisma.activity.updateMany({ where: minhaReserva, data: anterior })
       }
     }
-    return { enviados }
+    return resultado
   },
 }
 
@@ -141,21 +149,23 @@ function recusarLembreteRecente(ultimo: Date | null, agora: Date) {
  * o painel de entregas passa a mostrar o lembrete. Uma linha reservada e ainda sem resultado (a
  * lambda está enviando) fica como está.
  */
-async function enfileirarLembrete(user: Equipe, post: Post, escopo: Escopo): Promise<number> {
+async function enfileirarLembrete(user: Equipe, post: Post, escopo: Escopo): Promise<ResultadoDoLembrete> {
+  const nada = (motivo: MotivoSemLembrete): ResultadoDoLembrete => ({ enviados: 0, motivo })
   const dados = await dadosDaEscola(user.schoolId, [post], escopo)
   const pendentes = dados.responsaveisSemResposta(post)
-  if (pendentes.length === 0) return 0
-  if (!(await escolaImplantada(user.schoolId))) return 0
+  if (pendentes.length === 0) return nada("SEM_PENDENTES")
+  if (!(await escolaImplantada(user.schoolId))) return nada("ESCOLA_EM_IMPLANTACAO")
 
   const queueUrl = process.env.SQS_WHATSAPP_QUEUE_URL
   if (!queueUrl) {
     console.error(`[SQS] SQS_WHATSAPP_QUEUE_URL não configurada. Lembrete de presença não enviado. ${post.chave}`)
-    return 0
+    return nada("ENVIO_INATIVO")
   }
 
   const usuarios = await prisma.user.findMany({ where: { id: { in: pendentes } }, select: { id: true, phone: true } })
   const telefones = new Map(usuarios.map((u) => [u.id, u.phone ?? null]))
   const candidatos = recipientsWithPhone(pendentes, telefones)
+  if (candidatos.length === 0) return nada("SEM_CELULAR")
 
   const existentes =
     post.origem === "comunicado"
@@ -171,7 +181,7 @@ async function enfileirarLembrete(user: Equipe, post: Post, escopo: Escopo): Pro
     existentes.filter((l) => l.status === "PENDING" && l.claimedAt !== null && l.errorCode === null).map((l) => l.userId),
   )
   const destinatarios = candidatos.filter((userId) => !enviando.has(userId))
-  if (destinatarios.length === 0) return 0
+  if (destinatarios.length === 0) return nada("JA_EM_ENVIO")
   const jaTemLinha = new Set(existentes.map((l) => l.userId))
   const novos = destinatarios.filter((userId) => !jaTemLinha.has(userId))
   const reabrir = destinatarios.filter((userId) => jaTemLinha.has(userId))
@@ -224,9 +234,9 @@ async function enfileirarLembrete(user: Equipe, post: Post, escopo: Escopo): Pro
   try {
     const resultado = await sendWhatsappJobsBatch(queueUrl, jobs)
     console.log(`[SQS] Lembrete de presença: ${resultado.success}/${resultado.total} na fila. ${post.chave}`)
-    return resultado.success
+    return resultado.success > 0 ? { enviados: resultado.success, motivo: null } : nada("FALHA_NO_ENVIO")
   } catch (err) {
     console.error(`[SQS] Falha ao publicar o lembrete de presença. ${post.chave}`, err)
-    return 0
+    return nada("FALHA_NO_ENVIO")
   }
 }
