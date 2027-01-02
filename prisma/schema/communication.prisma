@@ -32,6 +32,10 @@ model Announcement {
   allowReplies          Boolean                  @default(true) @map("allow_replies")
   requiresConfirmation  Boolean                  @default(false) @map("requires_confirmation")
   notifyViaWhatsapp     Boolean                  @default(false) @map("notify_via_whatsapp")
+  // Feed da escola (docs/domain/feed.md): reações e confirmação de presença
+  allowReactions        Boolean                  @default(true) @map("allow_reactions")
+  requestsRsvp          Boolean                  @default(false) @map("requests_rsvp")
+  rsvpDeadline          DateTime?                @map("rsvp_deadline")
   publishedAt       DateTime?                @map("published_at")
   createdAt         DateTime                 @default(now()) @map("created_at")
   updatedAt         DateTime                 @updatedAt @map("updated_at")
@@ -43,6 +47,8 @@ model Announcement {
   student       Student?                @relation(fields: [studentId], references: [id], onDelete: SetNull)
   recipients    AnnouncementRecipient[]
   conversations Conversation[]
+  reactions     PostReaction[]
+  rsvps         EventRsvp[]
 
   @@index([schoolId, publishedAt])
   @@index([schoolId, category])

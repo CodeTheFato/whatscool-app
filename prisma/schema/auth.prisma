@@ -41,6 +41,8 @@ model User {
   knownDevices             KnownDevice[]
   phoneChanges             PhoneChange[]             @relation("PhoneChangeUser")
   phoneChangesMade         PhoneChange[]             @relation("PhoneChangeAuthor")
+  postReactions            PostReaction[]
+  eventRsvps               EventRsvp[]
 
   @@unique([email, schoolId])
   @@index([schoolId, email])

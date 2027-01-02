@@ -27,6 +27,7 @@ model Student {
   attendances     Attendance[]
   authorizations  Authorization[]
   announcements   Announcement[]
+  eventRsvps      EventRsvp[]
 
   @@unique([schoolId, registrationId])
   @@index([schoolId, status])
