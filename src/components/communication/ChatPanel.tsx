@@ -32,8 +32,8 @@ export default function ChatPanel({
     return (
       <Card className="border-0 shadow-xl h-[850px] flex items-center justify-center bg-white/80 backdrop-blur-sm">
         <div className="text-center">
-          <div className="h-20 w-20 rounded-2xl bg-blue-50 flex items-center justify-center mx-auto mb-5">
-            <MessageSquare className="h-10 w-10 text-blue-300" />
+          <div className="h-20 w-20 rounded-2xl bg-brand-50 flex items-center justify-center mx-auto mb-5">
+            <MessageSquare className="h-10 w-10 text-brand-300" />
           </div>
           <p className="text-lg font-bold text-gray-800 mb-1">Selecione uma conversa</p>
           <p className="text-sm text-muted-foreground">
@@ -51,7 +51,7 @@ export default function ChatPanel({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Avatar className="h-10 w-10">
-              <AvatarFallback className="bg-gradient-to-br from-blue-600 to-purple-600 text-white font-bold">
+              <AvatarFallback className="bg-gradient-to-br from-brand-600 to-highlight-600 text-white font-bold">
                 {conversation.displayName.charAt(0)}
               </AvatarFallback>
             </Avatar>
@@ -64,12 +64,12 @@ export default function ChatPanel({
             </div>
           </div>
           {conversation.announcementId ? (
-            <Badge className="bg-purple-100 text-purple-700 border-0 gap-1">
+            <Badge className="bg-highlight-100 text-highlight-700 border-0 gap-1">
               <BellRing className="h-3 w-3" />
               Via Comunicado
             </Badge>
           ) : (
-            <Badge className="bg-blue-100 text-blue-700 border-0 gap-1">
+            <Badge className="bg-brand-100 text-brand-700 border-0 gap-1">
               <MessagesSquare className="h-3 w-3" />
               Conversa Direta
             </Badge>
@@ -81,7 +81,7 @@ export default function ChatPanel({
       <ScrollArea className="h-[650px] p-6">
         {isLoading ? (
           <div className="text-center py-12">
-            <div className="animate-spin h-8 w-8 border-4 border-purple-600 border-t-transparent rounded-full mx-auto mb-3" />
+            <div className="animate-spin h-8 w-8 border-4 border-highlight-600 border-t-transparent rounded-full mx-auto mb-3" />
             <p className="text-sm text-muted-foreground">Carregando mensagens...</p>
           </div>
         ) : (
@@ -113,7 +113,7 @@ export default function ChatPanel({
           />
           <Button
             size="icon"
-            className="h-[60px] w-[60px] bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+            className="h-[60px] w-[60px] bg-gradient-to-r from-brand-600 to-highlight-600 hover:from-brand-700 hover:to-highlight-700"
             onClick={onSendReply}
             disabled={!replyText.trim() || isSending}
           >

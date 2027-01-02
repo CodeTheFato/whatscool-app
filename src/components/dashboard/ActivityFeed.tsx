@@ -10,9 +10,9 @@ export interface ActivityItem {
 }
 
 const TYPE_COLORS: Record<ActivityItem["type"], string> = {
-  success: "bg-green-100 text-green-600",
-  warning: "bg-yellow-100 text-yellow-600",
-  info: "bg-blue-100 text-blue-600",
+  success: "bg-success-100 text-success-600",
+  warning: "bg-warning-100 text-warning-600",
+  info: "bg-brand-100 text-brand-600",
 }
 
 interface ActivityFeedProps {

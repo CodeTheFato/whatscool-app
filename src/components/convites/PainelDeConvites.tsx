@@ -1,4 +1,5 @@
 "use client"
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 
 import { useMemo, useState } from "react"
 import Link from "next/link"
@@ -27,12 +28,12 @@ type Pessoa = Painel["pessoas"][number]
 const PAPEIS: Record<string, string> = { SECRETARY: "Secretaria", TEACHER: "Professor(a)", PARENT: "Responsável" }
 
 const STATUS: Record<StatusDoConvite, { texto: string; classe: string }> = {
-  ENTROU: { texto: "Entrou", classe: "bg-green-100 text-green-800 border-green-200" },
-  CONVIDADO: { texto: "Convidado", classe: "bg-blue-100 text-blue-800 border-blue-200" },
+  ENTROU: { texto: "Entrou", classe: "bg-success-100 text-success-800 border-success-200" },
+  CONVIDADO: { texto: "Convidado", classe: "bg-brand-100 text-brand-800 border-brand-200" },
   NAO_CONVIDADO: { texto: "Aguardando envio", classe: "bg-slate-100 text-slate-700 border-slate-200" },
-  VENCIDO: { texto: "Convite venceu", classe: "bg-amber-100 text-amber-800 border-amber-200" },
-  FALHOU: { texto: "Não chegou", classe: "bg-red-100 text-red-800 border-red-200" },
-  SEM_CONTATO: { texto: "Sem contato", classe: "bg-red-100 text-red-800 border-red-200" },
+  VENCIDO: { texto: "Convite venceu", classe: "bg-warning-100 text-warning-800 border-warning-200" },
+  FALHOU: { texto: "Não chegou", classe: "bg-danger-100 text-danger-800 border-danger-200" },
+  SEM_CONTATO: { texto: "Sem contato", classe: "bg-danger-100 text-danger-800 border-danger-200" },
 }
 
 const TODOS = "todos"
@@ -117,10 +118,10 @@ export function PainelDeConvites({ painel }: { painel: Painel }) {
   }
 
   const cartoes = [
-    { titulo: "Já entraram", valor: resumo.entraram, icone: UserCheck, cor: "text-green-600 bg-green-100" },
-    { titulo: "Convidados", valor: resumo.convidados, icone: Send, cor: "text-blue-600 bg-blue-100" },
+    { titulo: "Já entraram", valor: resumo.entraram, icone: UserCheck, cor: "text-success-600 bg-success-100" },
+    { titulo: "Convidados", valor: resumo.convidados, icone: Send, cor: "text-brand-600 bg-brand-100" },
     { titulo: "Aguardando envio", valor: resumo.aguardandoEnvio, icone: Users, cor: "text-slate-600 bg-slate-100" },
-    { titulo: "Sem contato", valor: resumo.semContato, icone: AlertTriangle, cor: "text-red-600 bg-red-100" },
+    { titulo: "Sem contato", valor: resumo.semContato, icone: AlertTriangle, cor: "text-danger-600 bg-danger-100" },
   ]
 
   return (
@@ -128,7 +129,7 @@ export function PainelDeConvites({ painel }: { painel: Painel }) {
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="mb-2 text-3xl font-bold">Convites</h1>
-          <p className="text-muted-foreground">Quem da {escola.nome} já entrou no Whatscool e quem ainda falta convidar.</p>
+          <p className="text-muted-foreground">Quem da {escola.nome} já entrou no {NOME_DO_PRODUTO} e quem ainda falta convidar.</p>
         </div>
         <Button onClick={() => setConfirmar({ classId: null, nome: "toda a escola" })} disabled={pendentesDaTurma(null) === 0}>
           <Send className="mr-2 h-4 w-4" />
@@ -137,10 +138,10 @@ export function PainelDeConvites({ painel }: { painel: Painel }) {
       </div>
 
       {emImplantacao && (
-        <Card className="border-blue-200 bg-blue-50">
+        <Card className="border-brand-200 bg-brand-50">
           <CardHeader>
-            <CardTitle className="text-base text-blue-900">A escola está em implantação</CardTitle>
-            <CardDescription className="text-blue-800">
+            <CardTitle className="text-base text-brand-900">A escola está em implantação</CardTitle>
+            <CardDescription className="text-brand-800">
               Ninguém recebe mensagem enquanto você cadastra. Confira a lista abaixo: responsável sem celular não recebe o
               convite pelo WhatsApp, e celular repetido em famílias diferentes costuma ser erro de digitação. Quando estiver
               tudo certo, envie os convites. Dá para começar por uma turma.
@@ -171,18 +172,18 @@ export function PainelDeConvites({ painel }: { painel: Painel }) {
           <CardDescription>O link do convite vale por 7 dias. Quem entra pelo link ainda confirma o próprio celular ou e-mail.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-lg border bg-green-50/60 p-4 text-sm">
-            <p className="mb-2 flex items-center gap-2 font-medium"><MessageCircle className="h-4 w-4 text-green-600" /> Responsáveis, pelo WhatsApp</p>
+          <div className="rounded-lg border bg-success-50/60 p-4 text-sm">
+            <p className="mb-2 flex items-center gap-2 font-medium"><MessageCircle className="h-4 w-4 text-success-600" /> Responsáveis, pelo WhatsApp</p>
             <p className="text-muted-foreground">
-              {`“Olá, Maria! A ${escola.nome} convidou você para o Whatscool, onde chegam os avisos, lições e eventos da escola. Toque no botão abaixo para entrar.” `}
+              {`“Olá, Maria! A ${escola.nome} convidou você para o ${NOME_DO_PRODUTO}, onde chegam os avisos, lições e eventos da escola. Toque no botão abaixo para entrar.” `}
               <span className="font-medium text-foreground">[Entrar]</span>
             </p>
             <p className="mt-2 text-xs text-muted-foreground">Sem celular: o convite vai por e-mail.</p>
           </div>
-          <div className="rounded-lg border bg-blue-50/60 p-4 text-sm">
-            <p className="mb-2 flex items-center gap-2 font-medium"><Mail className="h-4 w-4 text-blue-600" /> Equipe, por e-mail (e WhatsApp)</p>
+          <div className="rounded-lg border bg-brand-50/60 p-4 text-sm">
+            <p className="mb-2 flex items-center gap-2 font-medium"><Mail className="h-4 w-4 text-brand-600" /> Equipe, por e-mail (e WhatsApp)</p>
             <p className="text-muted-foreground">
-              {`“A ${escola.nome} convidou você para o Whatscool como professor(a). Crie a sua senha para entrar.” `}
+              {`“A ${escola.nome} convidou você para o ${NOME_DO_PRODUTO} como professor(a). Crie a sua senha para entrar.” `}
               <span className="font-medium text-foreground">[Criar minha senha]</span>
             </p>
           </div>
@@ -259,16 +260,16 @@ export function PainelDeConvites({ painel }: { painel: Painel }) {
                       {p.turmas.length > 0 && ` · ${p.turmas.map((t) => t.nome).join(", ")}`}
                     </p>
                     {p.celularRepetido && (
-                      <p className="flex items-center gap-1 text-xs text-amber-700">
+                      <p className="flex items-center gap-1 text-xs text-warning-700">
                         <AlertTriangle className="h-3 w-3" /> Este celular está em mais de um responsável. Confira se não é erro de digitação.
                       </p>
                     )}
                     {p.emailComProblema && (
-                      <p className="flex items-center gap-1 text-xs text-red-700">
+                      <p className="flex items-center gap-1 text-xs text-danger-700">
                         <AlertTriangle className="h-3 w-3" /> Os e-mails para este endereço estão voltando. Corrija o e-mail.
                       </p>
                     )}
-                    {p.status === "FALHOU" && p.erro && <p className="text-xs text-red-700">{p.erro}</p>}
+                    {p.status === "FALHOU" && p.erro && <p className="text-xs text-danger-700">{p.erro}</p>}
                     {p.status === "CONVIDADO" && p.convidadoEm && (
                       <p className="text-xs text-muted-foreground">
                         Convidado em {new Date(p.convidadoEm).toLocaleDateString("pt-BR")}
@@ -288,7 +289,7 @@ export function PainelDeConvites({ painel }: { painel: Painel }) {
                         {p.status === "NAO_CONVIDADO" ? "Enviar convite" : "Reenviar"}
                       </Button>
                     )}
-                    {p.status === "ENTROU" && <CheckCircle2 className="h-5 w-5 text-green-600" aria-label="Já entrou" />}
+                    {p.status === "ENTROU" && <CheckCircle2 className="h-5 w-5 text-success-600" aria-label="Já entrou" />}
                   </div>
                 </div>
               )

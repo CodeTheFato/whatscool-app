@@ -125,22 +125,22 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: AddUserModalPr
           {/* Nome */}
           <div className="space-y-2">
             <Label htmlFor="name">
-              Nome Completo <span className="text-red-500">*</span>
+              Nome Completo <span className="text-danger-500">*</span>
             </Label>
             <Input
               id="name"
               placeholder="Ex: João da Silva"
               {...register("name")}
               disabled={isLoading}
-              className={errors.name ? "border-red-500" : ""}
+              className={errors.name ? "border-danger-500" : ""}
             />
-            {errors.name && <p className="text-sm text-red-500">{errors.name.message}</p>}
+            {errors.name && <p className="text-sm text-danger-500">{errors.name.message}</p>}
           </div>
 
           {/* Email */}
           <div className="space-y-2">
             <Label htmlFor="email">
-              Email <span className="text-red-500">*</span>
+              Email <span className="text-danger-500">*</span>
             </Label>
             <Input
               id="email"
@@ -148,22 +148,22 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: AddUserModalPr
               placeholder="Ex: joao@email.com"
               {...register("email")}
               disabled={isLoading}
-              className={errors.email ? "border-red-500" : ""}
+              className={errors.email ? "border-danger-500" : ""}
             />
-            {errors.email && <p className="text-sm text-red-500">{errors.email.message}</p>}
+            {errors.email && <p className="text-sm text-danger-500">{errors.email.message}</p>}
           </div>
 
           {/* Tipo de Usuário */}
           <div className="space-y-2">
             <Label htmlFor="role">
-              Tipo de acesso <span className="text-red-500">*</span>
+              Tipo de acesso <span className="text-danger-500">*</span>
             </Label>
             <Select
               value={roleValue}
               onValueChange={(value) => setValue("role", value as UserFormValues["role"])}
               disabled={isLoading}
             >
-              <SelectTrigger id="role" aria-label="Tipo de acesso" className={errors.role ? "border-red-500" : ""}>
+              <SelectTrigger id="role" aria-label="Tipo de acesso" className={errors.role ? "border-danger-500" : ""}>
                 <SelectValue placeholder="Selecione o tipo" />
               </SelectTrigger>
               <SelectContent>
@@ -171,21 +171,21 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: AddUserModalPr
                 <SelectItem value="ADMIN">Admin da plataforma</SelectItem>
               </SelectContent>
             </Select>
-            {errors.role && <p className="text-sm text-red-500">{errors.role.message}</p>}
+            {errors.role && <p className="text-sm text-danger-500">{errors.role.message}</p>}
           </div>
 
           {/* Escola (só para a secretaria) */}
           {roleValue === "SECRETARY" && (
             <div className="space-y-2">
               <Label htmlFor="schoolId">
-                Escola <span className="text-red-500">*</span>
+                Escola <span className="text-danger-500">*</span>
               </Label>
               <Select
                 value={schoolValue}
                 onValueChange={(value) => setValue("schoolId", value, { shouldValidate: true })}
                 disabled={isLoading}
               >
-                <SelectTrigger id="schoolId" aria-label="Escola" className={errors.schoolId ? "border-red-500" : ""}>
+                <SelectTrigger id="schoolId" aria-label="Escola" className={errors.schoolId ? "border-danger-500" : ""}>
                   <SelectValue placeholder="Selecione a escola" />
                 </SelectTrigger>
                 <SelectContent>
@@ -196,7 +196,7 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: AddUserModalPr
                   ))}
                 </SelectContent>
               </Select>
-              {errors.schoolId && <p className="text-sm text-red-500">{errors.schoolId.message}</p>}
+              {errors.schoolId && <p className="text-sm text-danger-500">{errors.schoolId.message}</p>}
             </div>
           )}
 
@@ -208,14 +208,14 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: AddUserModalPr
               placeholder="Ex: (11) 99999-9999"
               {...register("phone")}
               disabled={isLoading}
-              className={errors.phone ? "border-red-500" : ""}
+              className={errors.phone ? "border-danger-500" : ""}
             />
-            {errors.phone && <p className="text-sm text-red-500">{errors.phone.message}</p>}
+            {errors.phone && <p className="text-sm text-danger-500">{errors.phone.message}</p>}
           </div>
 
           {/* Info */}
-          <div className="bg-blue-50 dark:bg-blue-950 p-3 rounded-lg">
-            <p className="text-sm text-blue-900 dark:text-blue-200">
+          <div className="bg-brand-50 dark:bg-brand-950 p-3 rounded-lg">
+            <p className="text-sm text-brand-900 dark:text-brand-200">
               <strong>Nota:</strong> a pessoa recebe um convite por e-mail (e pelo WhatsApp, se tiver celular) para
               criar a senha. O link vale por 7 dias.
             </p>

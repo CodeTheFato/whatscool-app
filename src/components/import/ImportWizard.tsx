@@ -252,7 +252,7 @@ export function ImportWizard({ config, mockPreview }: ImportWizardProps) {
               <p className="text-xs text-muted-foreground">Total de linhas</p>
             </div>
             <div className="rounded-lg border bg-card p-4 text-center">
-              <p className="text-2xl font-semibold text-emerald-600">{validCount}</p>
+              <p className="text-2xl font-semibold text-success-600">{validCount}</p>
               <p className="text-xs text-muted-foreground">Válidas</p>
             </div>
             <div className="rounded-lg border bg-card p-4 text-center">
@@ -306,7 +306,7 @@ export function ImportWizard({ config, mockPreview }: ImportWizardProps) {
                       ))}
                       <td className="px-4 py-3">
                         {row.status === "valid" ? (
-                          <Badge variant="secondary" className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300 hover:bg-emerald-100">
+                          <Badge variant="secondary" className="bg-success-100 text-success-700 dark:bg-success-900 dark:text-success-300 hover:bg-success-100">
                             <CheckCircle2 className="mr-1 h-3 w-3" />
                             Válido
                           </Badge>
@@ -325,13 +325,13 @@ export function ImportWizard({ config, mockPreview }: ImportWizardProps) {
           </div>
 
           {errorCount > 0 && (
-            <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/30">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <div className="flex items-start gap-3 rounded-lg border border-warning-200 bg-warning-50 p-4 dark:border-warning-900 dark:bg-warning-950/30">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-warning-600" />
               <div>
-                <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
+                <p className="text-sm font-medium text-warning-800 dark:text-warning-200">
                   {errorCount} linha{errorCount > 1 ? "s" : ""} com erro
                 </p>
-                <p className="mt-0.5 text-xs text-amber-700 dark:text-amber-300">
+                <p className="mt-0.5 text-xs text-warning-700 dark:text-warning-300">
                   As linhas com erro serão ignoradas. Apenas {validCount === 1 ? `1 ${config.entityLabelSingular} válido será importado` : `os ${validCount} ${config.entityLabel} válidos serão importados`}.
                 </p>
               </div>

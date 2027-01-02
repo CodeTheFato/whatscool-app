@@ -101,7 +101,7 @@ export default function CalendarGrid({
 
       {isLoading ? (
         <div className="flex items-center justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-amber-500" />
+          <Loader2 className="h-8 w-8 animate-spin text-warning-500" />
         </div>
       ) : (
         <div className="border rounded-xl overflow-hidden bg-white shadow-sm">
@@ -130,14 +130,14 @@ export default function CalendarGrid({
                   onClick={() => onDayClick(day)}
                   className={`min-h-[100px] md:min-h-[120px] border-b border-r p-1.5 cursor-pointer transition-colors hover:bg-gray-50 ${
                     !isCurrentMonth ? "bg-gray-50/50" : ""
-                  } ${isToday ? "bg-amber-50/50 ring-inset ring-2 ring-amber-400" : ""}`}
+                  } ${isToday ? "bg-warning-50/50 ring-inset ring-2 ring-warning-400" : ""}`}
                 >
                   {/* Day number */}
                   <div className="flex items-center justify-between mb-1">
                     <span
                       className={`text-sm font-medium ${
                         isToday
-                          ? "h-7 w-7 rounded-full bg-amber-500 text-white flex items-center justify-center"
+                          ? "h-7 w-7 rounded-full bg-warning-500 text-white flex items-center justify-center"
                           : isCurrentMonth
                             ? "text-gray-700"
                             : "text-gray-300"

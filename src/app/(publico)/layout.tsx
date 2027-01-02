@@ -1,3 +1,4 @@
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 import Link from "next/link"
 
 export default function PublicoLayout({ children }: { children: React.ReactNode }) {
@@ -5,7 +6,7 @@ export default function PublicoLayout({ children }: { children: React.ReactNode 
     <div className="min-h-screen bg-slate-50">
       <header className="border-b bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-4">
-          <Link href="/" className="text-lg font-bold text-primary">Whatscool</Link>
+          <Link href="/" className="text-lg font-bold text-primary">{NOME_DO_PRODUTO}</Link>
           <Link href="/login" className="text-sm text-muted-foreground hover:text-foreground">Entrar</Link>
         </div>
       </header>

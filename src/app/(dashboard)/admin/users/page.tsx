@@ -26,8 +26,8 @@ interface User {
 // Aluno não tem login: "Inativo" assustava quem lia a lista (item 21 do QA).
 function statusDaConta(user: User) {
   if (user.role === "STUDENT") return { label: "Sem acesso", className: "bg-gray-100 text-gray-600" }
-  if (user.isActive) return { label: "Ativo", className: "bg-green-100 text-green-700" }
-  return { label: "Não entrou ainda", className: "bg-amber-100 text-amber-800" }
+  if (user.isActive) return { label: "Ativo", className: "bg-success-100 text-success-700" }
+  return { label: "Não entrou ainda", className: "bg-warning-100 text-warning-800" }
 }
 
 // O administrador reenvia o convite só para a secretaria (as outras pessoas são da escola)
@@ -81,13 +81,13 @@ export default function AdminUsersPage() {
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
       case "ADMIN":
-        return "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"
+        return "bg-danger-100 text-danger-700 dark:bg-danger-900 dark:text-danger-300"
       case "SECRETARY":
-        return "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300"
+        return "bg-brand-100 text-brand-700 dark:bg-brand-900 dark:text-brand-300"
       case "TEACHER":
-        return "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
+        return "bg-success-100 text-success-700 dark:bg-success-900 dark:text-success-300"
       case "PARENT":
-        return "bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300"
+        return "bg-highlight-100 text-highlight-700 dark:bg-highlight-900 dark:text-highlight-300"
       case "STUDENT":
         return "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300"
       default:
@@ -260,7 +260,7 @@ export default function AdminUsersPage() {
                       <div className="flex items-center gap-2">
                         {!user.isActive && PAPEIS_QUE_O_ADMIN_CONVIDA.includes(user.role) && (
                           <button
-                            className="p-1.5 hover:bg-accent rounded transition-colors text-green-700"
+                            className="p-1.5 hover:bg-accent rounded transition-colors text-success-700"
                             title="Reenviar convite"
                             aria-label={`Reenviar convite para ${user.name}`}
                             onClick={() => reenviarConvite(user)}
@@ -268,13 +268,13 @@ export default function AdminUsersPage() {
                             <Send className="w-4 h-4" />
                           </button>
                         )}
-                        <button className="p-1.5 hover:bg-accent rounded transition-colors text-blue-600">
+                        <button className="p-1.5 hover:bg-accent rounded transition-colors text-brand-600">
                           <Eye className="w-4 h-4" />
                         </button>
                         <button className="p-1.5 hover:bg-accent rounded transition-colors text-orange-600">
                           <Edit className="w-4 h-4" />
                         </button>
-                        <button className="p-1.5 hover:bg-accent rounded transition-colors text-red-600">
+                        <button className="p-1.5 hover:bg-accent rounded transition-colors text-danger-600">
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>

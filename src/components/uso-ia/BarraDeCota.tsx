@@ -3,7 +3,7 @@ import { PADROES } from "@/lib/uso-ia/regras"
 /** Quanto da cota mensal já foi usado. Verde até 80%, âmbar até 99%, vermelho cheia. */
 export function BarraDeCota({ porcentagem, rotulo }: { porcentagem: number; rotulo: string }) {
   const cor =
-    porcentagem >= 100 ? "bg-red-500" : porcentagem >= PADROES.alertaEmPorcentagem ? "bg-amber-500" : "bg-emerald-500"
+    porcentagem >= 100 ? "bg-danger-500" : porcentagem >= PADROES.alertaEmPorcentagem ? "bg-warning-500" : "bg-success-500"
   return (
     <div
       role="progressbar"

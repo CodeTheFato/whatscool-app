@@ -73,8 +73,8 @@ export default function AnnouncementsTab({
       id: "ALL",
       label: "Todos",
       count: announcements.length,
-      activeBg: "bg-purple-100",
-      activeColor: "text-purple-700",
+      activeBg: "bg-highlight-100",
+      activeColor: "text-highlight-700",
     }
     const catChips: FilterChip[] = CATEGORIES
       .map((cat) => ({
@@ -99,8 +99,8 @@ export default function AnnouncementsTab({
         id: "UNREAD",
         label: "Não lidos",
         count: unreadCount > 0 ? unreadCount : undefined,
-        activeBg: "bg-red-100",
-        activeColor: "text-red-600",
+        activeBg: "bg-danger-100",
+        activeColor: "text-danger-600",
       },
     ]
   }, [config.showAnnouncementReadStatus, announcements])
@@ -118,7 +118,7 @@ export default function AnnouncementsTab({
   if (isLoading) {
     return (
       <div className="text-center py-16 text-muted-foreground">
-        <div className="animate-spin h-8 w-8 border-4 border-purple-600 border-t-transparent rounded-full mx-auto mb-3" />
+        <div className="animate-spin h-8 w-8 border-4 border-highlight-600 border-t-transparent rounded-full mx-auto mb-3" />
         <p className="text-sm">Carregando comunicados...</p>
       </div>
     )
@@ -128,8 +128,8 @@ export default function AnnouncementsTab({
     return (
       <Card className="border-0 shadow-lg bg-white/80 backdrop-blur-sm">
         <CardContent className="py-20 text-center">
-          <div className="h-20 w-20 rounded-2xl bg-purple-50 flex items-center justify-center mx-auto mb-5">
-            <Megaphone className="h-10 w-10 text-purple-300" />
+          <div className="h-20 w-20 rounded-2xl bg-highlight-50 flex items-center justify-center mx-auto mb-5">
+            <Megaphone className="h-10 w-10 text-highlight-300" />
           </div>
           <p className="text-xl font-bold text-gray-800 mb-2">
             {config.canCreateAnnouncement
@@ -144,7 +144,7 @@ export default function AnnouncementsTab({
           {config.canCreateAnnouncement && onNewCommunication && (
             <Button
               onClick={onNewCommunication}
-              className="gap-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 shadow-lg shadow-purple-500/20 px-6"
+              className="gap-2 bg-gradient-to-r from-highlight-600 to-pink-600 hover:from-highlight-700 hover:to-pink-700 shadow-lg shadow-highlight-500/20 px-6"
             >
               <Plus className="h-4 w-4" />
               Criar Comunicado

@@ -1,10 +1,11 @@
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 import Link from "next/link"
 import { SenhaService } from "@/lib/services/senha.service"
 import { CartaoDeAcesso } from "@/components/auth/CartaoDeAcesso"
 import { CriarSenha } from "@/components/auth/CriarSenha"
 
 export const dynamic = "force-dynamic"
-export const metadata = { title: "Senha nova · Whatscool", robots: { index: false } }
+export const metadata = { title: `Senha nova · ${NOME_DO_PRODUTO}`, robots: { index: false } }
 
 export default async function RedefinirSenhaPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params

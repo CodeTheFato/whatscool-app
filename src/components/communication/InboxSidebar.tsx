@@ -80,7 +80,7 @@ export default function InboxSidebar({
           <h2 className="text-lg font-bold text-gray-900">Comunicação</h2>
           <div className="flex items-center gap-2">
             {unreadCount > 0 && (
-              <Badge className="bg-blue-600 text-white text-[10px] px-1.5 py-0">
+              <Badge className="bg-brand-600 text-white text-[10px] px-1.5 py-0">
                 {unreadCount}
               </Badge>
             )}
@@ -116,7 +116,7 @@ export default function InboxSidebar({
               onClick={() => setFilter(tab.id)}
               className={`px-3 py-1.5 text-xs font-medium rounded-full transition-colors ${
                 filter === tab.id
-                  ? "bg-blue-600 text-white"
+                  ? "bg-brand-600 text-white"
                   : "bg-gray-100 text-gray-600 hover:bg-gray-200"
               }`}
             >

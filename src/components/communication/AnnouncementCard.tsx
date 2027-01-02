@@ -43,7 +43,7 @@ export default function AnnouncementCard({
     <Card
       className={`border-0 shadow-lg hover:shadow-xl transition-all duration-300 group ${
         onClick ? "cursor-pointer" : "cursor-default"
-      } ${isSelected ? "ring-2 ring-purple-500 shadow-purple-100" : ""}`}
+      } ${isSelected ? "ring-2 ring-highlight-500 shadow-highlight-100" : ""}`}
       onClick={onClick}
     >
       <CardContent className="p-6">
@@ -64,7 +64,7 @@ export default function AnnouncementCard({
               </Badge>
 
               {showReadStatus && ann.unread && (
-                <Badge className="bg-red-500 text-white border-0 text-[10px] animate-pulse">
+                <Badge className="bg-danger-500 text-white border-0 text-[10px] animate-pulse">
                   Novo
                 </Badge>
               )}
@@ -72,7 +72,7 @@ export default function AnnouncementCard({
               {ann.allowReplies !== false ? (
                 <Badge
                   variant="secondary"
-                  className="bg-emerald-50 text-emerald-600 border-0 text-[10px] gap-1 font-medium"
+                  className="bg-success-50 text-success-600 border-0 text-[10px] gap-1 font-medium"
                 >
                   <Unlock className="h-2.5 w-2.5" />
                   {showStats ? "Respostas abertas" : "Aceita respostas"}
@@ -91,7 +91,7 @@ export default function AnnouncementCard({
               {showStats && (ann.totalConversations ?? 0) > 0 && (
                 <Badge
                   variant="secondary"
-                  className="bg-purple-50 text-purple-700 border-0 text-[10px] gap-1 font-medium"
+                  className="bg-highlight-50 text-highlight-700 border-0 text-[10px] gap-1 font-medium"
                 >
                   <MessageSquare className="h-3 w-3" />
                   {ann.totalConversations}{" "}
@@ -104,7 +104,7 @@ export default function AnnouncementCard({
               {showStats && ann.requiresConfirmation && (
                 <Badge
                   variant="secondary"
-                  className="bg-blue-50 text-blue-600 border-0 text-[10px] gap-1 font-medium"
+                  className="bg-brand-50 text-brand-600 border-0 text-[10px] gap-1 font-medium"
                 >
                   <CheckCheck className="h-2.5 w-2.5" />
                   Exige confirmação
@@ -114,7 +114,7 @@ export default function AnnouncementCard({
               {ann.notifyViaWhatsapp ? (
                 <Badge
                   variant="secondary"
-                  className="bg-green-50 text-green-600 border-0 text-[10px] gap-1 font-medium"
+                  className="bg-success-50 text-success-600 border-0 text-[10px] gap-1 font-medium"
                 >
                   <Smartphone className="h-2.5 w-2.5" />
                   WhatsApp
@@ -122,7 +122,7 @@ export default function AnnouncementCard({
               ) : (
                 <Badge
                   variant="secondary"
-                  className="bg-blue-50 text-blue-500 border-0 text-[10px] gap-1 font-medium"
+                  className="bg-brand-50 text-brand-500 border-0 text-[10px] gap-1 font-medium"
                 >
                   <Monitor className="h-2.5 w-2.5" />
                   Plataforma
@@ -145,7 +145,7 @@ export default function AnnouncementCard({
 
             {/* Title */}
             <h3
-              className={`text-base mb-1 group-hover:text-purple-700 transition-colors ${
+              className={`text-base mb-1 group-hover:text-highlight-700 transition-colors ${
                 showReadStatus && ann.unread
                   ? "font-bold text-gray-900"
                   : "font-semibold text-gray-700"
@@ -167,12 +167,12 @@ export default function AnnouncementCard({
                     <Users className="h-3.5 w-3.5" />
                     {ann.totalRecipients} destinatário{ann.totalRecipients !== 1 ? "s" : ""}
                   </span>
-                  <span className={`flex items-center gap-1.5 ${(ann.totalRead ?? 0) > 0 ? "text-blue-600" : ""}`}>
+                  <span className={`flex items-center gap-1.5 ${(ann.totalRead ?? 0) > 0 ? "text-brand-600" : ""}`}>
                     <Eye className="h-3.5 w-3.5" />
                     {ann.totalRead ?? 0} visualiz{(ann.totalRead ?? 0) !== 1 ? "aram" : "ou"}
                   </span>
                   {ann.requiresConfirmation && (
-                    <span className={`flex items-center gap-1.5 ${(ann.totalConfirmed ?? 0) > 0 ? "text-green-600 font-semibold" : ""}`}>
+                    <span className={`flex items-center gap-1.5 ${(ann.totalConfirmed ?? 0) > 0 ? "text-success-600 font-semibold" : ""}`}>
                       <CheckCheck className="h-3.5 w-3.5" />
                       {ann.totalConfirmed ?? 0} confirm{(ann.totalConfirmed ?? 0) !== 1 ? "aram" : "ou"}
                     </span>
@@ -180,7 +180,7 @@ export default function AnnouncementCard({
                   <span
                     className={`flex items-center gap-1.5 ${
                       (ann.totalConversations ?? 0) > 0
-                        ? "text-purple-600 font-semibold"
+                        ? "text-highlight-600 font-semibold"
                         : ""
                     }`}
                   >
@@ -201,13 +201,13 @@ export default function AnnouncementCard({
               </span>
 
               {showReadStatus && ann.confirmedAt && (
-                <span className="flex items-center gap-1 text-green-600 font-semibold">
+                <span className="flex items-center gap-1 text-success-600 font-semibold">
                   <CheckCheck className="h-3 w-3" />
                   Confirmado
                 </span>
               )}
               {showReadStatus && ann.readAt && !ann.confirmedAt && (
-                <span className="flex items-center gap-1 text-emerald-600">
+                <span className="flex items-center gap-1 text-success-600">
                   <Eye className="h-3 w-3" />
                   Visualizado
                 </span>

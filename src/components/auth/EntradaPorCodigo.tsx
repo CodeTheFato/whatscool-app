@@ -1,4 +1,5 @@
 "use client"
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
@@ -109,7 +110,7 @@ export function EntradaPorCodigo({ convite, contatoDoConvite, destinoAposEntrar 
       if (/código novo/i.test(mensagem)) setEtapa("contato")
       return
     }
-    toast.success(escolhida.primeiroAcesso ? "Tudo pronto! Bem-vindo(a) ao Whatscool." : "Você entrou.")
+    toast.success(escolhida.primeiroAcesso ? `Tudo pronto! Bem-vindo(a) ao ${NOME_DO_PRODUTO}.` : "Você entrou.")
     router.push(destinoAposEntrar)
     router.refresh()
   }
@@ -199,7 +200,7 @@ export function EntradaPorCodigo({ convite, contatoDoConvite, destinoAposEntrar 
         }}
       >
         <p className="flex items-start gap-2 text-sm text-muted-foreground">
-          <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
+          <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-success-600" />
           <span>
             Enviamos um código {canal === "WHATSAPP" ? "pelo WhatsApp" : "por e-mail"} para <strong>{contato}</strong>. Ele vale por 10 minutos.
           </span>

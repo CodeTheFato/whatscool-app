@@ -1,4 +1,5 @@
 "use client"
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 
 import { useState } from "react"
 import Link from "next/link"
@@ -48,7 +49,7 @@ export function CriarSenha({ token, modo, email }: { token: string; modo: "convi
         return
       }
       const sessao = await fetch("/api/auth/session").then((r) => r.json())
-      toast.success(modo === "convite" ? "Tudo pronto! Bem-vindo(a) ao Whatscool." : "Senha nova salva.")
+      toast.success(modo === "convite" ? `Tudo pronto! Bem-vindo(a) ao ${NOME_DO_PRODUTO}.` : "Senha nova salva.")
       router.push(INICIO_POR_PAPEL[sessao?.user?.role] ?? "/login")
       router.refresh()
     } catch (e) {

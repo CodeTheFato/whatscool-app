@@ -16,7 +16,7 @@ export function ContactStep({ form }: ContactStepProps) {
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="phone">
-            Telefone <span className="text-red-500">*</span>
+            Telefone <span className="text-danger-500">*</span>
           </Label>
           <Input
             id="phone"
@@ -24,14 +24,14 @@ export function ContactStep({ form }: ContactStepProps) {
             {...form.register("phone")}
           />
           {form.formState.errors.phone && (
-            <p className="text-sm text-red-500">
+            <p className="text-sm text-danger-500">
               {form.formState.errors.phone.message}
             </p>
           )}
         </div>
         <div className="space-y-2">
           <Label htmlFor="email">
-            E-mail <span className="text-red-500">*</span>
+            E-mail <span className="text-danger-500">*</span>
           </Label>
           <Input
             id="email"
@@ -40,7 +40,7 @@ export function ContactStep({ form }: ContactStepProps) {
             {...form.register("email")}
           />
           {form.formState.errors.email && (
-            <p className="text-sm text-red-500">
+            <p className="text-sm text-danger-500">
               {form.formState.errors.email.message}
             </p>
           )}
@@ -49,8 +49,8 @@ export function ContactStep({ form }: ContactStepProps) {
 
       <div className="border-t pt-4 space-y-4">
         <div className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-full bg-green-100 flex items-center justify-center">
-            <Phone className="h-4 w-4 text-green-600" />
+          <div className="h-8 w-8 rounded-full bg-success-100 flex items-center justify-center">
+            <Phone className="h-4 w-4 text-success-600" />
           </div>
           <div>
             <h3 className="font-semibold text-sm">WhatsApp (Opcional)</h3>
@@ -69,7 +69,7 @@ export function ContactStep({ form }: ContactStepProps) {
               {...form.register("whatsapp")}
             />
             {form.formState.errors.whatsapp && (
-              <p className="text-sm text-red-500">
+              <p className="text-sm text-danger-500">
                 {form.formState.errors.whatsapp.message}
               </p>
             )}

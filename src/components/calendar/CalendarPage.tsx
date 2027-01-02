@@ -93,16 +93,16 @@ export default function CalendarPage({ readOnly = false, eventOnly = false }: Ca
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-amber-50/30">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-warning-50/30">
       <div className="container mx-auto px-4 py-8 max-w-7xl">
         {/* Header */}
         <div className="mb-8 flex items-center justify-between flex-wrap gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-purple-500/20">
+            <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-highlight-500 to-pink-500 flex items-center justify-center shadow-lg shadow-highlight-500/20">
               <Calendar className="h-6 w-6 text-white" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+              <h1 className="text-3xl font-bold bg-gradient-to-r from-highlight-600 to-pink-600 bg-clip-text text-transparent">
                 Calendário Escolar
               </h1>
               <p className="text-sm text-muted-foreground">
@@ -116,7 +116,7 @@ export default function CalendarPage({ readOnly = false, eventOnly = false }: Ca
                 setInitialDate(undefined)
                 setShowForm(true)
               }}
-              className="gap-2 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 shadow-lg"
+              className="gap-2 bg-gradient-to-r from-highlight-500 to-pink-500 hover:from-highlight-600 hover:to-pink-600 shadow-lg"
             >
               <Plus className="h-4 w-4" />
               {eventOnly ? "Novo Evento" : "Nova Atividade"}
@@ -140,14 +140,14 @@ export default function CalendarPage({ readOnly = false, eventOnly = false }: Ca
             </TabsTrigger>
             <TabsTrigger
               value="HOMEWORK"
-              className="gap-1.5 data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-500 data-[state=active]:to-orange-500 data-[state=active]:text-white transition-all"
+              className="gap-1.5 data-[state=active]:bg-gradient-to-r data-[state=active]:from-warning-500 data-[state=active]:to-orange-500 data-[state=active]:text-white transition-all"
             >
               <BookOpen className="h-3.5 w-3.5" />
               Lições
             </TabsTrigger>
             <TabsTrigger
               value="EVENT"
-              className="gap-1.5 data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-pink-500 data-[state=active]:text-white transition-all"
+              className="gap-1.5 data-[state=active]:bg-gradient-to-r data-[state=active]:from-highlight-500 data-[state=active]:to-pink-500 data-[state=active]:text-white transition-all"
             >
               <CalendarDays className="h-3.5 w-3.5" />
               Eventos

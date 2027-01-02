@@ -52,10 +52,10 @@ export default function AnnouncementDetailView({
 
   const getStatusInfo = (r: RecipientDetail) => {
     if (r.confirmedAt) {
-      return { label: "Confirmou", color: "text-green-600", bg: "bg-green-100", icon: CheckCheck, time: r.confirmedAt }
+      return { label: "Confirmou", color: "text-success-600", bg: "bg-success-100", icon: CheckCheck, time: r.confirmedAt }
     }
     if (r.readAt) {
-      return { label: "Visualizou", color: "text-blue-600", bg: "bg-blue-100", icon: Eye, time: r.readAt }
+      return { label: "Visualizou", color: "text-brand-600", bg: "bg-brand-100", icon: Eye, time: r.readAt }
     }
     return { label: "Pendente", color: "text-gray-400", bg: "bg-gray-100", icon: Clock, time: null }
   }
@@ -101,7 +101,7 @@ export default function AnnouncementDetailView({
             </Badge>
 
             {ann.allowReplies !== false ? (
-              <Badge variant="secondary" className="bg-emerald-50 text-emerald-600 border-0 text-xs gap-1">
+              <Badge variant="secondary" className="bg-success-50 text-success-600 border-0 text-xs gap-1">
                 <Unlock className="h-3 w-3" />
                 Respostas abertas
               </Badge>
@@ -113,19 +113,19 @@ export default function AnnouncementDetailView({
             )}
 
             {ann.requiresConfirmation && (
-              <Badge variant="secondary" className="bg-blue-50 text-blue-600 border-0 text-xs gap-1">
+              <Badge variant="secondary" className="bg-brand-50 text-brand-600 border-0 text-xs gap-1">
                 <CheckCheck className="h-3 w-3" />
                 Exige confirmação
               </Badge>
             )}
 
             {ann.notifyViaWhatsapp ? (
-              <Badge variant="secondary" className="bg-green-50 text-green-600 border-0 text-xs gap-1">
+              <Badge variant="secondary" className="bg-success-50 text-success-600 border-0 text-xs gap-1">
                 <Smartphone className="h-3 w-3" />
                 WhatsApp
               </Badge>
             ) : (
-              <Badge variant="secondary" className="bg-blue-50 text-blue-500 border-0 text-xs gap-1">
+              <Badge variant="secondary" className="bg-brand-50 text-brand-500 border-0 text-xs gap-1">
                 <Monitor className="h-3 w-3" />
                 Plataforma
               </Badge>
@@ -161,27 +161,27 @@ export default function AnnouncementDetailView({
                       <p className="text-[10px] text-gray-500">destinatários</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 p-3 rounded-xl bg-blue-50">
-                    <Eye className="h-4 w-4 text-blue-600" />
+                  <div className="flex items-center gap-2 p-3 rounded-xl bg-brand-50">
+                    <Eye className="h-4 w-4 text-brand-600" />
                     <div>
-                      <p className="text-sm font-bold text-blue-700">{ann.totalRead ?? totalRead}</p>
-                      <p className="text-[10px] text-blue-600">visualizaram</p>
+                      <p className="text-sm font-bold text-brand-700">{ann.totalRead ?? totalRead}</p>
+                      <p className="text-[10px] text-brand-600">visualizaram</p>
                     </div>
                   </div>
                   {ann.requiresConfirmation && (
-                    <div className="flex items-center gap-2 p-3 rounded-xl bg-green-50">
-                      <CheckCheck className="h-4 w-4 text-green-600" />
+                    <div className="flex items-center gap-2 p-3 rounded-xl bg-success-50">
+                      <CheckCheck className="h-4 w-4 text-success-600" />
                       <div>
-                        <p className="text-sm font-bold text-green-700">{ann.totalConfirmed ?? totalConfirmed}</p>
-                        <p className="text-[10px] text-green-600">confirmaram</p>
+                        <p className="text-sm font-bold text-success-700">{ann.totalConfirmed ?? totalConfirmed}</p>
+                        <p className="text-[10px] text-success-600">confirmaram</p>
                       </div>
                     </div>
                   )}
-                  <div className="flex items-center gap-2 p-3 rounded-xl bg-purple-50">
-                    <MessageSquare className="h-4 w-4 text-purple-600" />
+                  <div className="flex items-center gap-2 p-3 rounded-xl bg-highlight-50">
+                    <MessageSquare className="h-4 w-4 text-highlight-600" />
                     <div>
-                      <p className="text-sm font-bold text-purple-700">{ann.totalConversations ?? 0}</p>
-                      <p className="text-[10px] text-purple-600">respostas</p>
+                      <p className="text-sm font-bold text-highlight-700">{ann.totalConversations ?? 0}</p>
+                      <p className="text-[10px] text-highlight-600">respostas</p>
                     </div>
                   </div>
                 </div>

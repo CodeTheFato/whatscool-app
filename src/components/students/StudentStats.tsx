@@ -15,22 +15,22 @@ export function StudentStats({ totalStudents, totalClasses, totalParents, isLoad
       label: "Total de alunos",
       value: totalStudents,
       icon: Users,
-      color: "text-blue-600 dark:text-blue-400",
-      bg: "bg-blue-50 dark:bg-blue-950/50",
+      color: "text-brand-600 dark:text-brand-400",
+      bg: "bg-brand-50 dark:bg-brand-950/50",
     },
     {
       label: "Turmas",
       value: totalClasses,
       icon: GraduationCap,
-      color: "text-violet-600 dark:text-violet-400",
-      bg: "bg-violet-50 dark:bg-violet-950/50",
+      color: "text-highlight-600 dark:text-highlight-400",
+      bg: "bg-highlight-50 dark:bg-highlight-950/50",
     },
     {
       label: "Responsáveis",
       value: totalParents,
       icon: UserCheck,
-      color: "text-emerald-600 dark:text-emerald-400",
-      bg: "bg-emerald-50 dark:bg-emerald-950/50",
+      color: "text-success-600 dark:text-success-400",
+      bg: "bg-success-50 dark:bg-success-950/50",
     },
   ]
 

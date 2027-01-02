@@ -1,6 +1,7 @@
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 import { VERSAO_DOS_TERMOS } from "@/lib/acesso/termos"
 
-export const metadata = { title: "Política de privacidade · Whatscool" }
+export const metadata = { title: `Política de privacidade · ${NOME_DO_PRODUTO}` }
 
 const data = new Date(`${VERSAO_DOS_TERMOS}T12:00:00`).toLocaleDateString("pt-BR")
 
@@ -12,7 +13,7 @@ export default function PrivacidadePage() {
 
       <h2>Quem cuida dos seus dados</h2>
       <p>
-        A escola é a controladora dos dados dos alunos, dos responsáveis e da equipe (Lei 13.709/2018, LGPD). O Whatscool
+        A escola é a controladora dos dados dos alunos, dos responsáveis e da equipe (Lei 13.709/2018, LGPD). O {NOME_DO_PRODUTO}
         trata esses dados em nome da escola, só para prestar o serviço que a escola contratou.
       </p>
 
@@ -49,7 +50,7 @@ export default function PrivacidadePage() {
 
       <h2>Por quanto tempo</h2>
       <p>
-        Enquanto a escola usar o Whatscool e o aluno estiver matriculado. Quando a escola pedir a exclusão, ou o contrato
+        Enquanto a escola usar o {NOME_DO_PRODUTO} e o aluno estiver matriculado. Quando a escola pedir a exclusão, ou o contrato
         terminar, os dados são apagados, exceto o que a lei obriga a guardar.
       </p>
 

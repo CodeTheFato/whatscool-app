@@ -1,3 +1,4 @@
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 import Link from "next/link"
 import { getServerSession } from "next-auth"
 import { redirect } from "next/navigation"
@@ -30,9 +31,9 @@ export default async function SecretaryDashboard() {
   ]
 
   const stats: StatCard[] = [
-    { title: "Turmas", value: totais.turmas, description: "Turmas cadastradas", icon: BookOpen, color: "text-blue-600 bg-blue-100", href: "/secretary/classes" },
-    { title: "Alunos", value: totais.alunos, description: "Alunos ativos", icon: GraduationCap, color: "text-green-600 bg-green-100", href: "/secretary/students" },
-    { title: "Responsáveis", value: totais.responsaveis, description: "Ligados aos alunos", icon: UserCheck, color: "text-purple-600 bg-purple-100", href: "/secretary/students" },
+    { title: "Turmas", value: totais.turmas, description: "Turmas cadastradas", icon: BookOpen, color: "text-brand-600 bg-brand-100", href: "/secretary/classes" },
+    { title: "Alunos", value: totais.alunos, description: "Alunos ativos", icon: GraduationCap, color: "text-success-600 bg-success-100", href: "/secretary/students" },
+    { title: "Responsáveis", value: totais.responsaveis, description: "Ligados aos alunos", icon: UserCheck, color: "text-highlight-600 bg-highlight-100", href: "/secretary/students" },
     { title: "Professores", value: totais.professores, description: "Professores ativos", icon: Users, color: "text-orange-600 bg-orange-100", href: "/secretary/teachers" },
   ]
 
@@ -46,12 +47,12 @@ export default async function SecretaryDashboard() {
       <DashboardStatsGrid stats={stats} />
 
       {emImplantacao ? (
-        <Card className="border-blue-200 bg-blue-50">
+        <Card className="border-brand-200 bg-brand-50">
           <CardHeader className="flex flex-row items-start gap-3 space-y-0">
-            <Rocket className="mt-0.5 h-5 w-5 text-blue-700" />
+            <Rocket className="mt-0.5 h-5 w-5 text-brand-700" />
             <div>
-              <CardTitle className="text-base text-blue-900">Implantação da escola</CardTitle>
-              <CardDescription className="text-blue-800">
+              <CardTitle className="text-base text-brand-900">Implantação da escola</CardTitle>
+              <CardDescription className="text-brand-800">
                 Enquanto a implantação não termina, ninguém recebe mensagem: cadastre tudo com calma e envie os convites
                 quando estiver pronto.
               </CardDescription>
@@ -61,8 +62,8 @@ export default async function SecretaryDashboard() {
             <ul className="space-y-2">
               {passos.map((passo) => (
                 <li key={passo.texto} className="flex items-center gap-2 text-sm">
-                  {passo.feito ? <CheckCircle2 className="h-4 w-4 text-green-600" /> : <Circle className="h-4 w-4 text-blue-400" />}
-                  <Link href={passo.href} className={passo.feito ? "text-muted-foreground line-through" : "text-blue-900 hover:underline"}>
+                  {passo.feito ? <CheckCircle2 className="h-4 w-4 text-success-600" /> : <Circle className="h-4 w-4 text-brand-400" />}
+                  <Link href={passo.href} className={passo.feito ? "text-muted-foreground line-through" : "text-brand-900 hover:underline"}>
                     {passo.texto}
                   </Link>
                 </li>
@@ -74,14 +75,14 @@ export default async function SecretaryDashboard() {
           </CardContent>
         </Card>
       ) : (pendentes.responsaveis > 0 || pendentes.professores > 0) && (
-        <Card className="border-amber-200 bg-amber-50">
+        <Card className="border-warning-200 bg-warning-50">
           <CardHeader className="flex flex-row items-start gap-3 space-y-0">
-            <KeyRound className="mt-0.5 h-5 w-5 text-amber-700" />
+            <KeyRound className="mt-0.5 h-5 w-5 text-warning-700" />
             <div>
-              <CardTitle className="text-base text-amber-900">Pessoas que ainda não entraram</CardTitle>
-              <CardDescription className="text-amber-800">
+              <CardTitle className="text-base text-warning-900">Pessoas que ainda não entraram</CardTitle>
+              <CardDescription className="text-warning-800">
                 {pendentes.responsaveis} {pendentes.responsaveis === 1 ? "responsável" : "responsáveis"} e{" "}
-                {pendentes.professores} {pendentes.professores === 1 ? "professor" : "professores"} ainda não entraram no Whatscool.
+                {pendentes.professores} {pendentes.professores === 1 ? "professor" : "professores"} ainda não entraram no {NOME_DO_PRODUTO}.
                 Os responsáveis recebem os avisos pelo WhatsApp mesmo assim.
               </CardDescription>
             </div>

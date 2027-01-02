@@ -1,15 +1,28 @@
+import {
+  EsqueletoDeCabecalho,
+  EsqueletoDeCartoes,
+  EsqueletoDeFiltros,
+  EsqueletoDeLista,
+  EsqueletoDeTela,
+} from "@/components/ui/esqueletos"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function Loading() {
   return (
-    <main className="space-y-6">
-      <Skeleton className="h-9 w-64" />
-      <div className="grid gap-4 md:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-24" />
-        ))}
+    <EsqueletoDeTela rotulo="Carregando os convites…">
+      <EsqueletoDeCabecalho acoes={1} />
+      <EsqueletoDeCartoes quantidade={4} compacto />
+      {/* "O que cada pessoa recebe": dois exemplos de mensagem lado a lado */}
+      <div aria-hidden="true" className="space-y-4 rounded-xl border bg-card p-6 shadow-sm">
+        <Skeleton className="h-5 w-48" />
+        <Skeleton className="h-3 w-96 max-w-full" />
+        <div className="grid gap-4 md:grid-cols-2">
+          <Skeleton className="h-32 rounded-lg" />
+          <Skeleton className="h-32 rounded-lg" />
+        </div>
       </div>
-      <Skeleton className="h-96" />
-    </main>
+      <EsqueletoDeFiltros filtros={3} />
+      <EsqueletoDeLista linhas={6} comAvatar={false} />
+    </EsqueletoDeTela>
   )
 }

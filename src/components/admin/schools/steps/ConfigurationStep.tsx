@@ -14,7 +14,7 @@ export function ConfigurationStep({ form }: ConfigurationStepProps) {
     <div className="space-y-4 animate-in fade-in-50 duration-300">
       <div className="space-y-2">
         <Label htmlFor="timezone">
-          Fuso Horário <span className="text-red-500">*</span>
+          Fuso Horário <span className="text-danger-500">*</span>
         </Label>
         <Select
           value={form.watch("timezone")}

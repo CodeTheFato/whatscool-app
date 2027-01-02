@@ -1,3 +1,4 @@
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 import { getServerSession } from "next-auth"
 import { redirect } from "next/navigation"
 import { authOptions } from "@/lib/auth"
@@ -19,7 +20,7 @@ export default async function UsoDeIADaSecretariaPage() {
       <div>
         <h1 className="text-3xl font-bold mb-2">Uso de IA</h1>
         <p className="text-muted-foreground">
-          Quanto a escola usou do assistente e do gerador de lição neste mês. Para mudar a cota, fale com o Whatscool.
+          Quanto a escola usou do assistente e do gerador de lição neste mês. Para mudar a cota, fale com o {NOME_DO_PRODUTO}.
         </p>
       </div>
       <RelatorioDaEscola relatorio={relatorio} />

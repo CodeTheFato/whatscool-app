@@ -91,7 +91,7 @@ export function ConfiguracaoDaIA({ schoolId, comLinkParaRelatorio = false }: { s
       <CardContent className="space-y-4">
         {!cota && !erro && <Skeleton className="h-24 w-full" />}
         {erro && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-danger-700">
             {erro}
           </p>
         )}

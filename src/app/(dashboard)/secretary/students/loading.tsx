@@ -1,13 +1,18 @@
-import { Loader2 } from "lucide-react"
+import {
+  EsqueletoDeCabecalho,
+  EsqueletoDeCartoes,
+  EsqueletoDeFiltros,
+  EsqueletoDeTabela,
+  EsqueletoDeTela,
+} from "@/components/ui/esqueletos"
 
 export default function Loading() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50/30">
-      <div className="container mx-auto px-4 py-8 max-w-7xl">
-        <div className="flex items-center justify-center py-32">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-        </div>
-      </div>
-    </div>
+    <EsqueletoDeTela rotulo="Carregando os alunos…">
+      <EsqueletoDeCabecalho acoes={2} />
+      <EsqueletoDeCartoes quantidade={3} compacto />
+      <EsqueletoDeFiltros filtros={2} />
+      <EsqueletoDeTabela linhas={8} colunas={6} comSelecao />
+    </EsqueletoDeTela>
   )
 }

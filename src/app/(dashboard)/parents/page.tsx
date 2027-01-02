@@ -63,17 +63,17 @@ export default async function ParentsDashboard() {
                 <CardContent className="space-y-3">
                   <div className="flex items-center justify-between rounded-lg bg-muted p-3">
                     <span className="flex items-center gap-2 text-sm font-medium">
-                      <BookOpen className="h-4 w-4 text-amber-600" />
+                      <BookOpen className="h-4 w-4 text-warning-600" />
                       Lições para entregar
                     </span>
                     <Badge variant={filho.licoesAEntregar === 0 ? "outline" : "secondary"}>{filho.licoesAEntregar}</Badge>
                   </div>
-                  <div className="rounded-lg border border-purple-200 bg-purple-50 p-3">
+                  <div className="rounded-lg border border-highlight-200 bg-highlight-50 p-3">
                     <p className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
                       <CalendarDays className="h-3.5 w-3.5" />
                       Próximo evento
                     </p>
-                    <p className="text-sm font-medium text-purple-900">
+                    <p className="text-sm font-medium text-highlight-900">
                       {filho.proximoEvento
                         ? `${filho.proximoEvento.title} · ${formatarDiaDaSemana(filho.proximoEvento.dueDate)}`
                         : "Nenhum evento marcado"}
@@ -114,11 +114,11 @@ export default async function ParentsDashboard() {
                   {c.lido ? (
                     <MailOpen className="mt-0.5 h-4 w-4 text-muted-foreground" aria-label="Lido" />
                   ) : (
-                    <Mail className="mt-0.5 h-4 w-4 text-blue-600" aria-label="Não lido" />
+                    <Mail className="mt-0.5 h-4 w-4 text-brand-600" aria-label="Não lido" />
                   )}
                   <div className="min-w-0 flex-1">
                     <p className={`text-sm ${c.lido ? "" : "font-semibold"}`}>{c.title}</p>
-                    {c.confirmacaoPendente && <p className="text-xs text-amber-700">A escola pediu confirmação de leitura</p>}
+                    {c.confirmacaoPendente && <p className="text-xs text-warning-700">A escola pediu confirmação de leitura</p>}
                   </div>
                   <span className="shrink-0 text-xs text-muted-foreground">{formatarData(c.createdAt)}</span>
                 </li>

@@ -1,4 +1,5 @@
 "use client"
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 
 import { useState, useCallback, useEffect } from "react"
 import { Button } from "@/components/ui/button"
@@ -100,10 +101,10 @@ interface NewCommunicationModalProps {
 const categoryToEnum = (cat: Category): string => cat.toUpperCase().replace(/-/g, "_")
 
 const categories = [
-  { id: "comunicados" as const, label: "Comunicados", icon: BellRing, color: "text-purple-600", bg: "bg-purple-50" },
-  { id: "boletos" as const, label: "Boletos", icon: DollarSign, color: "text-red-600", bg: "bg-red-50" },
-  { id: "atraso-boletos" as const, label: "Atraso de Boletos", icon: AlertCircle, color: "text-amber-600", bg: "bg-amber-50" },
-  { id: "avisos" as const, label: "Avisos Gerais", icon: MessageSquare, color: "text-blue-600", bg: "bg-blue-50" },
+  { id: "comunicados" as const, label: "Comunicados", icon: BellRing, color: "text-highlight-600", bg: "bg-highlight-50" },
+  { id: "boletos" as const, label: "Boletos", icon: DollarSign, color: "text-danger-600", bg: "bg-danger-50" },
+  { id: "atraso-boletos" as const, label: "Atraso de Boletos", icon: AlertCircle, color: "text-warning-600", bg: "bg-warning-50" },
+  { id: "avisos" as const, label: "Avisos Gerais", icon: MessageSquare, color: "text-brand-600", bg: "bg-brand-50" },
 ]
 
 type AiTone = "Aviso" | "Lembrete" | "Evento" | "Financeiro"
@@ -203,7 +204,7 @@ export default function NewCommunicationModal({
       Financeiro: "Informação financeira",
     }
     const header = aiTone ? toneIntro[aiTone] : "Comunicado"
-    const generated = `${header}\n\nPrezados responsáveis,\n\n${aiPrompt}\n\nContamos com sua compreensão.\n\nAtenciosamente,\nEscola Whatscool`
+    const generated = `${header}\n\nPrezados responsáveis,\n\n${aiPrompt}\n\nContamos com sua compreensão.\n\nAtenciosamente,\nEscola ${NOME_DO_PRODUTO}`
     setAiDraft(generated)
     setAiLoading(false)
   }
@@ -276,7 +277,7 @@ export default function NewCommunicationModal({
     if (!message) return "Sua mensagem aparecerá aqui..."
     const footer =
       intent === "comunicado" && allowReplies
-        ? "\n\nPara responder, acesse a plataforma Whatscool — Central de Comunicação."
+        ? `\n\nPara responder, acesse a plataforma ${NOME_DO_PRODUTO} — Central de Comunicação.`
         : ""
     return message + footer
   }
@@ -355,7 +356,7 @@ export default function NewCommunicationModal({
         {/* ===== HEADER ===== */}
         <SheetHeader className="px-6 pt-6 pb-0">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center shadow-md">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-brand-600 to-highlight-600 flex items-center justify-center shadow-md">
               <Send className="h-5 w-5 text-white" />
             </div>
             <div>
@@ -363,7 +364,7 @@ export default function NewCommunicationModal({
               <SheetDescription className="text-xs">
                 {isComunicado
                   ? "Publicar comunicado no feed e notificar responsáveis"
-                  : "Iniciar conversa direta com responsáveis na plataforma Whatscool"}
+                  : `Iniciar conversa direta com responsáveis na plataforma ${NOME_DO_PRODUTO}`}
               </SheetDescription>
             </div>
           </div>
@@ -372,7 +373,7 @@ export default function NewCommunicationModal({
           <div className="flex bg-gray-100 rounded-xl p-1 gap-1 mt-4">
             <button
               onClick={() => handleIntentChange("comunicado")}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-all ${isComunicado ? "bg-white shadow-sm text-purple-700" : "text-gray-500 hover:text-gray-700"
+              className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-all ${isComunicado ? "bg-white shadow-sm text-highlight-700" : "text-gray-500 hover:text-gray-700"
                 }`}
             >
               <Megaphone className="h-4 w-4" />
@@ -380,7 +381,7 @@ export default function NewCommunicationModal({
             </button>
             <button
               onClick={() => handleIntentChange("conversa")}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-all ${!isComunicado ? "bg-white shadow-sm text-blue-700" : "text-gray-500 hover:text-gray-700"
+              className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-all ${!isComunicado ? "bg-white shadow-sm text-brand-700" : "text-gray-500 hover:text-gray-700"
                 }`}
             >
               <MessageSquare className="h-4 w-4" />
@@ -391,22 +392,22 @@ export default function NewCommunicationModal({
           {/* WhatsApp toggle — only for Comunicado */}
           {isComunicado && (
             <div
-              className={`flex items-center justify-between p-3 mt-4 rounded-xl border-2 transition-all ${sendViaWhatsApp ? "border-green-200 bg-green-50/50" : "border-gray-200 bg-gray-50/50"
+              className={`flex items-center justify-between p-3 mt-4 rounded-xl border-2 transition-all ${sendViaWhatsApp ? "border-success-200 bg-success-50/50" : "border-gray-200 bg-gray-50/50"
                 }`}
             >
               <div className="flex items-center gap-3">
                 <div
-                  className={`h-8 w-8 rounded-lg flex items-center justify-center ${sendViaWhatsApp ? "bg-green-100" : "bg-gray-200"
+                  className={`h-8 w-8 rounded-lg flex items-center justify-center ${sendViaWhatsApp ? "bg-success-100" : "bg-gray-200"
                     }`}
                 >
-                  <Smartphone className={`h-4 w-4 ${sendViaWhatsApp ? "text-green-600" : "text-gray-400"}`} />
+                  <Smartphone className={`h-4 w-4 ${sendViaWhatsApp ? "text-success-600" : "text-gray-400"}`} />
                 </div>
                 <div className="space-y-0.5">
-                  <Label className={`text-sm font-semibold ${sendViaWhatsApp ? "text-green-800" : "text-gray-500"}`}>
+                  <Label className={`text-sm font-semibold ${sendViaWhatsApp ? "text-success-800" : "text-gray-500"}`}>
                     Notificar via WhatsApp
                   </Label>
-                  <p className={`text-xs ${sendViaWhatsApp ? "text-green-600" : "text-gray-400"}`}>
-                    {sendViaWhatsApp ? textoDoWhatsapp() : "Somente publicação na plataforma Whatscool"}
+                  <p className={`text-xs ${sendViaWhatsApp ? "text-success-600" : "text-gray-400"}`}>
+                    {sendViaWhatsApp ? textoDoWhatsapp() : `Somente publicação na plataforma ${NOME_DO_PRODUTO}`}
                   </p>
                 </div>
               </div>
@@ -422,12 +423,12 @@ export default function NewCommunicationModal({
           <div className={`space-y-5 ${isComunicado && sendViaWhatsApp ? "col-span-3" : ""}`}>
             {/* Info Banner — Conversa direta */}
             {!isComunicado && (
-              <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl flex items-start gap-3">
-                <Info className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
+              <div className="p-4 bg-brand-50 border border-brand-200 rounded-xl flex items-start gap-3">
+                <Info className="h-5 w-5 text-brand-600 mt-0.5 flex-shrink-0" />
                 <div className="space-y-1">
-                  <p className="text-sm font-semibold text-blue-900">{conversaBannerLabel}</p>
-                  <p className="text-xs text-blue-700 leading-relaxed">
-                    Toda a comunicação ocorrerá apenas dentro da plataforma Whatscool. Não haverá notificação via WhatsApp.
+                  <p className="text-sm font-semibold text-brand-900">{conversaBannerLabel}</p>
+                  <p className="text-xs text-brand-700 leading-relaxed">
+                    Toda a comunicação ocorrerá apenas dentro da plataforma {NOME_DO_PRODUTO}. Não haverá notificação via WhatsApp.
                   </p>
                 </div>
               </div>
@@ -473,14 +474,14 @@ export default function NewCommunicationModal({
                       setSelectedStudent("")
                     }}
                     className={`p-3 rounded-xl border-2 transition-all ${recipientType === "escola"
-                      ? "border-green-400 bg-green-50 shadow-sm"
+                      ? "border-success-400 bg-success-50 shadow-sm"
                       : "border-transparent bg-gray-50 hover:bg-gray-100"
                       }`}
                   >
                     <Users
-                      className={`h-5 w-5 mx-auto mb-1.5 ${recipientType === "escola" ? "text-green-600" : "text-gray-400"}`}
+                      className={`h-5 w-5 mx-auto mb-1.5 ${recipientType === "escola" ? "text-success-600" : "text-gray-400"}`}
                     />
-                    <span className={`text-xs font-medium ${recipientType === "escola" ? "text-green-700" : "text-gray-500"}`}>
+                    <span className={`text-xs font-medium ${recipientType === "escola" ? "text-success-700" : "text-gray-500"}`}>
                       Escola Inteira
                     </span>
                   </button>
@@ -493,14 +494,14 @@ export default function NewCommunicationModal({
                     setSelectedStudent("")
                   }}
                   className={`p-3 rounded-xl border-2 transition-all ${recipientType === "turma"
-                    ? "border-blue-400 bg-blue-50 shadow-sm"
+                    ? "border-brand-400 bg-brand-50 shadow-sm"
                     : "border-transparent bg-gray-50 hover:bg-gray-100"
                     }`}
                 >
                   <School
-                    className={`h-5 w-5 mx-auto mb-1.5 ${recipientType === "turma" ? "text-blue-600" : "text-gray-400"}`}
+                    className={`h-5 w-5 mx-auto mb-1.5 ${recipientType === "turma" ? "text-brand-600" : "text-gray-400"}`}
                   />
-                  <span className={`text-xs font-medium ${recipientType === "turma" ? "text-blue-700" : "text-gray-500"}`}>
+                  <span className={`text-xs font-medium ${recipientType === "turma" ? "text-brand-700" : "text-gray-500"}`}>
                     Turma Inteira
                   </span>
                 </button>
@@ -512,15 +513,15 @@ export default function NewCommunicationModal({
                     setSelectedStudent("")
                   }}
                   className={`p-3 rounded-xl border-2 transition-all ${recipientType === "aluno"
-                    ? "border-purple-400 bg-purple-50 shadow-sm"
+                    ? "border-highlight-400 bg-highlight-50 shadow-sm"
                     : "border-transparent bg-gray-50 hover:bg-gray-100"
                     }`}
                 >
                   <User
-                    className={`h-5 w-5 mx-auto mb-1.5 ${recipientType === "aluno" ? "text-purple-600" : "text-gray-400"}`}
+                    className={`h-5 w-5 mx-auto mb-1.5 ${recipientType === "aluno" ? "text-highlight-600" : "text-gray-400"}`}
                   />
                   <span
-                    className={`text-xs font-medium ${recipientType === "aluno" ? "text-purple-700" : "text-gray-500"}`}
+                    className={`text-xs font-medium ${recipientType === "aluno" ? "text-highlight-700" : "text-gray-500"}`}
                   >
                     Aluno Específico
                   </span>
@@ -529,13 +530,13 @@ export default function NewCommunicationModal({
 
               {/* School-wide info banner */}
               {recipientType === "escola" && (
-                <div className="p-3 bg-green-50 border border-green-200 rounded-xl flex items-start gap-3">
-                  <Users className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+                <div className="p-3 bg-success-50 border border-success-200 rounded-xl flex items-start gap-3">
+                  <Users className="h-5 w-5 text-success-600 mt-0.5 flex-shrink-0" />
                   <div className="space-y-0.5">
-                    <p className="text-sm font-semibold text-green-900">
+                    <p className="text-sm font-semibold text-success-900">
                       Comunicado para toda a escola
                     </p>
-                    <p className="text-xs text-green-700">
+                    <p className="text-xs text-success-700">
                       Será enviado para todos os responsáveis da escola — {totalSchoolParentCount ?? 0} responsáveis
                     </p>
                   </div>
@@ -601,9 +602,9 @@ export default function NewCommunicationModal({
                   const cls = classes.find((c) => c.id === selectedClass)
                   if (!cls) return null
                   return (
-                    <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg flex items-center gap-2">
-                      <Users className="h-4 w-4 text-blue-600" />
-                      <span className="text-sm font-medium text-blue-900">
+                    <div className="p-3 bg-brand-50 border border-brand-200 rounded-lg flex items-center gap-2">
+                      <Users className="h-4 w-4 text-brand-600" />
+                      <span className="text-sm font-medium text-brand-900">
                         {cls.parentCount} {cls.parentCount === 1 ? "responsável selecionado" : "responsáveis selecionados"}
                       </span>
                     </div>
@@ -614,17 +615,17 @@ export default function NewCommunicationModal({
               {recipientType === "aluno" && selectedStudent && selectedStudentData && (
                 isComunicado ? (
                   /* Comunicado mode: simple count */
-                  <div className="p-3 bg-purple-50 border border-purple-200 rounded-lg flex items-center justify-between">
+                  <div className="p-3 bg-highlight-50 border border-highlight-200 rounded-lg flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Users className="h-4 w-4 text-purple-600" />
-                      <span className="text-sm font-medium text-purple-900">
+                      <Users className="h-4 w-4 text-highlight-600" />
+                      <span className="text-sm font-medium text-highlight-900">
                         {selectedStudentData.parents.length} {selectedStudentData.parents.length === 1 ? "responsável selecionado" : "responsáveis selecionados"}
                       </span>
                     </div>
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <button className="text-xs text-purple-600 hover:text-purple-800 underline">Ver nomes</button>
+                          <button className="text-xs text-highlight-600 hover:text-highlight-800 underline">Ver nomes</button>
                         </TooltipTrigger>
                         <TooltipContent>
                           <div className="space-y-1">
@@ -638,20 +639,20 @@ export default function NewCommunicationModal({
                   </div>
                 ) : (
                   /* Conversa direta mode: toggle + manual selection */
-                  <div className={`rounded-xl border overflow-hidden transition-all ${sendToAllParents ? "border-gray-200 bg-gray-50/30" : "border-purple-200 bg-white"}`}>
+                  <div className={`rounded-xl border overflow-hidden transition-all ${sendToAllParents ? "border-gray-200 bg-gray-50/30" : "border-highlight-200 bg-white"}`}>
                     {/* Toggle: send to all parents */}
-                    <div className={`flex items-center justify-between p-4 transition-all ${sendToAllParents ? "bg-gray-50/50" : "bg-purple-50/30"
+                    <div className={`flex items-center justify-between p-4 transition-all ${sendToAllParents ? "bg-gray-50/50" : "bg-highlight-50/30"
                       }`}>
                       <div className="flex items-center gap-3">
-                        <div className={`h-9 w-9 rounded-lg flex items-center justify-center ${sendToAllParents ? "bg-gray-100" : "bg-purple-100"
+                        <div className={`h-9 w-9 rounded-lg flex items-center justify-center ${sendToAllParents ? "bg-gray-100" : "bg-highlight-100"
                           }`}>
-                          <Users className={`h-4 w-4 ${sendToAllParents ? "text-gray-500" : "text-purple-600"}`} />
+                          <Users className={`h-4 w-4 ${sendToAllParents ? "text-gray-500" : "text-highlight-600"}`} />
                         </div>
                         <div className="space-y-0.5">
-                          <Label className={`text-sm font-semibold ${sendToAllParents ? "text-gray-700" : "text-purple-800"}`}>
+                          <Label className={`text-sm font-semibold ${sendToAllParents ? "text-gray-700" : "text-highlight-800"}`}>
                             Enviar para todos os responsáveis do aluno
                           </Label>
-                          <p className={`text-xs ${sendToAllParents ? "text-gray-500" : "text-purple-600"}`}>
+                          <p className={`text-xs ${sendToAllParents ? "text-gray-500" : "text-highlight-600"}`}>
                             {sendToAllParents
                               ? "Por padrão, a conversa inclui todos os responsáveis do aluno."
                               : "Modo manual — selecione quais responsáveis participam."}
@@ -682,7 +683,7 @@ export default function NewCommunicationModal({
                           <TooltipProvider>
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <button className="text-xs text-blue-600 hover:text-blue-800 underline">Ver nomes</button>
+                                <button className="text-xs text-brand-600 hover:text-brand-800 underline">Ver nomes</button>
                               </TooltipTrigger>
                               <TooltipContent>
                                 <div className="space-y-1">
@@ -709,7 +710,7 @@ export default function NewCommunicationModal({
                               <div key={parent.id} className="space-y-1">
                                 <label
                                   className={`flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all ${isChecked
-                                    ? "border-purple-200 bg-purple-50/50 hover:bg-purple-50"
+                                    ? "border-highlight-200 bg-highlight-50/50 hover:bg-highlight-50"
                                     : "border-gray-200 bg-gray-50/50 hover:bg-gray-100"
                                     }`}
                                 >
@@ -722,10 +723,10 @@ export default function NewCommunicationModal({
                                         setSelectedParentIds((prev) => prev.filter((id) => id !== parent.id))
                                       }
                                     }}
-                                    className="data-[state=checked]:bg-purple-600 data-[state=checked]:border-purple-600"
+                                    className="data-[state=checked]:bg-highlight-600 data-[state=checked]:border-highlight-600"
                                   />
                                   <div className="flex items-center gap-2 flex-1">
-                                    <div className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold ${isChecked ? "bg-purple-100 text-purple-700" : "bg-gray-200 text-gray-500"
+                                    <div className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold ${isChecked ? "bg-highlight-100 text-highlight-700" : "bg-gray-200 text-gray-500"
                                       }`}>
                                       {parent.name.charAt(0)}
                                     </div>
@@ -736,7 +737,7 @@ export default function NewCommunicationModal({
                                   </div>
                                 </label>
                                 {isExcluded && (
-                                  <div className="flex items-center gap-1.5 pl-3 text-amber-600">
+                                  <div className="flex items-center gap-1.5 pl-3 text-warning-600">
                                     <AlertTriangle className="h-3 w-3" />
                                     <span className="text-[11px]">Este responsável não verá esta conversa.</span>
                                   </div>
@@ -755,9 +756,9 @@ export default function NewCommunicationModal({
 
                         {/* Validation: 0 selected */}
                         {selectedParentIds.length === 0 && (
-                          <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg flex items-center gap-2">
-                            <AlertTriangle className="h-4 w-4 text-amber-500 flex-shrink-0" />
-                            <span className="text-xs font-medium text-amber-700">
+                          <div className="p-3 bg-warning-50 border border-warning-200 rounded-lg flex items-center gap-2">
+                            <AlertTriangle className="h-4 w-4 text-warning-500 flex-shrink-0" />
+                            <span className="text-xs font-medium text-warning-700">
                               Selecione pelo menos um responsável para continuar.
                             </span>
                           </div>
@@ -789,7 +790,7 @@ export default function NewCommunicationModal({
                 <span className="text-xs text-muted-foreground">{message.length}/1000</span>
               </div>
               <div
-                className={`border-2 rounded-xl overflow-hidden transition-all ${aiOpen || aiDraft ? "border-purple-300 ring-2 ring-purple-100" : ""
+                className={`border-2 rounded-xl overflow-hidden transition-all ${aiOpen || aiDraft ? "border-highlight-300 ring-2 ring-highlight-100" : ""
                   }`}
               >
                 <Textarea
@@ -814,8 +815,8 @@ export default function NewCommunicationModal({
                           setAiDraft(null)
                         }}
                         className={`flex-shrink-0 px-2.5 py-1 text-xs font-medium rounded-full border transition-colors ${aiTone === qp.label
-                          ? "border-purple-400 bg-purple-100 text-purple-700"
-                          : "border-gray-200 bg-white text-gray-600 hover:border-purple-200 hover:bg-purple-50"
+                          ? "border-highlight-400 bg-highlight-100 text-highlight-700"
+                          : "border-gray-200 bg-white text-gray-600 hover:border-highlight-200 hover:bg-highlight-50"
                           }`}
                       >
                         {qp.label}
@@ -833,8 +834,8 @@ export default function NewCommunicationModal({
                       }
                     }}
                     className={`flex-shrink-0 h-7 w-7 rounded-lg flex items-center justify-center transition-all ${aiOpen || aiDraft
-                      ? "bg-gradient-to-br from-purple-600 to-blue-600 text-white shadow-sm"
-                      : "bg-white border border-gray-200 text-gray-500 hover:border-purple-300 hover:text-purple-600"
+                      ? "bg-gradient-to-br from-highlight-600 to-brand-600 text-white shadow-sm"
+                      : "bg-white border border-gray-200 text-gray-500 hover:border-highlight-300 hover:text-highlight-600"
                       }`}
                     title="Assistente IA"
                   >
@@ -844,12 +845,12 @@ export default function NewCommunicationModal({
 
                 {/* AI Prompt Panel (inline, single-line input) */}
                 {aiOpen && !aiDraft && (
-                  <div className="px-3 py-3 bg-purple-50/60 border-t border-purple-200 space-y-2">
-                    <Label className="text-xs text-purple-700 font-medium">O que você quer comunicar?</Label>
+                  <div className="px-3 py-3 bg-highlight-50/60 border-t border-highlight-200 space-y-2">
+                    <Label className="text-xs text-highlight-700 font-medium">O que você quer comunicar?</Label>
                     <div className="flex gap-2">
                       <Input
                         placeholder="Ex: Reunião de pais sexta-feira às 18h..."
-                        className="flex-1 h-9 text-sm border-purple-200 bg-white focus-visible:ring-purple-300"
+                        className="flex-1 h-9 text-sm border-highlight-200 bg-white focus-visible:ring-highlight-300"
                         value={aiPrompt}
                         onChange={(e) => setAiPrompt(e.target.value)}
                         onKeyDown={(e) => {
@@ -858,7 +859,7 @@ export default function NewCommunicationModal({
                       />
                       <Button
                         size="sm"
-                        className="h-9 px-4 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+                        className="h-9 px-4 bg-gradient-to-r from-highlight-600 to-brand-600 hover:from-highlight-700 hover:to-brand-700"
                         onClick={handleGenerateAI}
                         disabled={!aiPrompt.trim() || aiLoading}
                       >
@@ -880,22 +881,22 @@ export default function NewCommunicationModal({
 
                 {/* AI Draft Preview */}
                 {aiDraft && (
-                  <div className="border-t border-purple-200 bg-gradient-to-b from-purple-50/80 to-white">
+                  <div className="border-t border-highlight-200 bg-gradient-to-b from-highlight-50/80 to-white">
                     <div className="px-3 py-2 flex items-center gap-2">
-                      <div className="h-5 w-5 rounded-full bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center">
+                      <div className="h-5 w-5 rounded-full bg-gradient-to-br from-highlight-600 to-brand-600 flex items-center justify-center">
                         <Sparkles className="h-3 w-3 text-white" />
                       </div>
-                      <span className="text-xs font-semibold text-purple-700">Rascunho IA pronto</span>
+                      <span className="text-xs font-semibold text-highlight-700">Rascunho IA pronto</span>
                     </div>
                     <div className="px-3 pb-2">
-                      <div className="p-3 bg-white rounded-lg border border-purple-100 text-sm text-gray-700 whitespace-pre-wrap max-h-[120px] overflow-y-auto leading-relaxed">
+                      <div className="p-3 bg-white rounded-lg border border-highlight-100 text-sm text-gray-700 whitespace-pre-wrap max-h-[120px] overflow-y-auto leading-relaxed">
                         {aiDraft}
                       </div>
                     </div>
                     <div className="px-3 pb-3 flex flex-wrap gap-2">
                       <Button
                         size="sm"
-                        className="h-8 text-xs bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+                        className="h-8 text-xs bg-gradient-to-r from-highlight-600 to-brand-600 hover:from-highlight-700 hover:to-brand-700"
                         onClick={() => {
                           setMessage(aiDraft!)
                           setAiDraft(null)
@@ -907,7 +908,7 @@ export default function NewCommunicationModal({
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-8 text-xs border-purple-200 text-purple-700 hover:bg-purple-50"
+                        className="h-8 text-xs border-highlight-200 text-highlight-700 hover:bg-highlight-50"
                         onClick={() => {
                           setMessage((prev) => (prev ? prev + "\n\n" + aiDraft : aiDraft!))
                           setAiDraft(null)
@@ -928,7 +929,7 @@ export default function NewCommunicationModal({
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="h-8 text-xs text-red-500 hover:text-red-700 hover:bg-red-50"
+                        className="h-8 text-xs text-danger-500 hover:text-danger-700 hover:bg-danger-50"
                         onClick={() => setAiDraft(null)}
                       >
                         <Trash2 className="h-3 w-3 mr-1" />
@@ -951,7 +952,7 @@ export default function NewCommunicationModal({
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
                       {allowReplies ? (
-                        <Unlock className="h-4 w-4 text-emerald-600" />
+                        <Unlock className="h-4 w-4 text-success-600" />
                       ) : (
                         <Lock className="h-4 w-4 text-muted-foreground" />
                       )}
@@ -970,7 +971,7 @@ export default function NewCommunicationModal({
                   {/* Requires confirmation toggle */}
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                      <CheckCheck className={`h-4 w-4 ${requiresConfirmation ? "text-blue-600" : "text-muted-foreground"}`} />
+                      <CheckCheck className={`h-4 w-4 ${requiresConfirmation ? "text-brand-600" : "text-muted-foreground"}`} />
                       <div>
                         <p className="text-sm font-medium">Exigir confirmação</p>
                         <p className="text-xs text-muted-foreground">
@@ -997,11 +998,11 @@ export default function NewCommunicationModal({
                   <>
                     <li className="flex items-center gap-1.5">
                       <span className="h-1 w-1 rounded-full bg-gray-400 flex-shrink-0" />
-                      Responsáveis verão no feed da plataforma Whatscool
+                      Responsáveis verão no feed da plataforma {NOME_DO_PRODUTO}
                     </li>
                     {sendViaWhatsApp && (
-                      <li className="flex items-center gap-1.5 text-green-600" data-testid="resumo-whatsapp">
-                        <span className="h-1 w-1 rounded-full bg-green-500 flex-shrink-0" />
+                      <li className="flex items-center gap-1.5 text-success-600" data-testid="resumo-whatsapp">
+                        <span className="h-1 w-1 rounded-full bg-success-500 flex-shrink-0" />
                         {textoDoWhatsapp()}
                       </li>
                     )}
@@ -1013,7 +1014,7 @@ export default function NewCommunicationModal({
                     )}
                     {allowReplies ? (
                       <li className="flex items-center gap-1.5">
-                        <span className="h-1 w-1 rounded-full bg-emerald-500 flex-shrink-0" />
+                        <span className="h-1 w-1 rounded-full bg-success-500 flex-shrink-0" />
                         Pais podem responder; respostas aparecem em Conversas
                       </li>
                     ) : (
@@ -1023,8 +1024,8 @@ export default function NewCommunicationModal({
                       </li>
                     )}
                     {requiresConfirmation && (
-                      <li className="flex items-center gap-1.5 text-blue-600">
-                        <span className="h-1 w-1 rounded-full bg-blue-500 flex-shrink-0" />
+                      <li className="flex items-center gap-1.5 text-brand-600">
+                        <span className="h-1 w-1 rounded-full bg-brand-500 flex-shrink-0" />
                         Pais devem confirmar leitura
                       </li>
                     )}
@@ -1032,20 +1033,20 @@ export default function NewCommunicationModal({
                 ) : (
                   <>
                     <li className="flex items-center gap-1.5">
-                      <span className="h-1 w-1 rounded-full bg-blue-400 flex-shrink-0" />
+                      <span className="h-1 w-1 rounded-full bg-brand-400 flex-shrink-0" />
                       {conversaBannerLabel}
                     </li>
                     <li className="flex items-center gap-1.5">
-                      <span className="h-1 w-1 rounded-full bg-blue-400 flex-shrink-0" />
+                      <span className="h-1 w-1 rounded-full bg-brand-400 flex-shrink-0" />
                       Aparecerá na aba Conversas para você e {effectiveParentIds.length === 1 ? "o responsável" : "os responsáveis"}
                     </li>
                     <li className="flex items-center gap-1.5">
                       <span className="h-1 w-1 rounded-full bg-gray-400 flex-shrink-0" />
-                      Comunicação exclusiva na plataforma Whatscool
+                      Comunicação exclusiva na plataforma {NOME_DO_PRODUTO}
                     </li>
                     {recipientType === "aluno" && selectedStudent && !sendToAllParents && (
                       <li className="flex items-center gap-1.5">
-                        <span className="h-1 w-1 rounded-full bg-purple-400 flex-shrink-0" />
+                        <span className="h-1 w-1 rounded-full bg-highlight-400 flex-shrink-0" />
                         {effectiveParentIds.length} de {selectedStudentData?.parents.length ?? 0} responsáveis selecionados
                       </li>
                     )}
@@ -1065,7 +1066,7 @@ export default function NewCommunicationModal({
                     <p className="text-sm text-gray-800 whitespace-pre-wrap leading-relaxed">{getMessagePreview()}</p>
                     <div className="flex items-center justify-end gap-1 text-xs text-gray-500 mt-3">
                       <span>{new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>
-                      <CheckCheck className="h-4 w-4 text-blue-500" />
+                      <CheckCheck className="h-4 w-4 text-brand-500" />
                     </div>
                   </div>
                 </div>
@@ -1077,7 +1078,7 @@ export default function NewCommunicationModal({
                 )}
                 <div className="p-3 rounded-lg bg-gray-50 border">
                   <p className="text-xs font-medium text-muted-foreground mb-1">Destinatários</p>
-                  <Badge className="bg-blue-600 text-white">{getRecipientCount()}</Badge>
+                  <Badge className="bg-brand-600 text-white">{getRecipientCount()}</Badge>
                 </div>
               </div>
             </div>
@@ -1090,8 +1091,8 @@ export default function NewCommunicationModal({
             onClick={handleSubmit}
             disabled={!isFormValid() || isSubmitting}
             className={`w-full gap-2 shadow-lg h-11 text-base font-semibold ${isComunicado
-              ? "bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
-              : "bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+              ? "bg-gradient-to-r from-highlight-600 to-pink-600 hover:from-highlight-700 hover:to-pink-700"
+              : "bg-gradient-to-r from-brand-600 to-highlight-600 hover:from-brand-700 hover:to-highlight-700"
               }`}
           >
             {isSubmitting ? (

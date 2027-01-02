@@ -172,14 +172,14 @@ export default function AssistenteDaEscola({ role, userId }: { role: string; use
 
         <div className="flex-1 overflow-y-auto p-4 space-y-3" aria-live="polite">
           {disponivel === false && (
-            <div className="flex gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <div className="flex gap-2 rounded-md border border-warning-200 bg-warning-50 p-3 text-sm text-warning-900">
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
               O assistente não está configurado neste ambiente. Avise o suporte para ativá-lo.
             </div>
           )}
 
           {bloqueado && (
-            <div role="status" className="flex gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <div role="status" className="flex gap-2 rounded-md border border-warning-200 bg-warning-50 p-3 text-sm text-warning-900">
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
               {cota?.bloqueio}
             </div>
@@ -224,7 +224,7 @@ export default function AssistenteDaEscola({ role, userId }: { role: string; use
           )}
 
           {erro && (
-            <div role="alert" className="flex gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            <div role="alert" className="flex gap-2 rounded-md border border-danger-200 bg-danger-50 p-3 text-sm text-danger-800">
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
               {erro}
             </div>
@@ -239,7 +239,7 @@ export default function AssistenteDaEscola({ role, userId }: { role: string; use
             enviar(pergunta)
           }}
         >
-          {!semEnvio && cota?.aviso && <p className="text-xs text-amber-700">{cota.aviso}</p>}
+          {!semEnvio && cota?.aviso && <p className="text-xs text-warning-700">{cota.aviso}</p>}
           <Textarea
             value={pergunta}
             onChange={(evento) => setPergunta(evento.target.value)}
@@ -270,7 +270,7 @@ export default function AssistenteDaEscola({ role, userId }: { role: string; use
             </Button>
             <div className="flex items-center gap-2">
               {passouDoLimite && (
-                <span className="text-xs text-red-600">
+                <span className="text-xs text-danger-600">
                   {pergunta.trim().length}/{limite}
                 </span>
               )}

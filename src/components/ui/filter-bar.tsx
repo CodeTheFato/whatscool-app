@@ -9,9 +9,9 @@ export interface FilterChip {
   label: string
   icon?: LucideIcon
   count?: number
-  /** Tailwind bg class when active, e.g. "bg-purple-100" */
+  /** Tailwind bg class when active, e.g. "bg-highlight-100" */
   activeBg: string
-  /** Tailwind text class when active, e.g. "text-purple-700" */
+  /** Tailwind text class when active, e.g. "text-highlight-700" */
   activeColor: string
 }
 

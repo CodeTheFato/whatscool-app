@@ -21,16 +21,16 @@ const SHIFT_LABELS: Record<string, string> = {
 
 const SHIFT_COLORS: Record<string, string> = {
   MORNING: "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300",
-  AFTERNOON: "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300",
-  EVENING: "bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300",
-  FULL_TIME: "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300",
+  AFTERNOON: "bg-brand-100 text-brand-700 dark:bg-brand-900 dark:text-brand-300",
+  EVENING: "bg-highlight-100 text-highlight-700 dark:bg-highlight-900 dark:text-highlight-300",
+  FULL_TIME: "bg-success-100 text-success-700 dark:bg-success-900 dark:text-success-300",
 }
 
 function getOccupancyColor(current: number, max: number) {
   const pct = (current / max) * 100
-  if (pct >= 90) return "text-red-600 dark:text-red-400"
-  if (pct >= 70) return "text-yellow-600 dark:text-yellow-400"
-  return "text-green-600 dark:text-green-400"
+  if (pct >= 90) return "text-danger-600 dark:text-danger-400"
+  if (pct >= 70) return "text-warning-600 dark:text-warning-400"
+  return "text-success-600 dark:text-success-400"
 }
 
 // ─── Columns ─────────────────────────────────────────────

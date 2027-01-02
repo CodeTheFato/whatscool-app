@@ -1,7 +1,8 @@
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 import Link from "next/link"
 import { VERSAO_DOS_TERMOS } from "@/lib/acesso/termos"
 
-export const metadata = { title: "Termos de uso · Whatscool" }
+export const metadata = { title: `Termos de uso · ${NOME_DO_PRODUTO}` }
 
 const data = new Date(`${VERSAO_DOS_TERMOS}T12:00:00`).toLocaleDateString("pt-BR")
 
@@ -11,9 +12,9 @@ export default function TermosPage() {
       <h1>Termos de uso</h1>
       <p className="text-sm text-muted-foreground">Versão de {data}</p>
 
-      <h2>O que é o Whatscool</h2>
+      <h2>O que é o {NOME_DO_PRODUTO}</h2>
       <p>
-        O Whatscool é a plataforma que a escola usa para falar com as famílias e com a equipe: avisos, lições, eventos e o
+        O {NOME_DO_PRODUTO} é a plataforma que a escola usa para falar com as famílias e com a equipe: avisos, lições, eventos e o
         calendário da escola. Os avisos também chegam pelo WhatsApp.
       </p>
 

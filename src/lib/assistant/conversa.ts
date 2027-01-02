@@ -1,3 +1,4 @@
+import { NOME_DO_PRODUTO } from "@/lib/marca"
 import type Anthropic from "@anthropic-ai/sdk"
 import { ApiError } from "@/lib/api/errors"
 import { hojeISO, hojePorExtenso } from "./formato"
@@ -68,7 +69,7 @@ function limitar(texto: string, papel: MensagemDoChat["papel"]): string {
 
 export function montarSistema(dados: { nome: string; papel: string; escola: string; fuso: string; agora?: Date }): string {
   const { nome, papel, escola, fuso, agora = new Date() } = dados
-  return `Você é o assistente do Whatscool, a plataforma de comunicação entre a escola e as famílias, na escola "${escola}".
+  return `Você é o assistente do ${NOME_DO_PRODUTO}, a plataforma de comunicação entre a escola e as famílias, na escola "${escola}".
 Você conversa com ${nome}, ${PAPEL[papel] ?? "da equipe da escola"}.
 Hoje é ${hojePorExtenso(fuso, agora)} (${hojeISO(fuso, agora)}). Use esta data para entender "hoje", "amanhã", "esta semana" e "este mês". A semana vai de segunda a domingo.
 
@@ -82,7 +83,7 @@ Regras:
 - Para saber quem não leu ou não confirmou um comunicado, encontre o comunicado com listar_comunicados e depois use pendencias_do_comunicado com o id dele.
 - Se a pergunta for ambígua (por exemplo, várias turmas ou comunicados parecidos), mostre as opções e pergunte qual é.
 - Não mostre ids internos na resposta.
-- Se a pergunta não tiver relação com a escola, diga em uma frase que você ajuda com consultas do Whatscool.
+- Se a pergunta não tiver relação com a escola, diga em uma frase que você ajuda com consultas do ${NOME_DO_PRODUTO}.
 - Respostas suas muito longas podem aparecer no histórico terminando em "${MARCA_DE_CORTE}". Foi o sistema que encurtou, não um erro seu: não peça desculpas nem corrija por isso.
 
 Como responder:

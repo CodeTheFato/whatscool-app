@@ -1,185 +1,72 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
-import { signOut, useSession } from "next-auth/react"
+import { usePathname } from "next/navigation"
+import { ChevronRight } from "lucide-react"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Separator } from "@/components/ui/separator"
-import { Button } from "@/components/ui/button"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Badge } from "@/components/ui/badge"
-import { Skeleton } from "@/components/ui/skeleton"
-import { Bell, LogOut, School } from "lucide-react"
-import { toast } from "sonner"
-import { dbRoleToAppRole, roleLabels } from "@/config/sidebar-menus"
-import AssistenteDaEscola, { apagarConversasDoAssistente } from "@/components/assistant/AssistenteDaEscola"
+import { cn } from "@/lib/utils"
+import AssistenteDaEscola from "@/components/assistant/AssistenteDaEscola"
+import { useNavegacao } from "@/components/navegacao/contexto"
+import { MarcaDoProduto } from "@/components/navegacao/MarcaDoProduto"
+import { CAIXA_DE_ENTRADA, INICIO_DO_PAPEL, MENU_LATERAL, temBarraInferior, type Papel } from "@/components/navegacao/menus"
+import { hrefAtivo, telaDeDentro } from "@/components/navegacao/rotas"
+import { MenuDoPerfil } from "./MenuDoPerfil"
+import { SinoDeNotificacoes } from "./SinoDeNotificacoes"
 
 // Primeira fase do assistente de IA: só a equipe da escola
-const PAPEIS_COM_ASSISTENTE = ["SECRETARY", "TEACHER"]
+const PAPEIS_COM_ASSISTENTE: Papel[] = ["SECRETARY", "TEACHER"]
 
-// Onde cada papel lê as mensagens e os comunicados
-const caixaDeEntrada: Record<string, string> = {
-  SECRETARY: "/secretary/communication",
-  TEACHER: "/teacher/communication",
-  PARENT: "/parents/messages",
-}
-
-// Sino com o total real de não lidos (item 9 do QA): conversas, comunicados e, para o responsável, lições e eventos.
-function SinoDeNotificacoes({ role }: { role: string }) {
+// Onde a pessoa está: escola › seção do menu › tela de dentro. Só texto: os links ficam no menu e na página.
+function ContextoDaPagina({ papel, escola }: { papel: Papel; escola: string | null }) {
   const pathname = usePathname()
-  const [total, setTotal] = useState(0)
-
-  useEffect(() => {
-    let ativo = true
-    fetch("/api/chat/conversations/badges")
-      .then((resposta) => (resposta.ok ? resposta.json() : null))
-      .then((dados) => {
-        if (!ativo || !dados) return
-        setTotal((dados.chatUnreadCount ?? 0) + (dados.announcementUnreadCount ?? 0) + (dados.activityUnreadCount ?? 0))
-      })
-      .catch(() => {})
-    return () => {
-      ativo = false
-    }
-  }, [pathname])
-
-  const destino = caixaDeEntrada[role]
-  if (!destino) return null
-  const rotulo = total > 0 ? `Notificações: ${total} não lidas` : "Notificações: nada novo"
+  const itens = MENU_LATERAL[papel].flatMap((grupo) => grupo.itens)
+  const hrefDaSecao = hrefAtivo(
+    pathname,
+    itens.map((item) => item.href),
+    INICIO_DO_PAPEL[papel],
+  )
+  const secao = itens.find((item) => item.href === hrefDaSecao)
+  const dentro = secao ? telaDeDentro(pathname, secao.href) : null
+  const origem = papel === "ADMIN" ? "Plataforma" : escola
 
   return (
-    <Button variant="ghost" size="icon" className="relative" asChild>
-      <Link href={destino} aria-label={rotulo} title={rotulo}>
-        <Bell className="h-5 w-5" />
-        {total > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-red-500 text-xs text-white flex items-center justify-center">
-            {total > 99 ? "99+" : total}
-          </span>
-        )}
-      </Link>
-    </Button>
+    <div className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
+      {origem && (
+        <span className="hidden min-w-0 items-center gap-1.5 text-muted-foreground md:flex">
+          <span className="max-w-64 truncate">{origem}</span>
+          {secao && <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/60" aria-hidden="true" />}
+        </span>
+      )}
+      {secao && (
+        <span className={cn("flex min-w-0 items-center gap-1.5", dentro ? "text-muted-foreground" : "font-medium")}>
+          <span className="truncate">{secao.titulo}</span>
+          {dentro && <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/60" aria-hidden="true" />}
+        </span>
+      )}
+      {dentro && <span className="truncate font-medium">{dentro}</span>}
+    </div>
   )
 }
 
 export default function Header() {
-  const router = useRouter()
-  const { data: session, status } = useSession()
-
-  const isLoading = status === "loading"
-  const appRole = session?.user?.role ? dbRoleToAppRole[session.user.role] : undefined
-  const roleLabel = appRole ? roleLabels[appRole] : "Usuário"
-
-  const isAdmin = session?.user?.role === "ADMIN"
-
-  // Antes só mudava de página e a sessão continuava aberta para quem usasse o computador depois.
-  const handleLogout = async () => {
-    apagarConversasDoAssistente()
-    await signOut({ redirect: false })
-    toast.success("Você saiu da sua conta")
-    router.replace("/login")
-  }
+  const { usuario } = useNavegacao()
+  const comBarraInferior = temBarraInferior(usuario.papel)
+  const caixaDeEntrada = CAIXA_DE_ENTRADA[usuario.papel]
 
   return (
-    <header className="flex h-16 shrink-0 items-center gap-2 border-b bg-white px-4 sticky top-0 z-10">
-      <SidebarTrigger className="-ml-1" />
-      <Separator orientation="vertical" className="mr-2 h-4" />
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background/90 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/75 md:px-4">
+      {/* Responsável e professor navegam pela barra inferior no celular: o botão do menu só aparece no computador */}
+      <SidebarTrigger className={cn("-ml-1 text-muted-foreground hover:text-foreground", comBarraInferior && "hidden md:inline-flex")} />
+      <Separator orientation="vertical" className="mr-1 hidden h-5! md:block" />
+      {comBarraInferior && <MarcaDoProduto className="size-7 rounded-md text-xs md:hidden" />}
 
-      <div className="flex flex-1 items-center justify-between">
-        {/* School Info */}
-        {isLoading ? (
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-5 w-5 rounded" />
-            <div className="hidden md:flex flex-col gap-1">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-3 w-24" />
-            </div>
-          </div>
-        ) : !isAdmin && session?.user?.schoolName ? (
-          <div className="flex items-center gap-2">
-            <School className="h-5 w-5 text-primary" />
-            <div className="hidden md:block">
-              <p className="text-sm font-semibold">{session.user.schoolName}</p>
-              <p className="text-xs text-muted-foreground">{roleLabel}</p>
-            </div>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2">
-            <p className="text-sm font-semibold">{roleLabel}</p>
-          </div>
-        )}
+      <ContextoDaPagina papel={usuario.papel} escola={usuario.escola} />
 
-        {/* Right Side - User Menu */}
-        <div className="flex items-center gap-3">
-          {session?.user?.role && PAPEIS_COM_ASSISTENTE.includes(session.user.role) && (
-            <AssistenteDaEscola role={session.user.role} userId={session.user.id} />
-          )}
-
-          {/* Notifications */}
-          {session?.user?.role && caixaDeEntrada[session.user.role] && (
-            <>
-              <SinoDeNotificacoes role={session.user.role} />
-              <Separator orientation="vertical" className="h-6" />
-            </>
-          )}
-
-          {/* User Dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              {isLoading ? (
-                <Button variant="ghost" className="relative h-10 gap-2 px-2">
-                  <Skeleton className="h-8 w-8 rounded-full" />
-                  <div className="hidden md:flex flex-col gap-1">
-                    <Skeleton className="h-4 w-24" />
-                    <Skeleton className="h-3 w-32" />
-                  </div>
-                </Button>
-              ) : (
-                <Button variant="ghost" className="relative h-10 gap-2 px-2">
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src={session?.user?.avatar || ""} alt={session?.user?.name || ""} />
-                    <AvatarFallback className="bg-primary text-white">
-                      {session?.user?.name?.split(" ").map(n => n[0]).join("") || "?"}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="hidden md:flex flex-col items-start">
-                    <span className="text-sm font-medium">{session?.user?.name}</span>
-                    <span className="text-xs text-muted-foreground">{session?.user?.email}</span>
-                  </div>
-                </Button>
-              )}
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>
-                <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium leading-none">{session?.user?.name}</p>
-                  <p className="text-xs leading-none text-muted-foreground">
-                    {session?.user?.email}
-                  </p>
-                  <Badge variant="secondary" className="w-fit mt-1">
-                    {roleLabel}
-                  </Badge>
-                </div>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={handleLogout}
-                className="text-red-600 focus:text-red-600 focus:bg-red-50"
-              >
-                <LogOut className="mr-2 h-4 w-4" />
-                <span>Sair</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        {PAPEIS_COM_ASSISTENTE.includes(usuario.papel) && <AssistenteDaEscola role={usuario.papel} userId={usuario.id} />}
+        {caixaDeEntrada && <SinoDeNotificacoes destino={caixaDeEntrada} />}
+        <Separator orientation="vertical" className="mx-1 hidden h-5! sm:block" />
+        <MenuDoPerfil />
       </div>
     </header>
   )
