@@ -159,18 +159,29 @@ mesmo dia em Brasília). `total` é a soma das cinco listas.
 `POST /api/feed/<origem>/<id>/lembrete-presenca` manda WhatsApp aos responsáveis dos alunos
 destinatários (no escopo de quem pede) que ainda não têm resposta:
 
+- **Um lembrete por post a cada 24 horas.** Antes disso a resposta é `409`: "Um lembrete já foi enviado
+  em 01/01 às 18:00. O próximo pode sair a partir de 02/01 às 18:00." (horário de Brasília). O último
+  lembrete fica em `rsvp_reminder_sent_at` e só é gravado quando pelo menos uma mensagem entrou na
+  fila: sem fila, escola em implantação ou todos já responderam, o post continua liberado. O post é
+  reservado antes de enviar, para dois cliques ao mesmo tempo não mandarem dois lembretes (o segundo
+  recebe `409`); se nada entrou na fila, a reserva é desfeita. No evento para várias turmas a data vai
+  em todos os registros do envio. A presença (`interacoes.presenca`) traz `ultimoLembreteEm` e
+  `proximoLembreteEm` (`null` = pode enviar agora), para a tela mostrar quando foi o último e
+  desabilitar o botão.
 - Mesmo caminho dos avisos: fila do SQS, lambda `whatsapp-notifier`, mesmo template, com o título
-  `Confirme a presença: <título>`. Na atividade a lambda põe o tipo na frente
-  (`Evento: Confirme a presença: <título>`).
+  `Confirme a presença: <título>`. Na atividade a lambda põe o tipo na frente, como em todo aviso de
+  atividade (`Evento: Confirme a presença: <título>`); ficou assim de propósito, sem mexer na lambda.
 - Um WhatsApp por número (`recipientsWithPhone`), só responsáveis com celular. Comunicado: só quem é
   destinatário do post.
 - Escola em implantação (`escolaImplantada`), todos responderam ou fila não configurada
   (`SQS_WHATSAPP_QUEUE_URL` vazia, como no ambiente local e nos testes): nada sai e a resposta é
   `{ enviados: 0 }`, sem erro.
-- O envio único da lambda reserva a linha `WHATSAPP` do destinatário no post. Para o lembrete sair, a
-  linha volta para pendente (ou nasce, se o post não foi pelo WhatsApp); o resultado do aviso original
-  nessa linha é substituído pelo do lembrete. Linha reservada e ainda sem resultado (a lambda está
-  enviando) fica como está e esse responsável não recebe o lembrete agora.
+- O lembrete **reaproveita a linha de entrega `WHATSAPP`** do responsável no post
+  (`announcement_recipients` / `activity_recipients`): o envio único da lambda reserva essa linha, então
+  para o lembrete sair ela volta para pendente (ou nasce, se o post não foi pelo WhatsApp). O resultado
+  do aviso original nessa linha é substituído pelo do lembrete, e o painel de entregas passa a mostrar o
+  envio mais recente (o lembrete), não o aviso original. Linha reservada e ainda sem resultado (a lambda
+  está enviando) fica como está e esse responsável não recebe o lembrete agora.
 - `enviados` é quantas mensagens entraram na fila.
 
 ---
@@ -184,6 +195,7 @@ Comunicados e atividades ganharam as opções escolhidas ao publicar:
 | `allow_reactions` | Boolean | Aceita reações (padrão `true`) |
 | `requests_rsvp` | Boolean | Pede confirmação de presença (padrão `false`) |
 | `rsvp_deadline` | DateTime? | Prazo da presença; vazio = fim do dia do evento (atividade) ou sem prazo |
+| `rsvp_reminder_sent_at` | DateTime? | Último lembrete de presença que pôs mensagem na fila (um a cada 24 horas) |
 
 Índice novo: `activities (school_id, published_at)`.
 
@@ -259,6 +271,7 @@ atividades.
 | 403 | Professor fora das turmas dele | "Você não dá aula nesta turma" / "Você não dá aula para as turmas deste post" |
 | 404 | Post que a pessoa não vê, origem inválida | "Post não encontrado" |
 | 409 | Presença encerrada (responder, lembrete) | "O prazo para confirmar a presença terminou em …" |
+| 409 | Lembrete em menos de 24 horas | "Um lembrete já foi enviado em dd/mm às HH:MM. O próximo pode sair a partir de dd/mm às HH:MM." |
 
 ---
 

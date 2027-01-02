@@ -355,7 +355,9 @@ export async function dadosDaEscola(schoolId: string, posts: Post[], escopo: Esc
   }
 
   const resumoDaPresenca = (post: Post): ResumoDePresenca | null =>
-    post.pedePresenca ? resumirPresenca(post.prazo, alunosDestinatarios(post), respostasPorPost.get(post.chave) ?? []) : null
+    post.pedePresenca
+      ? resumirPresenca(post.prazo, alunosDestinatarios(post), respostasPorPost.get(post.chave) ?? [], post.ultimoLembreteEm)
+      : null
 
   const reacoesDoPost = (post: Post) => reacoesPorPost.get(post.chave) ?? []
 

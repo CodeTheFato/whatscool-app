@@ -6,10 +6,17 @@ import { prisma } from "@/lib/prisma"
 import { ApiError } from "@/lib/api/errors"
 import { escolaImplantada } from "@/lib/acesso/implantacao"
 import { recipientsWithPhone, sendWhatsappJobsBatch, type WhatsappJob } from "@/lib/aws/sqs"
-import { carregarPosts, escopoDaEquipe, postDaEquipe, type Equipe, type Post } from "./posts"
+import { carregarPost, carregarPosts, escopoDaEquipe, postDaEquipe, type Equipe, type Escopo, type Post } from "./posts"
 import { paginaDaEscola } from "./pagina"
 import { dadosDaEscola, itensDaEscola } from "./montagem"
-import { decodificarCursor, lerLimite, mensagemDePrazoEncerrado, presencaEncerrada } from "./regras"
+import {
+  INTERVALO_DO_LEMBRETE_MS,
+  decodificarCursor,
+  lembreteRecusado,
+  lerLimite,
+  mensagemDePrazoEncerrado,
+  presencaEncerrada,
+} from "./regras"
 import { csvDaPresenca, nomeDoArquivo } from "./csv"
 import type { InteracoesDoPost, ItemDoFeedDaEscola, OrigemDoPost, PaginaDoFeedDaEscola, ResumoDePresenca } from "./tipos"
 
@@ -81,101 +88,145 @@ export const FeedDaEscola = {
    * avisos (fila do SQS e lambda), com o título "Confirme a presença: <título>". Cada número
    * recebe uma mensagem. Escola em implantação ou fila não configurada: nada sai ({ enviados: 0 }).
    *
-   * O envio único da lambda reserva a linha WHATSAPP do destinatário no post. Para o lembrete
-   * sair, a linha volta para pendente (ou nasce, se o post não foi pelo WhatsApp). Uma linha
-   * reservada e ainda sem resultado (a lambda está enviando) fica como está.
+   * Um lembrete por post a cada 24 horas (409 antes disso). O post é reservado antes de enviar,
+   * para dois cliques ao mesmo tempo não mandarem dois lembretes; se nenhuma mensagem entrou na
+   * fila, a reserva é desfeita e o último lembrete continua o de antes.
    */
   async lembreteDePresenca(user: Equipe, origem: OrigemDoPost, id: string): Promise<{ enviados: number }> {
     const { post, escopo } = await postDaEquipe(user, origem, id)
     exigirPresenca(post)
-    if (presencaEncerrada(post.prazo, new Date())) throw new ApiError(409, mensagemDePrazoEncerrado(post.prazo!))
+    const agora = new Date()
+    if (presencaEncerrada(post.prazo, agora)) throw new ApiError(409, mensagemDePrazoEncerrado(post.prazo!))
+    recusarLembreteRecente(post.ultimoLembreteEm, agora)
 
-    const dados = await dadosDaEscola(user.schoolId, [post], escopo)
-    const pendentes = dados.responsaveisSemResposta(post)
-    if (pendentes.length === 0) return { enviados: 0 }
-    if (!(await escolaImplantada(user.schoolId))) return { enviados: 0 }
-
-    const queueUrl = process.env.SQS_WHATSAPP_QUEUE_URL
-    if (!queueUrl) {
-      console.error(`[SQS] SQS_WHATSAPP_QUEUE_URL não configurada. Lembrete de presença não enviado. ${post.chave}`)
-      return { enviados: 0 }
-    }
-
-    const usuarios = await prisma.user.findMany({ where: { id: { in: pendentes } }, select: { id: true, phone: true } })
-    const telefones = new Map(usuarios.map((u) => [u.id, u.phone ?? null]))
-    const candidatos = recipientsWithPhone(pendentes, telefones)
-
-    const existentes =
+    // Atividade: todos os registros do envio levam a data do lembrete
+    const registros = post.origem === "comunicado" ? [post.id] : post.registros.map((r) => r.id)
+    const liberado = { OR: [{ rsvpReminderSentAt: null }, { rsvpReminderSentAt: { lte: new Date(agora.getTime() - INTERVALO_DO_LEMBRETE_MS) } }] }
+    const reservados =
       post.origem === "comunicado"
-        ? await prisma.announcementRecipient.findMany({
-            where: { announcementId: post.id, provider: "WHATSAPP", userId: { in: candidatos } },
-            select: { userId: true, status: true, claimedAt: true, errorCode: true },
-          })
-        : await prisma.activityRecipient.findMany({
-            where: { activityId: post.id, provider: "WHATSAPP", userId: { in: candidatos } },
-            select: { userId: true, status: true, claimedAt: true, errorCode: true },
-          })
-    const enviando = new Set(
-      existentes.filter((l) => l.status === "PENDING" && l.claimedAt !== null && l.errorCode === null).map((l) => l.userId),
-    )
-    const destinatarios = candidatos.filter((userId) => !enviando.has(userId))
-    if (destinatarios.length === 0) return { enviados: 0 }
-    const jaTemLinha = new Set(existentes.map((l) => l.userId))
-    const novos = destinatarios.filter((userId) => !jaTemLinha.has(userId))
-    const reabrir = destinatarios.filter((userId) => jaTemLinha.has(userId))
-    const pendente = { status: "PENDING" as const, claimedAt: null, sentAt: null, providerMessageId: null, errorCode: null, errorMessage: null }
-
-    await prisma.$transaction(async (tx) => {
-      if (post.origem === "comunicado") {
-        await tx.announcementRecipient.updateMany({
-          where: { announcementId: post.id, provider: "WHATSAPP", userId: { in: reabrir } },
-          data: { ...pendente, deliveredAt: null, readAt: null },
-        })
-        await tx.announcementRecipient.createMany({
-          data: novos.map((userId) => ({ announcementId: post.id, userId, provider: "WHATSAPP" as const, status: "PENDING" as const })),
-          skipDuplicates: true,
-        })
-      } else {
-        await tx.activityRecipient.updateMany({
-          where: { activityId: post.id, provider: "WHATSAPP", userId: { in: reabrir } },
-          data: { ...pendente, readAt: null },
-        })
-        await tx.activityRecipient.createMany({
-          data: novos.map((userId) => ({ activityId: post.id, userId, provider: "WHATSAPP" as const, status: "PENDING" as const })),
-          skipDuplicates: true,
-        })
-      }
-    })
-
-    const escola = await prisma.school.findUnique({ where: { id: user.schoolId }, select: { name: true } })
-    const criadoEm = new Date().toISOString()
-    const jobs: WhatsappJob[] = destinatarios.map((recipientUserId) => ({
-      version: 1,
-      type: post.origem === "comunicado" ? "WHATSAPP_ANNOUNCEMENT" : "WHATSAPP_ACTIVITY",
-      announcementId: post.id,
-      schoolId: user.schoolId,
-      schoolName: escola?.name ?? null,
-      createdById: user.id,
-      recipientUserId,
-      recipientPhone: telefones.get(recipientUserId) ?? null,
-      audienceType: post.whatsapp.audienceType,
-      classId: post.whatsapp.classId,
-      studentId: post.whatsapp.studentId,
-      category: post.whatsapp.categoria,
-      title: `${PREFIXO_DO_LEMBRETE}${post.titulo}`,
-      content: post.texto,
-      allowReplies: post.whatsapp.permiteResposta,
-      notifyViaWhatsapp: true as const,
-      createdAt: criadoEm,
-    }))
-
-    try {
-      const resultado = await sendWhatsappJobsBatch(queueUrl, jobs)
-      console.log(`[SQS] Lembrete de presença: ${resultado.success}/${resultado.total} na fila. ${post.chave}`)
-      return { enviados: resultado.success }
-    } catch (err) {
-      console.error(`[SQS] Falha ao publicar o lembrete de presença. ${post.chave}`, err)
-      return { enviados: 0 }
+        ? await prisma.announcement.updateMany({ where: { id: { in: registros }, ...liberado }, data: { rsvpReminderSentAt: agora } })
+        : await prisma.activity.updateMany({ where: { id: { in: registros }, ...liberado }, data: { rsvpReminderSentAt: agora } })
+    if (reservados.count === 0) {
+      // Outro pedido reservou entre a leitura e agora
+      const atual = await carregarPost(user.schoolId, post.origem, post.id)
+      recusarLembreteRecente(atual.ultimoLembreteEm, agora)
+      throw new ApiError(409, "Um lembrete está sendo enviado agora")
     }
+
+    let enviados = 0
+    try {
+      enviados = await enfileirarLembrete(user, post, escopo)
+    } finally {
+      if (enviados === 0) {
+        const anterior = { rsvpReminderSentAt: post.ultimoLembreteEm }
+        const minhaReserva = { id: { in: registros }, rsvpReminderSentAt: agora }
+        if (post.origem === "comunicado") await prisma.announcement.updateMany({ where: minhaReserva, data: anterior })
+        else await prisma.activity.updateMany({ where: minhaReserva, data: anterior })
+      }
+    }
+    return { enviados }
   },
+}
+
+/** 409 se o último lembrete do post saiu há menos de 24 horas. */
+function recusarLembreteRecente(ultimo: Date | null, agora: Date) {
+  const recusa = lembreteRecusado(ultimo, agora)
+  if (recusa) throw new ApiError(409, recusa)
+}
+
+/**
+ * Põe na fila o lembrete para os responsáveis que ainda não responderam e devolve quantas
+ * mensagens entraram. O envio único da lambda reserva a linha WHATSAPP do destinatário no post:
+ * para o lembrete sair, a linha volta para pendente (ou nasce, se o post não foi pelo WhatsApp), e
+ * o painel de entregas passa a mostrar o lembrete. Uma linha reservada e ainda sem resultado (a
+ * lambda está enviando) fica como está.
+ */
+async function enfileirarLembrete(user: Equipe, post: Post, escopo: Escopo): Promise<number> {
+  const dados = await dadosDaEscola(user.schoolId, [post], escopo)
+  const pendentes = dados.responsaveisSemResposta(post)
+  if (pendentes.length === 0) return 0
+  if (!(await escolaImplantada(user.schoolId))) return 0
+
+  const queueUrl = process.env.SQS_WHATSAPP_QUEUE_URL
+  if (!queueUrl) {
+    console.error(`[SQS] SQS_WHATSAPP_QUEUE_URL não configurada. Lembrete de presença não enviado. ${post.chave}`)
+    return 0
+  }
+
+  const usuarios = await prisma.user.findMany({ where: { id: { in: pendentes } }, select: { id: true, phone: true } })
+  const telefones = new Map(usuarios.map((u) => [u.id, u.phone ?? null]))
+  const candidatos = recipientsWithPhone(pendentes, telefones)
+
+  const existentes =
+    post.origem === "comunicado"
+      ? await prisma.announcementRecipient.findMany({
+          where: { announcementId: post.id, provider: "WHATSAPP", userId: { in: candidatos } },
+          select: { userId: true, status: true, claimedAt: true, errorCode: true },
+        })
+      : await prisma.activityRecipient.findMany({
+          where: { activityId: post.id, provider: "WHATSAPP", userId: { in: candidatos } },
+          select: { userId: true, status: true, claimedAt: true, errorCode: true },
+        })
+  const enviando = new Set(
+    existentes.filter((l) => l.status === "PENDING" && l.claimedAt !== null && l.errorCode === null).map((l) => l.userId),
+  )
+  const destinatarios = candidatos.filter((userId) => !enviando.has(userId))
+  if (destinatarios.length === 0) return 0
+  const jaTemLinha = new Set(existentes.map((l) => l.userId))
+  const novos = destinatarios.filter((userId) => !jaTemLinha.has(userId))
+  const reabrir = destinatarios.filter((userId) => jaTemLinha.has(userId))
+  const pendente = { status: "PENDING" as const, claimedAt: null, sentAt: null, providerMessageId: null, errorCode: null, errorMessage: null }
+
+  await prisma.$transaction(async (tx) => {
+    if (post.origem === "comunicado") {
+      await tx.announcementRecipient.updateMany({
+        where: { announcementId: post.id, provider: "WHATSAPP", userId: { in: reabrir } },
+        data: { ...pendente, deliveredAt: null, readAt: null },
+      })
+      await tx.announcementRecipient.createMany({
+        data: novos.map((userId) => ({ announcementId: post.id, userId, provider: "WHATSAPP" as const, status: "PENDING" as const })),
+        skipDuplicates: true,
+      })
+    } else {
+      await tx.activityRecipient.updateMany({
+        where: { activityId: post.id, provider: "WHATSAPP", userId: { in: reabrir } },
+        data: { ...pendente, readAt: null },
+      })
+      await tx.activityRecipient.createMany({
+        data: novos.map((userId) => ({ activityId: post.id, userId, provider: "WHATSAPP" as const, status: "PENDING" as const })),
+        skipDuplicates: true,
+      })
+    }
+  })
+
+  const escola = await prisma.school.findUnique({ where: { id: user.schoolId }, select: { name: true } })
+  const criadoEm = new Date().toISOString()
+  const jobs: WhatsappJob[] = destinatarios.map((recipientUserId) => ({
+    version: 1,
+    type: post.origem === "comunicado" ? "WHATSAPP_ANNOUNCEMENT" : "WHATSAPP_ACTIVITY",
+    announcementId: post.id,
+    schoolId: user.schoolId,
+    schoolName: escola?.name ?? null,
+    createdById: user.id,
+    recipientUserId,
+    recipientPhone: telefones.get(recipientUserId) ?? null,
+    audienceType: post.whatsapp.audienceType,
+    classId: post.whatsapp.classId,
+    studentId: post.whatsapp.studentId,
+    category: post.whatsapp.categoria,
+    title: `${PREFIXO_DO_LEMBRETE}${post.titulo}`,
+    content: post.texto,
+    allowReplies: post.whatsapp.permiteResposta,
+    notifyViaWhatsapp: true as const,
+    createdAt: criadoEm,
+  }))
+
+  try {
+    const resultado = await sendWhatsappJobsBatch(queueUrl, jobs)
+    console.log(`[SQS] Lembrete de presença: ${resultado.success}/${resultado.total} na fila. ${post.chave}`)
+    return resultado.success
+  } catch (err) {
+    console.error(`[SQS] Falha ao publicar o lembrete de presença. ${post.chave}`, err)
+    return 0
+  }
 }

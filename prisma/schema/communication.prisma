@@ -36,6 +36,8 @@ model Announcement {
   allowReactions        Boolean                  @default(true) @map("allow_reactions")
   requestsRsvp          Boolean                  @default(false) @map("requests_rsvp")
   rsvpDeadline          DateTime?                @map("rsvp_deadline")
+  // Último lembrete de presença pelo WhatsApp: um por post a cada 24 horas
+  rsvpReminderSentAt    DateTime?                @map("rsvp_reminder_sent_at")
   publishedAt       DateTime?                @map("published_at")
   createdAt         DateTime                 @default(now()) @map("created_at")
   updatedAt         DateTime                 @updatedAt @map("updated_at")

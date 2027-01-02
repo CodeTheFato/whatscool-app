@@ -39,6 +39,8 @@ test("o arquivo começa com BOM, usa ; e termina cada linha com CRLF", () => {
 test("lista de presença com cabeçalho em português, rótulos e data de Brasília", () => {
   const csv = csvDaPresenca({
     prazo: null,
+    ultimoLembreteEm: null,
+    proximoLembreteEm: null,
     totais: { vao: 1, naoVao: 1, semResposta: 1, pessoas: 3 },
     porTurma: [],
     alunos: [

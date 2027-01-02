@@ -8,17 +8,21 @@ const {
   codificarCursor,
   decodificarCursor,
   dentroDaFaixa,
+  diaEHoraEmSaoPaulo,
   diaEmSaoPaulo,
   faixaDoDia,
   fimDoDiaEmSaoPaulo,
+  lembreteRecusado,
   lerChave,
   lerLimite,
   lerOrigem,
   lerPrazoDaPresenca,
+  mensagemDeLembreteRecente,
   mensagemDePrazoEncerrado,
   normalizarRespostaDePresenca,
   prazoDaPresenca,
   presencaEncerrada,
+  proximoLembrete,
   reacaoValida,
   respostaDoBanco,
   respostaParaOBanco,
@@ -211,6 +215,48 @@ test("prazo enviado ao publicar: vazio, só a data, data e hora, inválido ou no
 })
 
 // ---------------------------------------------------------------------------
+// Lembrete de presença
+// ---------------------------------------------------------------------------
+
+test("um lembrete a cada 24 horas", () => {
+  const ultimo = new Date("2027-01-01T21:00:00.000Z")
+  assert.equal(proximoLembrete(null, ultimo), null, "nunca saiu: pode enviar")
+  assert.equal(proximoLembrete(ultimo, new Date("2027-01-01T21:00:01.000Z"))?.toISOString(), "2027-01-02T21:00:00.000Z")
+  assert.equal(proximoLembrete(ultimo, new Date("2027-01-02T20:59:59.999Z"))?.toISOString(), "2027-01-02T21:00:00.000Z")
+  assert.equal(proximoLembrete(ultimo, new Date("2027-01-02T21:00:00.000Z")), null, "24 horas depois: pode enviar")
+  assert.equal(proximoLembrete(ultimo, new Date("2027-01-05T00:00:00.000Z")), null)
+})
+
+test("mensagem do lembrete recente em horário de Brasília", () => {
+  assert.equal(diaEHoraEmSaoPaulo(new Date("2027-01-01T21:05:00.000Z")), "01/01 às 18:05")
+  assert.equal(diaEHoraEmSaoPaulo(new Date("2027-01-01T02:30:00.000Z")), "31/12 às 23:30")
+  assert.equal(
+    mensagemDeLembreteRecente(new Date("2027-01-01T21:00:00.000Z"), new Date("2027-01-02T21:00:00.000Z")),
+    "Um lembrete já foi enviado em 01/01 às 18:00. O próximo pode sair a partir de 02/01 às 18:00.",
+  )
+})
+
+test("segundo lembrete em menos de 24 horas é recusado (409) com as datas em Brasília", () => {
+  const ultimo = new Date("2027-01-01T21:00:00.000Z")
+  assert.equal(lembreteRecusado(null, ultimo), null, "primeiro lembrete sai")
+  assert.equal(
+    lembreteRecusado(ultimo, new Date("2027-01-02T09:00:00.000Z")),
+    "Um lembrete já foi enviado em 01/01 às 18:00. O próximo pode sair a partir de 02/01 às 18:00.",
+  )
+  assert.equal(lembreteRecusado(ultimo, new Date("2027-01-02T21:00:00.000Z")), null, "24 horas depois sai")
+})
+
+test("o resumo da presença diz o último lembrete e quando o próximo pode sair", () => {
+  const ultimo = new Date("2027-01-01T21:00:00.000Z")
+  const recente = resumirPresenca(null, [], [], ultimo, new Date("2027-01-02T10:00:00.000Z"))
+  assert.equal(recente.ultimoLembreteEm, "2027-01-01T21:00:00.000Z")
+  assert.equal(recente.proximoLembreteEm, "2027-01-02T21:00:00.000Z")
+  const antigo = resumirPresenca(null, [], [], ultimo, new Date("2027-01-03T10:00:00.000Z"))
+  assert.equal(antigo.ultimoLembreteEm, "2027-01-01T21:00:00.000Z")
+  assert.equal(antigo.proximoLembreteEm, null, "já pode enviar")
+})
+
+// ---------------------------------------------------------------------------
 // Resposta de presença
 // ---------------------------------------------------------------------------
 
@@ -354,6 +400,8 @@ test("resumo da presença: totais, por turma, ordem e quem respondeu depois de s
 test("resumo sem destinatários nem respostas", () => {
   assert.deepEqual(resumirPresenca(null, [], []), {
     prazo: null,
+    ultimoLembreteEm: null,
+    proximoLembreteEm: null,
     totais: { vao: 0, naoVao: 0, semResposta: 0, pessoas: 0 },
     porTurma: [],
     alunos: [],

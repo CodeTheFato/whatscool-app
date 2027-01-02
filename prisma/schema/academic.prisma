@@ -76,6 +76,9 @@ model Activity {
   allowReactions Boolean      @default(true) @map("allow_reactions")
   requestsRsvp   Boolean      @default(false) @map("requests_rsvp")
   rsvpDeadline   DateTime?    @map("rsvp_deadline")
+  // Último lembrete de presença pelo WhatsApp: um por post a cada 24 horas (gravado em todos os
+  // registros do envio)
+  rsvpReminderSentAt DateTime? @map("rsvp_reminder_sent_at")
   publishedAt    DateTime?    @map("published_at")
   // Evento da escola para várias turmas: um registro por turma, todos com o mesmo groupId.
   // As telas juntam os registros do mesmo envio num item só (src/lib/activities/envio.ts).

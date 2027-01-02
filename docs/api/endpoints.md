@@ -364,8 +364,11 @@ filename="presenca-<titulo>.csv"`. `400` se o post não pede presença.
 { "enviados": 2 }
 ```
 `enviados` é quantas mensagens entraram na fila. `0` quando todos responderam, a escola está em
-implantação ou a fila não está configurada (ambiente local e testes). `400` post sem presença ·
-`409` prazo encerrado.
+implantação ou a fila não está configurada (ambiente local e testes). Um lembrete por post a cada 24
+horas, contado só quando alguma mensagem entrou na fila; `interacoes.presenca` traz `ultimoLembreteEm`
+e `proximoLembreteEm` (ISO; `null` = pode enviar agora). `400` post sem presença · `409` prazo encerrado
+ou lembrete em menos de 24 horas (`"Um lembrete já foi enviado em 01/01 às 18:00. O próximo pode sair a
+partir de 02/01 às 18:00."`, horário de Brasília).
 
 ---
 

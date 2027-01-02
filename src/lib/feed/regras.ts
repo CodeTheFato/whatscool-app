@@ -169,6 +169,42 @@ export function lerPrazoDaPresenca(valor: unknown, agora: Date): { prazo: Date |
   return { prazo }
 }
 
+// ---------------------------------------------------------------------------
+// Lembrete de presença: um por post a cada 24 horas
+// ---------------------------------------------------------------------------
+
+export const INTERVALO_DO_LEMBRETE_MS = 24 * 60 * 60 * 1000
+
+/** Quando o próximo lembrete pode sair, ou null se já pode (nunca saiu ou já passaram 24 horas). */
+export function proximoLembrete(ultimo: Date | null, agora: Date): Date | null {
+  if (!ultimo) return null
+  const proximo = new Date(ultimo.getTime() + INTERVALO_DO_LEMBRETE_MS)
+  return proximo.getTime() > agora.getTime() ? proximo : null
+}
+
+const diaEHora = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: FUSO_DO_FEED,
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+})
+
+/** "10/01 às 18:00" no horário de Brasília */
+export function diaEHoraEmSaoPaulo(instante: Date): string {
+  const partes = Object.fromEntries(diaEHora.formatToParts(instante).map((p) => [p.type, p.value]))
+  return `${partes.day}/${partes.month} às ${partes.hour}:${partes.minute}`
+}
+
+export const mensagemDeLembreteRecente = (ultimo: Date, proximo: Date) =>
+  `Um lembrete já foi enviado em ${diaEHoraEmSaoPaulo(ultimo)}. O próximo pode sair a partir de ${diaEHoraEmSaoPaulo(proximo)}.`
+
+/** Mensagem do 409 se o último lembrete saiu há menos de 24 horas; null se pode enviar. */
+export function lembreteRecusado(ultimo: Date | null, agora: Date): string | null {
+  const proximo = proximoLembrete(ultimo, agora)
+  return ultimo && proximo ? mensagemDeLembreteRecente(ultimo, proximo) : null
+}
+
 export interface RespostaNormalizada {
   studentId: string
   resposta: RespostaDePresenca
@@ -253,6 +289,8 @@ export function resumirPresenca(
   prazo: Date | null,
   destinatarios: AlunoDestinatario[],
   respostas: RespostaGravada[],
+  ultimoLembrete: Date | null = null,
+  agora = new Date(),
 ): ResumoDePresenca {
   const porAluno = new Map<string, ResumoDePresenca["alunos"][number] & { turmaId: string | null }>()
   for (const d of destinatarios) {
@@ -298,6 +336,8 @@ export function resumirPresenca(
 
   return {
     prazo: prazo?.toISOString() ?? null,
+    ultimoLembreteEm: ultimoLembrete?.toISOString() ?? null,
+    proximoLembreteEm: proximoLembrete(ultimoLembrete, agora)?.toISOString() ?? null,
     totais,
     porTurma: [...turmas.values()],
     alunos: linhas.map((l) => ({

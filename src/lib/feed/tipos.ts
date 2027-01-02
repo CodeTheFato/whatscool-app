@@ -131,6 +131,10 @@ export interface OpcoesDeInteracao {
 
 export interface ResumoDePresenca {
   prazo: string | null
+  // Último lembrete pelo WhatsApp (ISO) e quando o próximo pode sair: um por post a cada 24 horas.
+  // proximoLembreteEm null = pode enviar agora (nunca saiu ou já passaram 24 horas).
+  ultimoLembreteEm: string | null
+  proximoLembreteEm: string | null
   totais: { vao: number; naoVao: number; semResposta: number; pessoas: number }
   porTurma: Array<{ turmaId: string; turma: string; vao: number; naoVao: number; semResposta: number; pessoas: number }>
   alunos: Array<{

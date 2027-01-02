@@ -37,6 +37,8 @@ export interface Post {
   permiteReacoes: boolean
   pedePresenca: boolean
   prazo: Date | null
+  // Último lembrete de presença pelo WhatsApp
+  ultimoLembreteEm: Date | null
   publico: PublicoDoPost
   // Comunicado: quem publicou. Atividade: null.
   criadoPor: string | null
@@ -105,6 +107,7 @@ export async function carregarPosts(schoolId: string, chaves: ChaveDoPost[]): Pr
       permiteReacoes: a.allowReactions,
       pedePresenca: a.requestsRsvp,
       prazo: a.requestsRsvp ? prazoDaPresenca({ rsvpDeadline: a.rsvpDeadline }) : null,
+      ultimoLembreteEm: a.rsvpReminderSentAt,
       publico: { origem: "comunicado", audienceType: a.audienceType, classId: a.classId, studentId: a.studentId },
       criadoPor: a.createdById,
       registros: [],
@@ -164,6 +167,8 @@ export async function carregarPosts(schoolId: string, chaves: ChaveDoPost[]): Pr
       prazo: a.requestsRsvp
         ? prazoDaPresenca({ rsvpDeadline: a.rsvpDeadline, tipoDaAtividade: a.type, dueDate: a.dueDate })
         : null,
+      // Gravado em todos os registros do envio
+      ultimoLembreteEm: a.rsvpReminderSentAt,
       publico: { origem: "atividade", turmas: [...new Set(registros.map((r) => r.classId))] },
       criadoPor: null,
       registros,

@@ -145,6 +145,7 @@ test("secretaria pede presença, o responsável responde pelo filho e a escola a
   // A escola: resumo por turma, por aluno e quem respondeu
   const interacoes = await (await secretaria.request.get(`/api/feed/comunicado/${id}/interacoes`)).json()
   expect(interacoes.presenca.totais.vao).toBe(1)
+  expect(interacoes.presenca).toEqual(expect.objectContaining({ ultimoLembreteEm: null, proximoLembreteEm: null }))
   expect(interacoes.presenca.totais.pessoas).toBe(3)
   expect(interacoes.presenca.totais.semResposta).toBeGreaterThan(0)
   expect(interacoes.presenca.porTurma).toEqual([expect.objectContaining({ turma: "1º ano A", vao: 1, pessoas: 3 })])
@@ -174,6 +175,14 @@ test("secretaria pede presença, o responsável responde pelo filho e a escola a
   expect(await lembrete.json()).toEqual({ enviados: 0 })
   const log = await lerLogDoServidor()
   if (log !== null) expect(log).toContain(`Lembrete de presença não enviado. comunicado:${id}`)
+  // Um lembrete por post a cada 24 horas, contado só quando alguma mensagem entrou na fila. Aqui
+  // nada entrou: o post continua sem lembrete e um segundo clique não é recusado. O 409 do segundo
+  // lembrete em menos de 24 horas está nos testes de unidade (src/lib/feed/regras.test.ts), porque
+  // sem a fila do WhatsApp nenhum lembrete sai.
+  const depois = await (await secretaria.request.get(`/api/feed/comunicado/${id}/interacoes`)).json()
+  expect(depois.presenca).toEqual(expect.objectContaining({ ultimoLembreteEm: null, proximoLembreteEm: null }))
+  const denovo = await secretaria.request.post(`/api/feed/comunicado/${id}/lembrete-presenca`)
+  expect(denovo.status(), await denovo.text()).toBe(200)
 
   // Responsável não vê o lado da escola
   expect((await pai.request.get(`/api/feed/comunicado/${id}/interacoes`)).status()).toBe(403)
