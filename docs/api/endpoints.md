@@ -270,7 +270,9 @@ Depois, a tela chama `signIn("codigo", { ticket, userId, nascimento: "YYYY-MM-DD
   "classId?": "string", "studentId?": "string",
   "title": "string", "content": "string",
   "category": "COMUNICADOS|BOLETOS|ATRASO_BOLETOS|AVISOS",
-  "notifyViaWhatsapp?": false, "allowReplies?": true
+  "notifyViaWhatsapp?": false, "allowReplies?": true, "requiresConfirmation?": false,
+  // Feed da escola (docs/domain/feed.md)
+  "permiteReacoes?": true, "pedePresenca?": false, "prazoDaPresenca?": "ISO, AAAA-MM-DD ou vazio"
 }
 
 // Response 201
@@ -296,6 +298,74 @@ Depois, a tela chama `signIn("codigo", { ticket, userId, nascimento: "YYYY-MM-DD
   "message": { "id", "content", "createdAt", "sender": { "id", "name", "role", "avatar" } }
 }
 ```
+
+`POST /api/activities` (lição, evento, e o evento da secretaria para várias turmas) aceita os mesmos
+três campos do feed. Prazo inválido ou no passado: `400` com `"Prazo da presença inválido"` ou
+`"O prazo da presença já passou"`.
+
+---
+
+## Feed da escola
+
+Regras em [docs/domain/feed.md](../domain/feed.md). Tipos das respostas em `src/lib/feed/tipos.ts`
+(`PaginaDoFeed`, `ItemDoFeed`, `PrecisaDeVoce`, `ReacoesDoPost`, `PresencaDoPost`, `InteracoesDoPost`,
+`PaginaDoFeedDaEscola`). `<origem>` é `comunicado` ou `atividade`; outra coisa responde `404`.
+
+| Método | Rota | Auth | Descrição |
+|--------|------|------|-----------|
+| GET | `/api/feed?cursor=&limite=20&filho=<studentId>` | 👪 | Linha do tempo do responsável (`PaginaDoFeed`) |
+| GET | `/api/feed/precisa-de-voce` | 👪 | Pendências do responsável (`PrecisaDeVoce`) |
+| GET | `/api/feed/<origem>/<id>` | 👪 / 📢 | Um post: `ItemDoFeed` para o responsável, `ItemDoFeedDaEscola` para a equipe |
+| POST | `/api/feed/<origem>/<id>/lido` | 👪 | Marca como lido → `{ lido: true }` |
+| POST | `/api/feed/comunicado/<id>/ciente` | 👪 | Ciente do comunicado → `{ cienteEm }` |
+| PUT | `/api/feed/<origem>/<id>/reacao` | 👪 | Reage ou troca a reação → `ReacoesDoPost` |
+| DELETE | `/api/feed/<origem>/<id>/reacao` | 👪 | Tira a reação → `ReacoesDoPost` |
+| PUT | `/api/feed/<origem>/<id>/presenca` | 👪 | Confirma a presença de um filho → `PresencaDoPost` |
+| GET | `/api/feed/escola?turma=<classId>&cursor=&limite=20` | 📢 | Feed da escola com o resumo de cada post (`PaginaDoFeedDaEscola`) |
+| GET | `/api/feed/<origem>/<id>/interacoes` | 📢 | Quem reagiu e a presença por turma e por aluno (`InteracoesDoPost`) |
+| GET | `/api/feed/<origem>/<id>/presenca.csv` | 📢 | Lista de presença em CSV (UTF-8 com BOM, `;`) |
+| POST | `/api/feed/<origem>/<id>/lembrete-presenca` | 📢 | WhatsApp para quem não respondeu → `{ enviados }` |
+
+👪 responsável · 📢 ADMIN e SECRETARY da escola; TEACHER só nas turmas em que dá aula (`403` fora delas).
+
+`limite` vai de 1 a 50 (padrão 20). `proximoCursor: null` quer dizer que acabou; cursor inválido: `400`.
+
+### `PUT /api/feed/<origem>/<id>/reacao`
+```json
+// Request
+{ "reacao": "CORACAO|PALMAS|RISO|UAU|OBRIGADO" }
+
+// Response 200
+{ "permitidas": true, "total": 3, "contagem": { "CORACAO": 2, "PALMAS": 1 }, "minha": "CORACAO" }
+```
+`400` reação inválida ou post que não aceita reações · `404` post que o responsável não vê.
+
+### `PUT /api/feed/<origem>/<id>/presenca`
+```json
+// Request (pessoas conta o aluno: 1 a 10 em VOU; em NAO_VOU é ignorado e grava 0)
+{ "studentId": "uuid", "resposta": "VOU|NAO_VOU", "pessoas": 3 }
+
+// Response 200
+{ "prazo": "ISO|null", "encerrada": false,
+  "respostas": [{ "studentId": "uuid", "aluno": "Lucas Oliveira", "resposta": "VOU", "pessoas": 3 }] }
+```
+`400` corpo inválido ou post sem presença · `403` aluno que não é filho de quem responde, ou filho que
+não recebe o post · `404` post que o responsável não vê · `409` prazo encerrado
+(`"O prazo para confirmar a presença terminou em 10/01/2027 às 18:00"`).
+
+### `GET /api/feed/<origem>/<id>/presenca.csv`
+Colunas `Turma;Aluno;Resposta;Pessoas;Respondido por;Respondido em` (resposta `Vai`, `Não vai` ou
+`Sem resposta`; data `dd/mm/aaaa hh:mm` em Brasília). `Content-Disposition: attachment;
+filename="presenca-<titulo>.csv"`. `400` se o post não pede presença.
+
+### `POST /api/feed/<origem>/<id>/lembrete-presenca`
+```json
+// Response 200
+{ "enviados": 2 }
+```
+`enviados` é quantas mensagens entraram na fila. `0` quando todos responderam, a escola está em
+implantação ou a fila não está configurada (ambiente local e testes). `400` post sem presença ·
+`409` prazo encerrado.
 
 ---
 
@@ -374,11 +444,11 @@ Depois, a tela chama `signIn("codigo", { ticket, userId, nascimento: "YYYY-MM-DD
 Acesso completo: CRUD alunos, professores, turmas, comunicados, conversas, gestão de usuários.
 
 ### TEACHER
-Pode: criar comunicados, listar turmas/alunos/disciplinas, participar de conversas.
+Pode: criar comunicados, listar turmas/alunos/disciplinas, participar de conversas, acompanhar o feed das turmas em que dá aula.
 Não pode: CRUD de alunos/professores/turmas, gestão de usuários.
 
 ### PARENT
-Pode: ver comunicados onde é destinatário, responder comunicados, participar de conversas.
+Pode: ver comunicados onde é destinatário, responder comunicados, participar de conversas, ver o feed, reagir e confirmar presença dos filhos.
 Não pode: criar conversas diretamente, CRUD de nenhuma entidade.
 
 ### Público (sem auth)
