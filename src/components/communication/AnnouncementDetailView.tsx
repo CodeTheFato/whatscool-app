@@ -18,6 +18,7 @@ import {
   Loader2,
 } from "lucide-react"
 import { getCategoryInfo } from "./categories"
+import { PainelDeInteracoes } from "@/components/interacoes/PainelDeInteracoes"
 import type { AnnouncementItem, RecipientDetail, CommunicationConfig } from "./types"
 
 interface AnnouncementDetailViewProps {
@@ -228,6 +229,10 @@ export default function AnnouncementDetailView({
                   </div>
                 ) : null}
               </div>
+
+              {/* Reações e presença das famílias */}
+              <Separator />
+              <PainelDeInteracoes key={ann.id} origem="comunicado" id={ann.id} />
             </>
           )}
         </div>
