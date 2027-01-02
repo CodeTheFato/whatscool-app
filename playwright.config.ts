@@ -37,6 +37,8 @@ export default defineConfig({
     timezoneId: "America/Sao_Paulo",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    // Para assistir com --headed: E2E_SLOWMO=400 espera 400 ms entre cada ação.
+    launchOptions: { slowMo: Number(process.env.E2E_SLOWMO ?? 0) },
   },
   projects: [
     { name: "login", testMatch: /auth\.setup\.ts/ },

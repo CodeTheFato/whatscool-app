@@ -28,6 +28,8 @@ A suíte cria comunicados, alunos e contas, por isso **só roda contra banco loc
    E2E_DATABASE_URL='<url do passo 1>' yarn test:e2e
    ```
 
+Para assistir um fluxo no navegador, rode só o arquivo dele com `--headed` e `E2E_SLOWMO` (milissegundos entre cada ação): `E2E_SLOWMO=400 E2E_DATABASE_URL='<url>' yarn playwright test e2e/auth.setup.ts e2e/cadastro.spec.ts --headed`.
+
 O relatório fica em `playwright-report/` (`yarn playwright show-report`) e a saída do app de teste em `e2e/.logs/servidor.log`; o teste de cadastro lê esse arquivo para garantir que nenhum e-mail ou token de ativação vai para o log. Para usar um app que já está rodando num banco local, troque `E2E_DATABASE_URL` por `E2E_BASE_URL=http://localhost:<porta>`.
 
 A suíte pode rodar várias vezes no mesmo banco: os títulos e e-mails criados levam um sufixo único.
